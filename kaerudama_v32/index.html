@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ジウちゃんのカエル玉 v3.2（試作）</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="desktop-toolbar" id="desktopToolbar" aria-label="試作表示ツール">
+    <span class="toolbar-title">v3.2試作プレビュー</span>
+    <button type="button" class="size-btn active" data-height="667">375×667</button>
+    <button type="button" class="size-btn" data-height="560">375×560</button>
+    <span class="seed-pill" id="seedLabel">SEED: ----</span>
+  </div>
+
+  <main class="phone-shell" id="phoneShell">
+    <div class="game-stage" id="gameStage">
+      <canvas id="gameCanvas" width="375" height="667"></canvas>
+
+      <!-- 水入れ替えトランジション用 -->
+      <div class="water-wipe" id="waterWipe" aria-hidden="true"></div>
+
+      <!-- HUD（SPEC_V2 §5, §10：タイマー＆中央手数カード廃止、スコア左上・NEXT2個右上） -->
+      <header class="hud-top">
+        <div class="hud-card hud-score" aria-live="polite">
+          <div class="hud-label">SCORE</div>
+          <div class="hud-value" id="scoreValue">0</div>
+        </div>
+
+        <div class="hud-right-wrap">
+          <div class="hud-card hud-next" aria-label="次の2球">
+            <div class="hud-label">NEXT</div>
+            <canvas id="nextCanvas" width="74" height="32"></canvas>
+          </div>
+          <button type="button" class="sound-toggle" id="soundToggle" aria-label="音のオン・オフ" title="音のオン・オフ">
+            <span id="soundIcon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ジウの声（吹き出し・1プレイ最大6回） -->
+      <div class="jiu-speech" id="jiuSpeech" aria-live="polite"></div>
+
+      <!-- 初誕生 水彩リボン帯 -->
+      <div class="discovery-banner" id="discoveryBanner" aria-live="polite">
+        <span class="discovery-new" id="discoveryNewTag">NEW!</span>
+        <span class="discovery-name" id="discoveryName"></span>
+      </div>
+
+      <!-- 大合唱 帯 -->
+      <div class="chorus-banner" id="chorusBanner" aria-hidden="true">
+        <div class="chorus-sub"><span class="chorus-new" id="chorusNewTag">NEW!</span>アカメアマガエル</div>
+        <div class="chorus-main">― 大合唱 ―</div>
+      </div>
+
+      <!-- 水鉢下の独立ドック（進化の雫バー＋慈雨ボタン＆しずくゲージ） -->
+      <div class="bottom-dock" id="bottomDock">
+        <div class="evo-bar" id="evoBar" aria-label="進化の進捗"></div>
+        <div class="rain-btn-wrap" id="rainBtnWrap">
+          <span class="rain-charge-ring" id="rainChargeRing" aria-hidden="true"></span>
+          <button type="button" class="jiu-rain-btn locked" id="jiuRainBtn" aria-label="慈雨（じう）を発動">
+            <span class="rain-charge-fill" id="rainChargeFill" aria-hidden="true"></span>
+            <span class="rain-ripple" id="rainRipple"></span>
+            <span class="rain-drop-icon" id="rainDropIcon" aria-hidden="true">💧</span>
+            <span class="rain-title">慈雨</span>
+            <span class="rain-sub" id="jiuRainSub">じゅんび中</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 初回誘導ヒント（初合体まで表示） -->
+      <div class="aim-hint" id="guideHint">沈む間に左右へそっと導いて合体！</div>
+
+      <!-- 終幕シーケンス中も即押せる「もう1回！」 -->
+      <button type="button" class="quick-retry-btn hidden" id="quickRetryBtn">もう1回！</button>
+
+      <!-- リザルトオーバーレイ -->
+      <section class="result-overlay hidden" id="resultOverlay" aria-modal="true" role="dialog" aria-label="リザルト">
+        <div class="result-card">
+          <div class="result-head">
+            <span class="result-badge" id="dailyRunBadge">今日 1回目</span>
+            <span class="result-reason" id="resultReason">鉢がいっぱいになったよ！</span>
+          </div>
+
+          <!-- 今日のカエル大行進 -->
+          <div class="parade-wrap">
+            <div class="parade-row" id="paradeRow"></div>
+          </div>
+
+          <!-- 主役カエル + スコア -->
+          <div class="result-hero">
+            <div class="hero-frog-box" id="heroFrogBox"></div>
+            <div class="hero-stats">
+              <div class="hero-species" id="heroSpecies">たまご</div>
+              <div class="hero-score-row">
+                <span class="hero-score-label">SCORE</span>
+                <span class="hero-score" id="resultScore">0</span>
+              </div>
+              <div class="hero-best" id="resultBest">自己ベスト: 0点 / 0球</div>
+              <div class="hero-benchmark" id="resultBenchmark">今日の目安: ---</div>
+            </div>
+          </div>
+
+          <!-- 生存球数・遊んだ時間・大合唱回数 -->
+          <div class="result-meta-grid" id="resultMetaGrid">
+            <div class="meta-pill">
+              <span class="meta-label">生存球数</span>
+              <span class="meta-val" id="resultBalls">0球</span>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">時間</span>
+              <span class="meta-val" id="resultTime">0分00秒</span>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">大合唱</span>
+              <span class="meta-val" id="resultChorusCount">0回</span>
+            </div>
+          </div>
+
+          <!-- 近さ／今日の目安点メッセージ（1つだけ大きく SPEC_V2 §11） -->
+          <div class="closeness-msg" id="closenessMsg"></div>
+
+          <!-- 絵葉書シェアカード プレビュー -->
+          <div class="share-preview-card" id="sharePreviewCard">
+            <div class="share-thumb-wrap">
+              <img id="sharePreviewImg" alt="ハイライト画像プレビュー" />
+              <div class="share-thumb-caption" id="shareCaption">ベストショット</div>
+            </div>
+            <div class="share-actions">
+              <button type="button" class="share-btn" id="copyShareBtn">結果をコピー</button>
+              <button type="button" class="share-btn secondary" id="saveImgBtn">画像を保存</button>
+              <div class="share-feedback" id="shareFeedback"></div>
+            </div>
+          </div>
+
+          <!-- 無音時のさりげない案内 -->
+          <div class="sound-nudge hidden" id="soundNudge">♪ 音ありだとカエルたちが本当に鳴くよ</div>
+
+          <!-- 待ち時間0msで即押せる「もう1回！」 -->
+          <button type="button" class="retry-btn" id="retryBtn">もう1回！</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 読み込み順（SPEC §9）：模様玉同期生成 → 物理 → 初期盤面 → 音/プルン/ジウアニメ/ジウ描画/演出/ゲーム -->
+  <script src="js/config.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="vendor/matter.min.js"></script>
+  <script>
+    if (typeof window.Matter === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"><\/script>');
+    }
+  </script>
+  <script src="js/initial_board.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/jelly.js"></script>
+  <script src="js/jiu_anim.js"></script>
+  <script src="js/jiu.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
