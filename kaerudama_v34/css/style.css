@@ -1059,16 +1059,45 @@ body {
   height: 44px;
 }
 
+.phone-shell.compact-preview .result-overlay,
+.game-stage.short-layout .result-overlay {
+  padding: 8px 10px;
+}
+
 .phone-shell.compact-preview .result-card,
 .game-stage.short-layout .result-card {
-  padding: 9px 11px 11px;
+  padding: 8px 11px 9px;
+  border-radius: 16px;
+}
+
+.phone-shell.compact-preview .result-head,
+.game-stage.short-layout .result-head {
+  margin-bottom: 5px;
+  gap: 6px;
+}
+
+.phone-shell.compact-preview .result-badge,
+.game-stage.short-layout .result-badge {
+  font-size: 10.5px;
+  line-height: 1.25;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.phone-shell.compact-preview .result-reason,
+.game-stage.short-layout .result-reason {
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .phone-shell.compact-preview .result-jiu-strip,
 .game-stage.short-layout .result-jiu-strip {
   min-height: 46px;
   padding: 1px 7px;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   gap: 8px;
 }
 
@@ -1086,28 +1115,181 @@ body {
 
 .phone-shell.compact-preview .parade-wrap,
 .game-stage.short-layout .parade-wrap {
-  padding: 4px 6px;
-  margin-bottom: 6px;
+  padding: 3px 6px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+}
+
+.phone-shell.compact-preview .parade-row,
+.game-stage.short-layout .parade-row {
+  min-height: 28px;
+  gap: 5px;
+}
+
+.phone-shell.compact-preview .parade-item,
+.game-stage.short-layout .parade-item {
+  width: 26px;
+  height: 26px;
+}
+
+.phone-shell.compact-preview .parade-next-silhouette,
+.game-stage.short-layout .parade-next-silhouette {
+  width: 25px;
+  height: 25px;
+  font-size: 11px;
+}
+
+.phone-shell.compact-preview .result-hero,
+.game-stage.short-layout .result-hero {
+  gap: 10px;
+  margin-bottom: 5px;
 }
 
 .phone-shell.compact-preview .hero-frog-box,
 .game-stage.short-layout .hero-frog-box {
-  width: 66px;
-  height: 62px;
+  width: 60px;
+  height: 58px;
+  padding: 3px;
+}
+
+.phone-shell.compact-preview .hero-species,
+.game-stage.short-layout .hero-species {
+  font-size: 13.5px;
+  line-height: 1.25;
+  margin-bottom: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-shell.compact-preview .hero-score-label,
+.game-stage.short-layout .hero-score-label {
+  font-size: 10px;
+  line-height: 1.1;
 }
 
 .phone-shell.compact-preview .hero-score,
 .game-stage.short-layout .hero-score {
-  font-size: 22px;
+  font-size: 21px;
+  line-height: 1.08;
+}
+
+.phone-shell.compact-preview .hero-best,
+.game-stage.short-layout .hero-best {
+  font-size: 10.5px;
+  line-height: 1.25;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-shell.compact-preview .hero-benchmark,
+.game-stage.short-layout .hero-benchmark {
+  font-size: 10.5px;
+  line-height: 1.25;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-shell.compact-preview .result-meta-grid,
+.game-stage.short-layout .result-meta-grid {
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.phone-shell.compact-preview .meta-pill,
+.game-stage.short-layout .meta-pill {
+  padding: 3px 5px;
+  gap: 0;
+  border-radius: 8px;
+}
+
+.phone-shell.compact-preview .meta-label,
+.game-stage.short-layout .meta-label {
+  font-size: 9px;
+  line-height: 1.25;
+}
+
+.phone-shell.compact-preview .meta-val,
+.game-stage.short-layout .meta-val {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.phone-shell.compact-preview .closeness-msg,
+.game-stage.short-layout .closeness-msg {
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.25;
+  margin-bottom: 6px;
+  border-radius: 9px;
 }
 
 .phone-shell.compact-preview .share-preview-card,
 .game-stage.short-layout .share-preview-card {
-  padding: 5px 7px;
+  gap: 8px;
+  padding: 4px 7px;
   margin-bottom: 6px;
+  border-radius: 10px;
+}
+
+.phone-shell.compact-preview .share-thumb-wrap,
+.game-stage.short-layout .share-thumb-wrap {
+  width: 58px;
+}
+
+.phone-shell.compact-preview #sharePreviewImg,
+.game-stage.short-layout #sharePreviewImg {
+  width: 58px;
+  height: 42px;
+}
+
+.phone-shell.compact-preview .share-thumb-caption,
+.game-stage.short-layout .share-thumb-caption {
+  font-size: 8.5px;
+  line-height: 1.2;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-shell.compact-preview .share-actions,
+.game-stage.short-layout .share-actions {
+  gap: 4px;
+}
+
+.phone-shell.compact-preview .share-btn,
+.game-stage.short-layout .share-btn {
+  font-size: 10.5px;
+  line-height: 1.2;
+  padding: 5px 6px;
+  white-space: nowrap;
+}
+
+.phone-shell.compact-preview .share-feedback,
+.game-stage.short-layout .share-feedback {
+  font-size: 9.5px;
+  line-height: 1.2;
+  min-height: 11px;
+}
+
+.phone-shell.compact-preview .sound-nudge,
+.game-stage.short-layout .sound-nudge {
+  font-size: 10.5px;
+  line-height: 1.25;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .phone-shell.compact-preview .retry-btn,
 .game-stage.short-layout .retry-btn {
   height: 44px;
+  font-size: 16px;
+  border-radius: 12px;
 }
