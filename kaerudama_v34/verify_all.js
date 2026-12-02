@@ -5623,16 +5623,26 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     const isShort = mode !== "standard";
     const prefix = mode === "compact" ? ".phone-shell.compact-preview " : (mode === "short" ? ".game-stage.short-layout " : "");
     const selFor = (base) => (isShort ? [base, prefix + base] : [base]);
+    // 日本語フォントの line-height: normal は実ブラウザで 1.5 前後まで膨らむため、未宣言時は保守的に 1.55 を採用
+    const effLH = (decls, fallbackNormal = 1.55) => {
+      if (decls && decls["line-height"] !== undefined) {
+        const parsed = parseFloat(decls["line-height"]);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      }
+      return fallbackNormal;
+    };
 
     const overlayD = resolveComputedDecls(cssRules, selFor(".result-overlay"));
     const cardD = resolveComputedDecls(cssRules, selFor(".result-card"));
     const headD = resolveComputedDecls(cssRules, selFor(".result-head"));
     const badgeD = resolveComputedDecls(cssRules, selFor(".result-badge"));
+    const reasonD = resolveComputedDecls(cssRules, selFor(".result-reason"));
     const stripD = resolveComputedDecls(cssRules, selFor(".result-jiu-strip"));
     const avatarD = resolveComputedDecls(cssRules, selFor(".result-jiu-avatar"));
     const bubbleD = resolveComputedDecls(cssRules, selFor(".result-jiu-bubble"));
     const paradeWrapD = resolveComputedDecls(cssRules, selFor(".parade-wrap"));
     const paradeRowD = resolveComputedDecls(cssRules, selFor(".parade-row"));
+    const paradeItemD = resolveComputedDecls(cssRules, selFor(".parade-item"));
     const heroD = resolveComputedDecls(cssRules, selFor(".result-hero"));
     const heroFrogD = resolveComputedDecls(cssRules, selFor(".hero-frog-box"));
     const heroSpeciesD = resolveComputedDecls(cssRules, selFor(".hero-species"));
@@ -5645,8 +5655,11 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     const metaValD = resolveComputedDecls(cssRules, selFor(".meta-val"));
     const closenessD = resolveComputedDecls(cssRules, selFor(".closeness-msg"));
     const shareCardD = resolveComputedDecls(cssRules, selFor(".share-preview-card"));
-    const shareImgD = resolveComputedDecls(cssRules, ["#sharePreviewImg"]);
+    const shareImgD = resolveComputedDecls(cssRules, selFor("#sharePreviewImg"));
     const shareCapD = resolveComputedDecls(cssRules, selFor(".share-thumb-caption"));
+    const shareActionsD = resolveComputedDecls(cssRules, selFor(".share-actions"));
+    const shareBtnD = resolveComputedDecls(cssRules, selFor(".share-btn"));
+    const shareFbD = resolveComputedDecls(cssRules, selFor(".share-feedback"));
     const nudgeD = resolveComputedDecls(cssRules, selFor(".sound-nudge"));
     const retryD = resolveComputedDecls(cssRules, selFor(".retry-btn"));
 
@@ -5654,7 +5667,7 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     const avatarH = parsePxVal(avatarD.height, 0);
     const avatarBorder = parseBorderWidthPx(avatarD.border, avatarD["border-width"]);
     const bubbleFont = parsePxVal(bubbleD["font-size"], 12);
-    const bubbleLH = parseFloat(bubbleD["line-height"] || "1.35");
+    const bubbleLH = effLH(bubbleD, 1.35);
     const bubbleMax2LinesH = bubbleFont * bubbleLH * 2;
 
     const stripPad = parseEdgesPx(stripD.padding);
@@ -5671,47 +5684,60 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     const cardBorder = parseBorderWidthPx(cardD.border, cardD["border-width"]);
 
     const badgePad = parseEdgesPx(badgeD.padding);
-    const headH = Math.ceil(parsePxVal(badgeD["font-size"], 11) * 1.45) + badgePad.top + badgePad.bottom;
+    const badgeH = Math.ceil(parsePxVal(badgeD["font-size"], 11) * effLH(badgeD)) + badgePad.top + badgePad.bottom;
+    const reasonH = Math.ceil(parsePxVal(reasonD["font-size"], 12) * effLH(reasonD));
+    const headH = Math.max(badgeH, reasonH);
     const headMb = parsePxVal(headD["margin-bottom"], 0);
     const stripMb = parsePxVal(stripD["margin-bottom"], 0);
 
     const paradePad = parseEdgesPx(paradeWrapD.padding);
-    const paradeH = parsePxVal(paradeRowD["min-height"], 36) + paradePad.top + paradePad.bottom;
+    const paradeRowH = Math.max(parsePxVal(paradeRowD["min-height"], 36), parsePxVal(paradeItemD.height, 32));
+    const paradeH = paradeRowH + paradePad.top + paradePad.bottom;
     const paradeMb = parsePxVal(paradeWrapD["margin-bottom"], 0);
 
     const heroStatsH =
-      Math.ceil(parsePxVal(heroSpeciesD["font-size"], 15) * 1.4) + parsePxVal(heroSpeciesD["margin-bottom"], 0) +
-      Math.ceil(parsePxVal(heroScoreD["font-size"], 26) * parseFloat(heroScoreD["line-height"] || "1.1")) +
-      Math.ceil(parsePxVal(heroBestD["font-size"], 11) * 1.4) + parsePxVal(heroBestD["margin-top"], 0) +
-      Math.ceil(parsePxVal(heroBenchD["font-size"], 11) * 1.4) + parsePxVal(heroBenchD["margin-top"], 0);
+      Math.ceil(parsePxVal(heroSpeciesD["font-size"], 15) * effLH(heroSpeciesD)) + parsePxVal(heroSpeciesD["margin-bottom"], 0) +
+      Math.ceil(parsePxVal(heroScoreD["font-size"], 26) * effLH(heroScoreD, 1.1)) +
+      Math.ceil(parsePxVal(heroBestD["font-size"], 11) * effLH(heroBestD)) + parsePxVal(heroBestD["margin-top"], 0) +
+      Math.ceil(parsePxVal(heroBenchD["font-size"], 11) * effLH(heroBenchD)) + parsePxVal(heroBenchD["margin-top"], 0);
     const heroH = Math.max(parsePxVal(heroFrogD.height, 76), heroStatsH);
     const heroMb = parsePxVal(heroD["margin-bottom"], 0);
 
     const metaPad = parseEdgesPx(metaPillD.padding);
     const metaBorder = parseBorderWidthPx(metaPillD.border, metaPillD["border-width"]);
     const metaH =
-      Math.ceil(parsePxVal(metaLabelD["font-size"], 9.5) * 1.4) +
+      Math.ceil(parsePxVal(metaLabelD["font-size"], 9.5) * effLH(metaLabelD)) +
       parsePxVal(metaPillD.gap, 1) +
-      Math.ceil(parsePxVal(metaValD["font-size"], 13) * 1.4) +
+      Math.ceil(parsePxVal(metaValD["font-size"], 13) * effLH(metaValD)) +
       metaPad.top + metaPad.bottom + metaBorder * 2;
     const metaMb = parsePxVal(metaGridD["margin-bottom"], 0);
 
     const closePad = parseEdgesPx(closenessD.padding);
     const closeBorder = parseBorderWidthPx(closenessD.border, closenessD["border-width"]);
-    const close1LineH = Math.ceil(parsePxVal(closenessD["font-size"], 13) * 1.45) + closePad.top + closePad.bottom + closeBorder * 2;
-    const close2LineH = Math.ceil(parsePxVal(closenessD["font-size"], 13) * 1.45 * 2) + closePad.top + closePad.bottom + closeBorder * 2;
+    const closeLH = effLH(closenessD);
+    const close1LineH = Math.ceil(parsePxVal(closenessD["font-size"], 13) * closeLH) + closePad.top + closePad.bottom + closeBorder * 2;
+    const close2LineH = Math.ceil(parsePxVal(closenessD["font-size"], 13) * closeLH * 2) + closePad.top + closePad.bottom + closeBorder * 2;
     const closeMb = parsePxVal(closenessD["margin-bottom"], 0);
 
     const sharePad = parseEdgesPx(shareCardD.padding);
     const shareBorder = parseBorderWidthPx(shareCardD.border, shareCardD["border-width"]);
-    const shareH =
+    // white-space: nowrap が無いと「今日のビオトープ」等が 68px 幅で 2 行折り返しになり得る
+    const shareCapLines = shareCapD["white-space"] === "nowrap" ? 1 : 2;
+    const shareThumbH =
       parsePxVal(shareImgD.height, 54) +
-      Math.ceil(parsePxVal(shareCapD["font-size"], 9) * 1.4) +
-      parsePxVal(shareCapD["margin-top"], 2) +
-      sharePad.top + sharePad.bottom + shareBorder * 2;
+      Math.ceil(parsePxVal(shareCapD["font-size"], 9) * effLH(shareCapD) * shareCapLines) +
+      parsePxVal(shareCapD["margin-top"], 2);
+    const shareBtnPad = parseEdgesPx(shareBtnD.padding);
+    const shareBtnH = Math.ceil(parsePxVal(shareBtnD["font-size"], 11) * effLH(shareBtnD)) + shareBtnPad.top + shareBtnPad.bottom;
+    const shareFbH = Math.max(
+      parsePxVal(shareFbD["min-height"], 13),
+      Math.ceil(parsePxVal(shareFbD["font-size"], 10) * effLH(shareFbD))
+    );
+    const shareActionsH = shareBtnH + parsePxVal(shareActionsD.gap, 6) + shareFbH;
+    const shareH = Math.max(shareThumbH, shareActionsH) + sharePad.top + sharePad.bottom + shareBorder * 2;
     const shareMb = parsePxVal(shareCardD["margin-bottom"], 0);
 
-    const nudgeH = Math.ceil(parsePxVal(nudgeD["font-size"], 11) * 1.4) + parsePxVal(nudgeD["margin-bottom"], 7);
+    const nudgeH = Math.ceil(parsePxVal(nudgeD["font-size"], 11) * effLH(nudgeD)) + parsePxVal(nudgeD["margin-bottom"], 7);
     const retryH = parsePxVal(retryD.height, 44);
 
     const stageH = isShort ? 560 : 667;
@@ -5727,11 +5753,16 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
       retryH;
     const cardOuterH = baseInnerH + cardPad.top + cardPad.bottom + cardBorder * 2;
     const cardOuterWorstH = cardOuterH + (close2LineH - close1LineH) + nudgeH;
-    const retryBottomY = stageH - overlayPad.bottom - cardBorder - cardPad.bottom;
+    const totalWithOverlayWorstH = cardOuterWorstH + overlayPad.top + overlayPad.bottom;
+    // カード上端から積み上げた実位置（max-height超過時は下端がオーバーレイ枠外へ溢れる）
+    const cardTopY = Math.max(overlayPad.top, stageH - overlayPad.bottom - cardOuterWorstH);
+    const retryBottomY = cardTopY + cardOuterWorstH - cardBorder - cardPad.bottom;
     const retryTopY = retryBottomY - retryH;
 
     return {
       stageH,
+      overlayPadTop: overlayPad.top,
+      overlayPadBottom: overlayPad.bottom,
       availableCardH,
       avatarW,
       avatarH,
@@ -5739,6 +5770,7 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
       stripOuterH,
       cardOuterH,
       cardOuterWorstH,
+      totalWithOverlayWorstH,
       retryH,
       retryTopY,
       retryBottomY
@@ -5769,11 +5801,13 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     `375×667 リザルト帯外寸が 54〜58px の範囲外: ${layoutStd.stripOuterH}px`
   );
   assert(
-    layoutStd.cardOuterWorstH <= layoutStd.availableCardH,
+    layoutStd.cardOuterWorstH <= layoutStd.availableCardH && layoutStd.totalWithOverlayWorstH <= 667,
     `375×667 リザルトカードが収まりません: card=${layoutStd.cardOuterWorstH}px > avail=${layoutStd.availableCardH}px`
   );
 
   // 短画面（375×560：.short-layout / .compact-preview）：円形枠42px・帯外寸 44〜48px・スクロール不要で「もう1回！」押下可能
+  // R38: 実ブラウザのフォント差を見込み、オーバーレイ余白込み総高さ上限 <= 520px（560px枠に対し最低40pxの安全余裕）を宣言値ベースで明示検証
+  const SHORT_TOTAL_HEIGHT_CEILING_PX = 520;
   for (const shortMode of ["short", "compact"]) {
     const layoutShort = computeResultLayoutMetrics(shortMode);
     assert(
@@ -5785,12 +5819,17 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
       `375×560(${shortMode}) リザルト帯外寸が 44〜48px の範囲外: ${layoutShort.stripOuterH}px`
     );
     assert(
-      layoutShort.cardOuterH <= layoutShort.availableCardH && layoutShort.cardOuterWorstH <= layoutShort.availableCardH,
-      `375×560(${shortMode}) リザルトカードがスクロールなしで収まりません: card=${layoutShort.cardOuterH}px (worst=${layoutShort.cardOuterWorstH}px) > avail=${layoutShort.availableCardH}px`
+      layoutShort.cardOuterH <= layoutShort.availableCardH &&
+        layoutShort.cardOuterWorstH <= layoutShort.availableCardH &&
+        layoutShort.totalWithOverlayWorstH <= 560 &&
+        layoutShort.totalWithOverlayWorstH <= SHORT_TOTAL_HEIGHT_CEILING_PX,
+      `375×560(${shortMode}) リザルトカード総高さが上限を超過: card=${layoutShort.cardOuterH}px, worst=${layoutShort.cardOuterWorstH}px, totalWithOverlay=${layoutShort.totalWithOverlayWorstH}px (ceiling=${SHORT_TOTAL_HEIGHT_CEILING_PX}px, avail=${layoutShort.availableCardH}px)`
     );
     assert(
-      layoutShort.retryH >= 44 && layoutShort.retryTopY >= 0 && layoutShort.retryBottomY <= 560,
-      `375×560(${shortMode}) 「もう1回！」ボタンが画面内に収まっていません: ${JSON.stringify(layoutShort)}`
+      layoutShort.retryH >= 44 &&
+        layoutShort.retryTopY >= layoutShort.overlayPadTop &&
+        layoutShort.retryBottomY <= 560 - layoutShort.overlayPadBottom,
+      `375×560(${shortMode}) 「もう1回！」ボタンがスクロールなしで画面内に収まっていません: ${JSON.stringify(layoutShort)}`
     );
   }
 
