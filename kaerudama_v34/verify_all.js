@@ -5833,6 +5833,73 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     );
   }
 
+  // R39: リザルト内画像の寸法予約（HTML属性・CSS宣言値）＆表示直後シフト抑止検証
+  const jiuImgTagMatch = html.match(/<img[^>]*id="resultJiuImg"[^>]*>/);
+  assert(
+    jiuImgTagMatch && /\bwidth="\d+"/.test(jiuImgTagMatch[0]) && /\bheight="\d+"/.test(jiuImgTagMatch[0]),
+    `index.html の #resultJiuImg に width/height 属性が宣言されていません: ${jiuImgTagMatch && jiuImgTagMatch[0]}`
+  );
+  const shareImgTagMatch = html.match(/<img[^>]*id="sharePreviewImg"[^>]*>/);
+  assert(
+    shareImgTagMatch &&
+      /\bwidth="\d+"/.test(shareImgTagMatch[0]) &&
+      /\bheight="\d+"/.test(shareImgTagMatch[0]) &&
+      /\bsrc="data:image\//.test(shareImgTagMatch[0]),
+    `index.html の #sharePreviewImg に width/height 属性または初期プレースホルダ src が不足しています: ${shareImgTagMatch && shareImgTagMatch[0]}`
+  );
+
+  // 標準・短画面それぞれでリザルト内画像と帯の寸法予約（宣言値）を確認
+  const stdStripD = resolveComputedDecls(cssRules, [".result-jiu-strip"]);
+  const stdAvatarD = resolveComputedDecls(cssRules, [".result-jiu-avatar"]);
+  const stdAvatarImgD = resolveComputedDecls(cssRules, [".result-jiu-avatar img"]);
+  const stdShareImgD = resolveComputedDecls(cssRules, ["#sharePreviewImg"]);
+  const stdParadeImgD = resolveComputedDecls(cssRules, [".parade-item img"]);
+  const stdHeroImgD = resolveComputedDecls(cssRules, [".hero-frog-box img"]);
+  assert(parsePxVal(stdStripD.height, 0) === 56, `標準 .result-jiu-strip の固定 height が 56px ではありません: ${stdStripD.height}`);
+  assert(
+    parsePxVal(stdAvatarD.width, 0) === 50 && parsePxVal(stdAvatarD.height, 0) === 50 && !!stdAvatarD["aspect-ratio"],
+    `標準 .result-jiu-avatar の寸法予約が不足しています: ${JSON.stringify(stdAvatarD)}`
+  );
+  assert(
+    stdAvatarImgD.width === "100%" && stdAvatarImgD.height === "100%",
+    `.result-jiu-avatar img の width/height: 100% が不足しています: ${JSON.stringify(stdAvatarImgD)}`
+  );
+  assert(
+    parsePxVal(stdShareImgD.width, 0) === 68 &&
+      parsePxVal(stdShareImgD.height, 0) === 54 &&
+      !!stdShareImgD["aspect-ratio"],
+    `標準 #sharePreviewImg の寸法予約(68×54 + aspect-ratio)が不足しています: ${JSON.stringify(stdShareImgD)}`
+  );
+  assert(
+    stdParadeImgD.width === "100%" && stdParadeImgD.height === "100%",
+    `.parade-item img の寸法予約(width/height: 100%)が不足しています: ${JSON.stringify(stdParadeImgD)}`
+  );
+  assert(
+    stdHeroImgD.width === "100%" && stdHeroImgD.height === "100%",
+    `.hero-frog-box img の寸法予約(width/height: 100%)が不足しています: ${JSON.stringify(stdHeroImgD)}`
+  );
+  for (const prefix of [".game-stage.short-layout ", ".phone-shell.compact-preview "]) {
+    const shortStripD = resolveComputedDecls(cssRules, [".result-jiu-strip", prefix + ".result-jiu-strip"]);
+    const shortShareImgD = resolveComputedDecls(cssRules, ["#sharePreviewImg", prefix + "#sharePreviewImg"]);
+    assert(parsePxVal(shortStripD.height, 0) === 46, `${prefix}.result-jiu-strip の固定 height が 46px ではありません: ${shortStripD.height}`);
+    assert(
+      parsePxVal(shortShareImgD.width, 0) === 58 &&
+        parsePxVal(shortShareImgD.height, 0) === 42 &&
+        !!shortShareImgD["aspect-ratio"],
+      `${prefix}#sharePreviewImg の寸法予約(58×42 + aspect-ratio)が不足しています: ${JSON.stringify(shortShareImgD)}`
+    );
+  }
+  const slideUpMatch = css.match(/@keyframes\s+slideUpCard\s*\{[\s\S]*?\n\}/);
+  assert(
+    slideUpMatch && !/translateY\s*\(/.test(slideUpMatch[0]),
+    `@keyframes slideUpCard に初期位置シフト(translateY)が残っています: ${slideUpMatch && slideUpMatch[0]}`
+  );
+  const jiuPopMatch = css.match(/@keyframes\s+resultJiuPop\s*\{[\s\S]*?\n\}/);
+  assert(
+    jiuPopMatch && !/scale\s*\(/.test(jiuPopMatch[0]),
+    `@keyframes resultJiuPop に初期サイズ変動(scale)が残っています: ${jiuPopMatch && jiuPopMatch[0]}`
+  );
+
   // 実行時DOM連動：375×667 と 375×560 それぞれの short-layout / compact-preview 付与＆短画面でのリザルト→即再戦
   assert(
     !envC1.elementsById.gameStage.classList.contains("short-layout") &&
@@ -5856,6 +5923,22 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
   envShort560.elementsById.retryBtn.click();
   assert(envShort560.Kaeru.Game.getState().phase === "opening", "375×560 リザルトから「もう1回！」即再戦失敗");
   assert(envShort560.elementsById.resultOverlay.classList.contains("hidden"), "375×560 再戦後にリザルトが閉じていません");
+
+  // 試合途中に 375×560 プレビュー切替した場合でも、リザルト表示の最初のフレームで stage/shell が 560px に同期すること
+  const envMidSwitch = createMockDOM(667);
+  envMidSwitch.Kaeru.Storage.setDailyBenchmark("2026-12-01", { score: 12000, balls: 120 });
+  envMidSwitch.Kaeru.Game.startNewMatch(false, "2026-12-01");
+  envMidSwitch.advanceMs(1550, STEP);
+  envMidSwitch.Kaeru.Game.setPreferredLayoutHeight(560);
+  envMidSwitch.Kaeru.Game.setSpawnedCountForTest(10);
+  envMidSwitch.Kaeru.Game.finalizeMatch();
+  envMidSwitch.advanceMs(700, STEP);
+  assert(
+    envMidSwitch.Kaeru.Game.getState().H === 560 &&
+      envMidSwitch.elementsById.gameStage.classList.contains("short-layout") &&
+      envMidSwitch.elementsById.phoneShell.classList.contains("compact-preview"),
+    `途中切替後のリザルト初回フレームで短画面同期が未適用: H=${envMidSwitch.Kaeru.Game.getState().H}`
+  );
 
   // 4) ルール・シード非汚染回帰
   const envSeedA = createMockDOM(667);
