@@ -1,0 +1,242 @@
+{
+ "opening": {
+  "start": 0.0,
+  "duration": 1.469
+ },
+ "chain3": {
+  "start": 1.619,
+  "duration": 0.745
+ },
+ "chain4": {
+  "start": 2.514,
+  "duration": 0.67
+ },
+ "leapfrog": {
+  "start": 3.334,
+  "duration": 1.62
+ },
+ "birth_small": {
+  "start": 5.104,
+  "duration": 0.87
+ },
+ "birth_big": {
+  "start": 6.124,
+  "duration": 1.02
+ },
+ "birth_cobalt": {
+  "start": 7.293,
+  "duration": 1.235
+ },
+ "grand_chorus": {
+  "start": 8.678,
+  "duration": 1.59
+ },
+ "departure": {
+  "start": 10.418,
+  "duration": 0.82
+ },
+ "life_recover": {
+  "start": 11.387,
+  "duration": 1.34
+ },
+ "rain_ready": {
+  "start": 12.878,
+  "duration": 1.395
+ },
+ "rain_start": {
+  "start": 14.423,
+  "duration": 0.845
+ },
+ "squall_warn": {
+  "start": 15.417,
+  "duration": 1.435
+ },
+ "pinch_care": {
+  "start": 17.002,
+  "duration": 1.544
+ },
+ "relief": {
+  "start": 18.696,
+  "duration": 1.769
+ },
+ "opening_2": {
+  "start": 20.616,
+  "duration": 1.419
+ },
+ "opening_3": {
+  "start": 22.185,
+  "duration": 2.294
+ },
+ "drop_1": {
+  "start": 24.629,
+  "duration": 0.537
+ },
+ "drop_2": {
+  "start": 25.316,
+  "duration": 1.037
+ },
+ "drop_3": {
+  "start": 26.502,
+  "duration": 0.812
+ },
+ "drop_fast": {
+  "start": 27.464,
+  "duration": 0.337
+ },
+ "poke_1": {
+  "start": 27.951,
+  "duration": 1.062
+ },
+ "poke_2": {
+  "start": 29.163,
+  "duration": 1.796
+ },
+ "merge_1": {
+  "start": 31.109,
+  "duration": 0.525
+ },
+ "merge_2": {
+  "start": 31.784,
+  "duration": 0.822
+ },
+ "merge_3": {
+  "start": 32.755,
+  "duration": 0.712
+ },
+ "merge_4": {
+  "start": 33.617,
+  "duration": 1.186
+ },
+ "chain2_1": {
+  "start": 34.953,
+  "duration": 1.371
+ },
+ "chain2_2": {
+  "start": 36.475,
+  "duration": 1.174
+ },
+ "chain3_2": {
+  "start": 37.799,
+  "duration": 2.435
+ },
+ "chain4_2": {
+  "start": 40.385,
+  "duration": 1.769
+ },
+ "chain5_plus": {
+  "start": 42.304,
+  "duration": 2.019
+ },
+ "birth_tadpole": {
+  "start": 44.473,
+  "duration": 2.505
+ },
+ "birth_kiobi": {
+  "start": 47.128,
+  "duration": 2.169
+ },
+ "birth_big_2": {
+  "start": 49.447,
+  "duration": 1.844
+ },
+ "birth_akame": {
+  "start": 51.442,
+  "duration": 2.844
+ },
+ "moss_guide": {
+  "start": 54.435,
+  "duration": 3.384
+ },
+ "moss_crack": {
+  "start": 57.969,
+  "duration": 1.062
+ },
+ "moss_bloom": {
+  "start": 59.181,
+  "duration": 1.844
+ },
+ "squall_start": {
+  "start": 61.175,
+  "duration": 1.769
+ },
+ "rain_ready_2": {
+  "start": 63.094,
+  "duration": 2.405
+ },
+ "rain_start_2": {
+  "start": 65.649,
+  "duration": 2.52
+ },
+ "rain_end": {
+  "start": 68.32,
+  "duration": 2.28
+ },
+ "pinch_warn": {
+  "start": 70.75,
+  "duration": 3.076
+ },
+ "pinch_fluster": {
+  "start": 73.976,
+  "duration": 3.354
+ },
+ "pinch_rain_hint": {
+  "start": 77.479,
+  "duration": 2.484
+ },
+ "pinch_last_life": {
+  "start": 80.113,
+  "duration": 2.119
+ },
+ "relief_2": {
+  "start": 82.382,
+  "duration": 2.091
+ },
+ "tier_smile": {
+  "start": 84.623,
+  "duration": 2.771
+ },
+ "tier_groove": {
+  "start": 87.543,
+  "duration": 2.56
+ },
+ "tier_excited": {
+  "start": 90.254,
+  "duration": 2.644
+ },
+ "short_chorus": {
+  "start": 93.048,
+  "duration": 3.281
+ },
+ "idle_hum_1": {
+  "start": 96.478,
+  "duration": 2.069
+ },
+ "idle_hum_2": {
+  "start": 98.697,
+  "duration": 1.879
+ },
+ "idle_wait_1": {
+  "start": 100.726,
+  "duration": 1.934
+ },
+ "idle_wait_2": {
+  "start": 102.811,
+  "duration": 2.169
+ },
+ "result_record": {
+  "start": 105.13,
+  "duration": 3.219
+ },
+ "result_chorus": {
+  "start": 108.498,
+  "duration": 3.285
+ },
+ "result_smile": {
+  "start": 111.934,
+  "duration": 2.194
+ },
+ "result_relief": {
+  "start": 114.278,
+  "duration": 2.719
+ }
+}
