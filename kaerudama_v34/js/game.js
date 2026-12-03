@@ -2339,13 +2339,49 @@
 
   var SHARE_PLACEHOLDER_SRC = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+  function settlePreviewShellHeight() {
+    if (!phoneShell) {
+      updateViewportScale();
+      return;
+    }
+    if (phoneShell.classList) {
+      phoneShell.classList.add("no-height-transition");
+    }
+    if (phoneShell.style) {
+      phoneShell.style.transition = "none";
+    }
+    // トランジションを即時終了させ、切替先レイアウトの確定後 clientHeight で倍率を再計算する
+    void phoneShell.offsetHeight;
+    if (typeof global.getComputedStyle === "function") {
+      try { void global.getComputedStyle(phoneShell).height; } catch (e) {}
+    }
+    updateViewportScale();
+    if (phoneShell.style) {
+      phoneShell.style.transition = "";
+    }
+    if (phoneShell.classList) {
+      phoneShell.classList.remove("no-height-transition");
+    }
+  }
+
   function showResultModal() {
     phase = "result";
     Kaeru.Effects.setNearPairGlow(null);
     if (quickRetryBtn) quickRetryBtn.classList.add("hidden");
-    if (preferredLayoutH && H !== preferredLayoutH) {
+    var layoutChanged = !!(preferredLayoutH && H !== preferredLayoutH);
+    if (phoneShell && phoneShell.classList) {
+      phoneShell.classList.add("no-height-transition");
+    }
+    if (phoneShell && phoneShell.style) {
+      phoneShell.style.transition = "none";
+    }
+    if (layoutChanged) {
       computeLayout(preferredLayoutH);
-      updateViewportScale();
+    } else if (phoneShell && phoneShell.classList) {
+      phoneShell.classList.toggle("compact-preview", H < 600);
+    }
+    settlePreviewShellHeight();
+    if (layoutChanged) {
       try { render(performance.now() / 1000); } catch (e) {}
     }
 
@@ -3313,8 +3349,14 @@
       updateViewportScale();
       startNewMatch(false);
     } else if (phase === "result") {
+      if (phoneShell && phoneShell.classList) {
+        phoneShell.classList.add("no-height-transition");
+      }
+      if (phoneShell && phoneShell.style) {
+        phoneShell.style.transition = "none";
+      }
       computeLayout(preferredLayoutH);
-      updateViewportScale();
+      settlePreviewShellHeight();
       try { render(performance.now() / 1000); } catch (e) {}
     } else {
       // 試合中は物理座標・玉位置を変えず、表示枠スケールのみ追従
