@@ -266,6 +266,9 @@
     if (!gameStage || !phoneShell) return;
     var availW = phoneShell.clientWidth || global.innerWidth || W;
     var availH = phoneShell.clientHeight || global.innerHeight || H;
+    if (phoneShell.classList && phoneShell.classList.contains("compact-preview") && H >= 600 && availH > 560) {
+      availH = 560;
+    }
     if (availW <= 0 || availH <= 0) return;
     var scale = Math.min(availW / W, availH / H);
     if (!isFinite(scale) || scale <= 0) scale = 1;
@@ -2334,10 +2337,17 @@
     }
   }
 
+  var SHARE_PLACEHOLDER_SRC = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
   function showResultModal() {
     phase = "result";
     Kaeru.Effects.setNearPairGlow(null);
     if (quickRetryBtn) quickRetryBtn.classList.add("hidden");
+    if (preferredLayoutH && H !== preferredLayoutH) {
+      computeLayout(preferredLayoutH);
+      updateViewportScale();
+      try { render(performance.now() / 1000); } catch (e) {}
+    }
 
     var stats = finalMatchStats || safeRecordMatchResult(dailyData.dateKey, score, maxStageReached, spawnedCount);
     finalMatchStats = stats;
@@ -2367,6 +2377,9 @@
       var drawable = Kaeru.Sprites.getCreatureDrawable(s);
       if (typeof HTMLImageElement !== "undefined" && drawable instanceof HTMLImageElement) {
         var im = document.createElement("img");
+        im.width = 32;
+        im.height = 32;
+        im.decoding = "async";
         im.src = drawable.src;
         im.alt = Kaeru.STAGES[s].shortName;
         item.appendChild(im);
@@ -2396,6 +2409,9 @@
     var heroDraw = Kaeru.Sprites.getCreatureDrawable(maxStageReached);
     if (typeof HTMLImageElement !== "undefined" && heroDraw instanceof HTMLImageElement) {
       var him = document.createElement("img");
+      him.width = 72;
+      him.height = 72;
+      him.decoding = "async";
       him.src = heroDraw.src;
       him.alt = Kaeru.STAGES[maxStageReached].name;
       heroFrogBoxEl.appendChild(him);
@@ -2413,15 +2429,14 @@
     if (resultTimeEl) resultTimeEl.textContent = formatPlayTime(elapsedMatchMs / 1000);
     if (resultChorusCountEl) resultChorusCountEl.textContent = grandChorusCount + "回";
 
-    if (shareSnapshot.dataUrl && sharePreviewImg) {
-      sharePreviewImg.src = shareSnapshot.dataUrl;
+    if (sharePreviewImg) {
+      sharePreviewImg.src = shareSnapshot.dataUrl || SHARE_PLACEHOLDER_SRC;
     }
     shareCaptionEl.textContent = shareSnapshot.caption;
     shareFeedbackEl.textContent = "";
 
     soundNudgeEl.classList.toggle("hidden", Kaeru.Audio.isAudible());
     updateResultBenchmarkUI(stats);
-    resultOverlay.classList.remove("hidden");
 
     // 目安とシェア画像生成を独立した非同期・失敗隔離処理として走らせる
     var curMatchId = matchId;
@@ -2438,6 +2453,8 @@
         startAsyncDailyBenchmark(curMatchId, dailyData.dateKey, stats);
       }
     }
+
+    resultOverlay.classList.remove("hidden");
 
     if (!shareSnapshot.dataUrl || shareSnapshot.score !== score || shareSnapshot.maxStage !== maxStageReached) {
       scheduleFinalShareCardBuild(curMatchId);
@@ -3293,7 +3310,12 @@
     var matchStarted = spawnedCount > 0 || score > 0 || (phase !== "opening" && phase !== "playing");
     if (!matchStarted && phase === "opening" && openingTimer < 0.2) {
       computeLayout(preferredLayoutH);
+      updateViewportScale();
       startNewMatch(false);
+    } else if (phase === "result") {
+      computeLayout(preferredLayoutH);
+      updateViewportScale();
+      try { render(performance.now() / 1000); } catch (e) {}
     } else {
       // 試合中は物理座標・玉位置を変えず、表示枠スケールのみ追従
       if (phoneShell) {
@@ -3316,6 +3338,9 @@
   global.addEventListener("resize", updateViewportScale);
   if (global.visualViewport && typeof global.visualViewport.addEventListener === "function") {
     global.visualViewport.addEventListener("resize", updateViewportScale);
+  }
+  if (phoneShell && typeof phoneShell.addEventListener === "function") {
+    phoneShell.addEventListener("transitionend", updateViewportScale);
   }
 
   // テスト・自動検証用公開インターフェース
