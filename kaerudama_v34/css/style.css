@@ -92,6 +92,10 @@ body {
   height: 560px;
 }
 
+.phone-shell.no-height-transition {
+  transition: none;
+}
+
 .game-stage {
   position: relative;
   width: 375px;
