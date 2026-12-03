@@ -1,0 +1,62 @@
+{
+ "opening": {
+  "start": 0.0,
+  "duration": 1.505
+ },
+ "chain3": {
+  "start": 1.655,
+  "duration": 1.43
+ },
+ "chain4": {
+  "start": 3.235,
+  "duration": 0.79
+ },
+ "leapfrog": {
+  "start": 4.175,
+  "duration": 1.63
+ },
+ "birth_small": {
+  "start": 5.955,
+  "duration": 1.05
+ },
+ "birth_big": {
+  "start": 7.155,
+  "duration": 1.565
+ },
+ "birth_cobalt": {
+  "start": 8.87,
+  "duration": 1.49
+ },
+ "grand_chorus": {
+  "start": 10.51,
+  "duration": 1.65
+ },
+ "departure": {
+  "start": 12.31,
+  "duration": 0.92
+ },
+ "life_recover": {
+  "start": 13.38,
+  "duration": 1.375
+ },
+ "rain_ready": {
+  "start": 14.905,
+  "duration": 1.805
+ },
+ "rain_start": {
+  "start": 16.86,
+  "duration": 0.935
+ },
+ "squall_warn": {
+  "start": 17.945,
+  "duration": 1.815
+ },
+ "pinch_care": {
+  "start": 19.91,
+  "duration": 1.655
+ },
+ "relief": {
+  "start": 21.715,
+  "duration": 2.005
+ }
+}
