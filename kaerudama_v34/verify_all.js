@@ -5940,6 +5940,69 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     `途中切替後のリザルト初回フレームで短画面同期が未適用: H=${envMidSwitch.Kaeru.Game.getState().H}`
   );
 
+  // R40: リザルト表示100ms前の 560↔667 プレビュー枠切替で、トランジション終了＋確定高さでのスケール計算をオーバーレイ表示前に完了すること
+  const noTransD = resolveComputedDecls(cssRules, [".phone-shell.no-height-transition"]);
+  assert(
+    noTransD.transition === "none",
+    `.phone-shell.no-height-transition の transition: none 定義が不足しています: ${JSON.stringify(noTransD)}`
+  );
+  for (const [fromH, toH, midH] of [
+    [560, 667, 605],
+    [667, 560, 615]
+  ]) {
+    const envTrans = createMockDOM(fromH);
+    envTrans.Kaeru.Storage.setDailyBenchmark("2026-12-01", { score: 12000, balls: 120 });
+    envTrans.Kaeru.Game.startNewMatch(false, "2026-12-01");
+    envTrans.advanceMs(1550, STEP);
+    envTrans.Kaeru.Game.setSpawnedCountForTest(10);
+    envTrans.Kaeru.Game.finalizeMatch();
+    // 終幕0.6sのうち0.5s経過（リザルト表示の約100ms前）でプレビュー切替
+    envTrans.advanceMs(500, STEP);
+    const shell = envTrans.elementsById.phoneShell;
+    const stage = envTrans.elementsById.gameStage;
+    const overlay = envTrans.elementsById.resultOverlay;
+    let settledOnReflow = false;
+    let scaleWhenOverlayShown = null;
+    let clientHWhenOverlayShown = null;
+    shell.clientHeight = midH;
+    Object.defineProperty(shell, "offsetHeight", {
+      configurable: true,
+      get() {
+        const transDisabled = shell.classList.contains("no-height-transition") || shell.style.transition === "none";
+        if (transDisabled) {
+          shell.clientHeight = shell.classList.contains("compact-preview") ? 560 : 667;
+          settledOnReflow = true;
+        }
+        return shell.clientHeight;
+      }
+    });
+    const origRemove = overlay.classList.remove.bind(overlay.classList);
+    overlay.classList.remove = (...cls) => {
+      if (cls.includes("hidden")) {
+        scaleWhenOverlayShown = stage.style.getPropertyValue("--stage-scale");
+        clientHWhenOverlayShown = shell.clientHeight;
+      }
+      return origRemove(...cls);
+    };
+    envTrans.Kaeru.Game.setPreferredLayoutHeight(toH);
+    // 切替直後はトランジション途中の高さを模擬
+    shell.clientHeight = midH;
+    envTrans.advanceMs(150, STEP);
+    assert(
+      envTrans.Kaeru.Game.getState().phase === "result" && envTrans.Kaeru.Game.getState().H === toH,
+      `R40(${fromH}->${toH}): リザルト遷移またはH同期失敗 H=${envTrans.Kaeru.Game.getState().H}`
+    );
+    assert(settledOnReflow, `R40(${fromH}->${toH}): showResultModal でトランジション終了リフローが呼ばれていません`);
+    assert(
+      clientHWhenOverlayShown === toH && scaleWhenOverlayShown === "1",
+      `R40(${fromH}->${toH}): オーバーレイ表示時点の枠高さ/倍率が確定していません clientH=${clientHWhenOverlayShown}, scale=${scaleWhenOverlayShown}`
+    );
+    assert(
+      !shell.classList.contains("no-height-transition") && !shell.style.transition,
+      `R40(${fromH}->${toH}): 確定後に transition 抑止状態が解除されていません`
+    );
+  }
+
   // 4) ルール・シード非汚染回帰
   const envSeedA = createMockDOM(667);
   envSeedA.Kaeru.Storage.setDailyBenchmark("2026-12-01", { score: 12000, balls: 120 });
