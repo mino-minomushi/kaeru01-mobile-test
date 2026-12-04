@@ -2623,6 +2623,9 @@
   }
 
   function updateTitleScreenUI() {
+    if (!dailyData && typeof Kaeru.createDailyRunData === "function") {
+      dailyData = Kaeru.createDailyRunData();
+    }
     if (titleSeedLabelEl && dailyData) {
       titleSeedLabelEl.textContent = "SEED: " + dailyData.dateKey + " #" + dailyData.seedHex;
     }
@@ -2930,7 +2933,9 @@
     } catch (e) {
       dailyBenchmark = null;
     }
-    seedLabelEl.textContent = "SEED: " + dailyData.dateKey + " #" + dailyData.seedHex;
+    if (seedLabelEl) {
+      seedLabelEl.textContent = "SEED: " + dailyData.dateKey + " #" + dailyData.seedHex;
+    }
 
     openingTimer = 0;
     openingVisualBalls = initialBoardInfo.balls.map(function (b, idx) {
@@ -3059,7 +3064,9 @@
     } catch (e) {
       dailyBenchmark = null;
     }
-    seedLabelEl.textContent = "SEED: " + dailyData.dateKey + " #" + dailyData.seedHex;
+    if (seedLabelEl) {
+      seedLabelEl.textContent = "SEED: " + dailyData.dateKey + " #" + dailyData.seedHex;
+    }
 
     // 開幕演出（約1.5秒）用の11玉ビジュアルデータ（事前計算の最終配置へ収まる）
     openingTimer = 0;
