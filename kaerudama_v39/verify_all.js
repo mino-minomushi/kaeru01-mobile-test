@@ -199,11 +199,6 @@ function createMockDOM(initialInnerHeight, opts) {
     ["span", "resultTime"],
     ["span", "resultChorusCount"],
     ["div", "closenessMsg"],
-    ["img", "sharePreviewImg"],
-    ["div", "shareCaption"],
-    ["button", "copyShareBtn"],
-    ["button", "saveImgBtn"],
-    ["div", "shareFeedback"],
     ["div", "soundNudge"],
     ["button", "retryBtn"],
     ["section", "titleOverlay"],
@@ -232,6 +227,18 @@ function createMockDOM(initialInnerHeight, opts) {
     ["button", "resultRankingBtn"]
   ];
   for (const [tag, id] of ids) makeElement(tag, id);
+  if (opts.rootDir && path.resolve(opts.rootDir) !== path.resolve(ROOT)) {
+    // 旧版（prototype_v37等）回帰比較時のみ旧DOMのシェアカード要素をモック補完
+    for (const [tag, id] of [
+      ["img", "sharePreviewImg"],
+      ["div", "shareCaption"],
+      ["button", "copyShareBtn"],
+      ["button", "saveImgBtn"],
+      ["div", "shareFeedback"]
+    ]) {
+      makeElement(tag, id);
+    }
+  }
   elementsById.resultOverlay.classList.add("hidden");
   elementsById.rankingOverlay.classList.add("hidden");
   elementsById.quickRetryBtn.classList.add("hidden");
@@ -444,81 +451,22 @@ runTest("1. [v3.9骨格＆記録分離] エンドレス骨格・安全上限1000
   assert(html.includes('id="resultBalls"') && html.includes('id="resultTime"') && html.includes('id="resultChorusCount"'), "リザルトv3.1項目(生存球数/時間/大合唱回数)が不足");
   assert(html.includes('id="titleOverlay"') && html.includes('id="rankingOverlay"'), "v3.9トップ画面/ランキングオーバーレイが存在しません");
 
-  // ユーザー向け版数表記の全5箇所が v3.9 であること（ページタイトル・ツールバー・共有カード2種・共有テキスト）
+  // ユーザー向け版数表記（ページタイトル・ツールバー）が v3.9 であること
   const titleMatch = html.match(/<title>([^<]*)<\/title>/);
   assert(titleMatch && titleMatch[1].includes("v3.9") && !titleMatch[1].includes("v3.8"), `ページタイトルの版数表記不正: ${titleMatch ? titleMatch[1] : "(none)"}`);
   const toolbarMatch = html.match(/class="toolbar-title">([^<]*)<\/span>/);
   assert(toolbarMatch && toolbarMatch[1].includes("v3.9") && !toolbarMatch[1].includes("v3.8"), `ツールバーの版数表記不正: ${toolbarMatch ? toolbarMatch[1] : "(none)"}`);
 
-  const envShareNormal = createMockDOM(667);
-  const normalCardTexts = [];
-  const origCreateNorm = envShareNormal.sandbox.document.createElement;
-  envShareNormal.sandbox.document.createElement = function (tag) {
-    const el = origCreateNorm(tag);
-    if (tag === "canvas") {
-      const origGetCtx = el.getContext;
-      el.getContext = function () {
-        const c = origGetCtx.apply(el, arguments);
-        const origFillText = c.fillText;
-        c.fillText = function (txt) {
-          normalCardTexts.push(String(txt));
-          return origFillText.apply(c, arguments);
-        };
-        return c;
-      };
-    }
-    return el;
-  };
-  envShareNormal.Kaeru.Game.buildFinalShareCard();
-  assert(
-    normalCardTexts.some((t) => t.includes("ジウちゃんのカエル玉 v3.9")) && !normalCardTexts.some((t) => t.includes("v3.8")),
-    `通常共有カード描画の版数表記不正: ${JSON.stringify(normalCardTexts)}`
-  );
-
-  const envShareFallback = createMockDOM(667, { failToDataURL: true });
-  let fallbackCanvasIdx = 0;
-  const fallbackCardTextsByCanvas = [];
-  const origCreateFb = envShareFallback.sandbox.document.createElement;
-  envShareFallback.sandbox.document.createElement = function (tag) {
-    const el = origCreateFb(tag);
-    if (tag === "canvas") {
-      const myIdx = fallbackCanvasIdx++;
-      fallbackCardTextsByCanvas[myIdx] = [];
-      const origGetCtx = el.getContext;
-      el.getContext = function () {
-        const c = origGetCtx.apply(el, arguments);
-        const origFillText = c.fillText;
-        c.fillText = function (txt) {
-          fallbackCardTextsByCanvas[myIdx].push(String(txt));
-          return origFillText.apply(c, arguments);
-        };
-        return c;
-      };
-    }
-    return el;
-  };
-  envShareFallback.Kaeru.Game.buildFinalShareCard();
-  assert(fallbackCardTextsByCanvas.length >= 2, `フォールバック共有カードが描画されていません: count=${fallbackCardTextsByCanvas.length}`);
-  const safeCardTexts = fallbackCardTextsByCanvas[fallbackCardTextsByCanvas.length - 1];
-  assert(
-    safeCardTexts.some((t) => t.includes("ジウちゃんのカエル玉 v3.9")) && !safeCardTexts.some((t) => t.includes("v3.8")),
-    `フォールバック共有カード描画の版数表記不正: ${JSON.stringify(safeCardTexts)}`
-  );
-
-  let copiedShareText = "";
-  envShareNormal.sandbox.navigator.clipboard = {
-    writeText(txt) {
-      copiedShareText = String(txt);
-      return Promise.resolve();
-    }
-  };
-  envShareNormal.elementsById.copyShareBtn.click();
-  assert(
-    copiedShareText.includes("『ジウちゃんのカエル玉 v3.9』") && !copiedShareText.includes("v3.8"),
-    `共有テキストの版数表記不正: ${copiedShareText}`
-  );
+  // シェアカード機能（プレビュー・コピー・画像保存・フィードバック）が撤去されていること
+  assert(!html.includes('id="sharePreviewCard"'), "撤去対象の #sharePreviewCard が index.html に残っています");
+  assert(!html.includes('id="sharePreviewImg"'), "撤去対象の #sharePreviewImg が index.html に残っています");
+  assert(!html.includes('id="copyShareBtn"'), "撤去対象の #copyShareBtn が index.html に残っています");
+  assert(!html.includes('id="saveImgBtn"'), "撤去対象の #saveImgBtn が index.html に残っています");
+  assert(!html.includes('id="shareFeedback"'), "撤去対象の #shareFeedback が index.html に残っています");
 
   const env = createMockDOM(667);
+  assert(env.Kaeru.Game.buildFinalShareCard === undefined, "撤去対象の buildFinalShareCard が残っています");
+  assert(env.Kaeru.Game.getState().shareSnapshot === undefined, "撤去対象の shareSnapshot が残っています");
   const R = env.Kaeru.RULES;
   assert(R.RULE_VERSION === "v3.9", `RULE_VERSION が v3.9 ではない: ${R.RULE_VERSION}`);
   assert(R.TOTAL_BALLS === undefined, "廃止された TOTAL_BALLS が残っています");
@@ -673,7 +621,7 @@ runTest("1. [v3.9骨格＆記録分離] エンドレス骨格・安全上限1000
   assert(sharedStorageMap.get("kaerudama_proto_v37") === v37Record, "再読込後にv3.7キーが変化しました");
   assert(sharedStorageMap.get("kaerudama_proto_v38") === v38Record, "再読込後にv3.8キーが変化しました");
 
-  return "RULE_VERSION=v3.9・ユーザー向け版数表記全5箇所v3.9・1000球安全上限・旅立ち回復上限2・旧版(v3.8含む)と記録完全分離OK";
+  return "RULE_VERSION=v3.9・版数表記v3.9・シェアカード撤去確認・1000球安全上限・旅立ち回復上限2・旧版(v3.8含む)と記録完全分離OK";
 });
 
 // =========================================================================
@@ -1938,7 +1886,7 @@ runTest("11. [v3.0終了条件] 60球/300秒で終了しない・1000球安全�
   env1000.advanceMs(700, STEP);
   assert(env1000.Kaeru.Game.getState().phase === "result", "1000球安全上限からリザルト未到達");
 
-  // C) 実試合の無誘導放置プレイがライフ3喪失でゲームオーバーし、非同期目安＆シェア画像まで完走する
+  // C) 実試合の無誘導放置プレイがライフ3喪失でゲームオーバーし、非同期目安まで完走する
   const envRun = createMockDOM(667);
   envRun.Kaeru.Game.startNewMatch(false, "2026-12-06");
   envRun.advanceMs(1550, STEP);
@@ -1953,7 +1901,6 @@ runTest("11. [v3.0終了条件] 60球/300秒で終了しない・1000球安全�
   assert(endSt.phase === "result" && endSt.matchFinalized && endSt.lives === 0, `ライフ喪失ゲームオーバー未到達: phase=${endSt.phase} lives=${endSt.lives}`);
   assert(endSt.spawnedCount > 60, `無誘導でも60球超えのエンドレス挙動になっていません: spawned=${endSt.spawnedCount}`);
   assert(endSt.dailyBenchmark && typeof endSt.dailyBenchmark.score === "number" && endSt.dailyBenchmark.balls > 0, "非同期目安(スコア+球数)が未確定です");
-  assert(endSt.shareSnapshot && endSt.shareSnapshot.dataUrl, "非同期シェア画像が未生成です");
 
   // D) 実際に999→1,000球を生成するケース：1,001球目の生成0件、終幕・記録保存各1回、保存球数1,000
   const env999 = createMockDOM(667);
@@ -6357,12 +6304,6 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     const metaLabelD = resolveComputedDecls(cssRules, selFor(".meta-label"));
     const metaValD = resolveComputedDecls(cssRules, selFor(".meta-val"));
     const closenessD = resolveComputedDecls(cssRules, selFor(".closeness-msg"));
-    const shareCardD = resolveComputedDecls(cssRules, selFor(".share-preview-card"));
-    const shareImgD = resolveComputedDecls(cssRules, selFor("#sharePreviewImg"));
-    const shareCapD = resolveComputedDecls(cssRules, selFor(".share-thumb-caption"));
-    const shareActionsD = resolveComputedDecls(cssRules, selFor(".share-actions"));
-    const shareBtnD = resolveComputedDecls(cssRules, selFor(".share-btn"));
-    const shareFbD = resolveComputedDecls(cssRules, selFor(".share-feedback"));
     const nudgeD = resolveComputedDecls(cssRules, selFor(".sound-nudge"));
     const retryD = resolveComputedDecls(cssRules, selFor(".retry-btn"));
 
@@ -6422,24 +6363,6 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     const close2LineH = Math.ceil(parsePxVal(closenessD["font-size"], 13) * closeLH * 2) + closePad.top + closePad.bottom + closeBorder * 2;
     const closeMb = parsePxVal(closenessD["margin-bottom"], 0);
 
-    const sharePad = parseEdgesPx(shareCardD.padding);
-    const shareBorder = parseBorderWidthPx(shareCardD.border, shareCardD["border-width"]);
-    // white-space: nowrap が無いと「今日のビオトープ」等が 68px 幅で 2 行折り返しになり得る
-    const shareCapLines = shareCapD["white-space"] === "nowrap" ? 1 : 2;
-    const shareThumbH =
-      parsePxVal(shareImgD.height, 54) +
-      Math.ceil(parsePxVal(shareCapD["font-size"], 9) * effLH(shareCapD) * shareCapLines) +
-      parsePxVal(shareCapD["margin-top"], 2);
-    const shareBtnPad = parseEdgesPx(shareBtnD.padding);
-    const shareBtnH = Math.ceil(parsePxVal(shareBtnD["font-size"], 11) * effLH(shareBtnD)) + shareBtnPad.top + shareBtnPad.bottom;
-    const shareFbH = Math.max(
-      parsePxVal(shareFbD["min-height"], 13),
-      Math.ceil(parsePxVal(shareFbD["font-size"], 10) * effLH(shareFbD))
-    );
-    const shareActionsH = shareBtnH + parsePxVal(shareActionsD.gap, 6) + shareFbH;
-    const shareH = Math.max(shareThumbH, shareActionsH) + sharePad.top + sharePad.bottom + shareBorder * 2;
-    const shareMb = parsePxVal(shareCardD["margin-bottom"], 0);
-
     const nudgeH = Math.ceil(parsePxVal(nudgeD["font-size"], 11) * effLH(nudgeD)) + parsePxVal(nudgeD["margin-bottom"], 7);
     const retryH = parsePxVal(retryD.height, 44);
 
@@ -6452,7 +6375,6 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
       heroH + heroMb +
       metaH + metaMb +
       close1LineH + closeMb +
-      shareH + shareMb +
       retryH;
     const cardOuterH = baseInnerH + cardPad.top + cardPad.bottom + cardBorder * 2;
     const cardOuterWorstH = cardOuterH + (close2LineH - close1LineH) + nudgeH;
@@ -6542,20 +6464,16 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     jiuImgTagMatch && /\bwidth="\d+"/.test(jiuImgTagMatch[0]) && /\bheight="\d+"/.test(jiuImgTagMatch[0]),
     `index.html の #resultJiuImg に width/height 属性が宣言されていません: ${jiuImgTagMatch && jiuImgTagMatch[0]}`
   );
-  const shareImgTagMatch = html.match(/<img[^>]*id="sharePreviewImg"[^>]*>/);
+  // シェアカード用 CSS ルールが残っていないことを確認
   assert(
-    shareImgTagMatch &&
-      /\bwidth="\d+"/.test(shareImgTagMatch[0]) &&
-      /\bheight="\d+"/.test(shareImgTagMatch[0]) &&
-      /\bsrc="data:image\//.test(shareImgTagMatch[0]),
-    `index.html の #sharePreviewImg に width/height 属性または初期プレースホルダ src が不足しています: ${shareImgTagMatch && shareImgTagMatch[0]}`
+    !/\.share-preview-card|#sharePreviewImg|\.share-btn|\.share-feedback/.test(css),
+    "撤去対象のシェアカード用 CSS ルールが style.css に残っています"
   );
 
   // 標準・短画面それぞれでリザルト内画像と帯の寸法予約（宣言値）を確認
   const stdStripD = resolveComputedDecls(cssRules, [".result-jiu-strip"]);
   const stdAvatarD = resolveComputedDecls(cssRules, [".result-jiu-avatar"]);
   const stdAvatarImgD = resolveComputedDecls(cssRules, [".result-jiu-avatar img"]);
-  const stdShareImgD = resolveComputedDecls(cssRules, ["#sharePreviewImg"]);
   const stdParadeImgD = resolveComputedDecls(cssRules, [".parade-item img"]);
   const stdHeroImgD = resolveComputedDecls(cssRules, [".hero-frog-box img"]);
   assert(parsePxVal(stdStripD.height, 0) === 56, `標準 .result-jiu-strip の固定 height が 56px ではありません: ${stdStripD.height}`);
@@ -6568,12 +6486,6 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
     `.result-jiu-avatar img の width/height: 100% が不足しています: ${JSON.stringify(stdAvatarImgD)}`
   );
   assert(
-    parsePxVal(stdShareImgD.width, 0) === 68 &&
-      parsePxVal(stdShareImgD.height, 0) === 54 &&
-      !!stdShareImgD["aspect-ratio"],
-    `標準 #sharePreviewImg の寸法予約(68×54 + aspect-ratio)が不足しています: ${JSON.stringify(stdShareImgD)}`
-  );
-  assert(
     stdParadeImgD.width === "100%" && stdParadeImgD.height === "100%",
     `.parade-item img の寸法予約(width/height: 100%)が不足しています: ${JSON.stringify(stdParadeImgD)}`
   );
@@ -6583,14 +6495,7 @@ runTest("31. [v3.4 Phase3 リザルトミニポートレート＆3分岐・短�
   );
   for (const prefix of [".game-stage.short-layout ", ".phone-shell.compact-preview "]) {
     const shortStripD = resolveComputedDecls(cssRules, [".result-jiu-strip", prefix + ".result-jiu-strip"]);
-    const shortShareImgD = resolveComputedDecls(cssRules, ["#sharePreviewImg", prefix + "#sharePreviewImg"]);
     assert(parsePxVal(shortStripD.height, 0) === 46, `${prefix}.result-jiu-strip の固定 height が 46px ではありません: ${shortStripD.height}`);
-    assert(
-      parsePxVal(shortShareImgD.width, 0) === 58 &&
-        parsePxVal(shortShareImgD.height, 0) === 42 &&
-        !!shortShareImgD["aspect-ratio"],
-      `${prefix}#sharePreviewImg の寸法予約(58×42 + aspect-ratio)が不足しています: ${JSON.stringify(shortShareImgD)}`
-    );
   }
   const slideUpMatch = css.match(/@keyframes\s+slideUpCard\s*\{[\s\S]*?\n\}/);
   assert(
