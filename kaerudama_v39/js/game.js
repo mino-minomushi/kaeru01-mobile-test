@@ -58,11 +58,6 @@
   var resultTimeEl = document.getElementById("resultTime");
   var resultChorusCountEl = document.getElementById("resultChorusCount");
   var closenessMsgEl = document.getElementById("closenessMsg");
-  var sharePreviewImg = document.getElementById("sharePreviewImg");
-  var shareCaptionEl = document.getElementById("shareCaption");
-  var copyShareBtn = document.getElementById("copyShareBtn");
-  var saveImgBtn = document.getElementById("saveImgBtn");
-  var shareFeedbackEl = document.getElementById("shareFeedback");
   var soundNudgeEl = document.getElementById("soundNudge");
   var retryBtn = document.getElementById("retryBtn");
 
@@ -237,14 +232,6 @@
 
   var discoveryTimer = null;
   var bannerChorusTimer = null;
-  var shareEncodeTimer = null;
-
-  var capturedFrameCanvas = null;
-  var capturedFrameRank = 0;
-  var capturedFrameKind = "normal";
-  var capturedFrameCaption = "今日のビオトープ";
-  var pendingSnapshotRequest = null;
-  var shareSnapshot = { dataUrl: null, kind: "normal", caption: "今日のビオトープ", score: 0, maxStage: 1 };
 
   var renderPerf = {
     frameCount: 0,
@@ -256,8 +243,6 @@
   var lastFrameMs = null;
   var accumMs = 0;
   var STEP_MS = 1000 / 60;
-
-  var SNAPSHOT_RANK = { normal: 1, petit: 2, grand: 3 };
 
   function computeLayout(targetH) {
     H = targetH < 600 ? 560 : 667;
@@ -718,234 +703,6 @@
     }, durationMs || 2000);
   }
 
-  function requestSnapshot(kind, caption) {
-    var rank = SNAPSHOT_RANK[kind] || 1;
-    if (rank < capturedFrameRank) return;
-    if (!pendingSnapshotRequest || rank >= pendingSnapshotRequest.rank) {
-      pendingSnapshotRequest = { kind: kind, caption: caption, rank: rank };
-    }
-  }
-
-  function captureCanvasFrameAfterRender() {
-    if (!pendingSnapshotRequest) return;
-    var req = pendingSnapshotRequest;
-    pendingSnapshotRequest = null;
-    if (req.rank < capturedFrameRank) return;
-
-    try {
-      if (!capturedFrameCanvas) {
-        capturedFrameCanvas = document.createElement("canvas");
-      }
-      capturedFrameCanvas.width = canvas.width;
-      capturedFrameCanvas.height = canvas.height;
-      var cctx = capturedFrameCanvas.getContext("2d");
-      cctx.clearRect(0, 0, capturedFrameCanvas.width, capturedFrameCanvas.height);
-      cctx.drawImage(canvas, 0, 0);
-      capturedFrameRank = req.rank;
-      capturedFrameKind = req.kind;
-      capturedFrameCaption = req.caption;
-    } catch (e) {}
-  }
-
-  function drawProceduralJiuPortrait(c, x, y, size) {
-    c.save();
-    c.translate(x + size * 0.5, y + size * 0.5);
-    var r = size * 0.48;
-    c.fillStyle = "#b7d387";
-    c.beginPath();
-    c.arc(0, 0, r, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = "#f9edd7";
-    c.beginPath();
-    c.arc(0, r * 0.14, r * 0.66, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = "#4b5a3a";
-    c.beginPath();
-    c.arc(-r * 0.25, r * 0.08, r * 0.10, 0, Math.PI * 2);
-    c.arc(r * 0.25, r * 0.08, r * 0.10, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = "#d46f6a";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(0, r * 0.24, r * 0.18, 0.15, Math.PI - 0.15);
-    c.stroke();
-    c.restore();
-  }
-
-  function drawSpeciesStripOnCard(c, startX, centerY, maxW, iconSize) {
-    var stages = [];
-    for (var s = 1; s <= 7; s++) {
-      if (matchFirstSeen[s] || s === 1) stages.push(s);
-    }
-    var gap = Math.min(28, Math.floor(maxW / Math.max(1, stages.length)));
-    var totalW = stages.length * gap;
-    var x0 = startX + (maxW - totalW) * 0.5 + gap * 0.5;
-    for (var i = 0; i < stages.length; i++) {
-      var st = stages[i];
-      var ix = x0 + i * gap;
-      var drawable = Kaeru.Sprites.getCreatureDrawable(st);
-      var drew = false;
-      if (drawable) {
-        try {
-          var dw = drawable.width || iconSize;
-          var dh = drawable.height || iconSize;
-          var fit = iconSize / Math.max(dw, dh);
-          c.drawImage(drawable, ix - (dw * fit) * 0.5, centerY - (dh * fit) * 0.5, dw * fit, dh * fit);
-          drew = true;
-        } catch (e) {
-          drew = false;
-        }
-      }
-      if (!drew) {
-        var sprite = Kaeru.Sprites.getCircularBallSprite(st) || Kaeru.Sprites.getBallSprite(st);
-        if (sprite) {
-          c.drawImage(sprite, ix - iconSize * 0.5, centerY - iconSize * 0.5, iconSize, iconSize);
-        }
-      }
-    }
-  }
-
-  function buildFinalShareCard() {
-    var kind = capturedFrameKind || "normal";
-    var caption = capturedFrameCaption || "今日のビオトープ";
-    var outW = 375;
-    var outH = 440;
-    var finalUrl = null;
-    try {
-      var card = document.createElement("canvas");
-      card.width = outW;
-      card.height = outH;
-      var c = card.getContext("2d");
-
-      var isGrand = kind === "grand";
-      var grad = c.createLinearGradient(0, 0, 0, outH);
-      grad.addColorStop(0, isGrand ? "#133235" : "#e8f4ee");
-      grad.addColorStop(1, isGrand ? "#0a1e24" : "#cde3da");
-      c.fillStyle = grad;
-      c.fillRect(0, 0, outW, outH);
-
-      var frameX = 14;
-      var frameY = 12;
-      var frameW = outW - 28;
-      var frameH = 310;
-      c.save();
-      Kaeru.Jiu.drawRoundedRectPath(c, frameX, frameY, frameW, frameH, 16);
-      c.clip();
-
-      var frameDrawn = false;
-      if (capturedFrameCanvas && capturedFrameCanvas.width > 0) {
-        try {
-          c.drawImage(capturedFrameCanvas, 0, 0, capturedFrameCanvas.width, capturedFrameCanvas.height, frameX, frameY, frameW, frameH);
-          card.toDataURL("image/png");
-          frameDrawn = true;
-        } catch (taintErr) {
-          frameDrawn = false;
-        }
-      }
-
-      if (!frameDrawn) {
-        var fGrad = c.createLinearGradient(0, frameY, 0, frameY + frameH);
-        fGrad.addColorStop(0, isGrand ? "#173c3e" : "#eef7f3");
-        fGrad.addColorStop(1, isGrand ? "#0d252b" : "#bddae2");
-        c.fillStyle = fGrad;
-        c.fillRect(frameX, frameY, frameW, frameH);
-        drawProceduralJiuPortrait(c, frameX + frameW * 0.5 - 42, frameY + 12, 84);
-        for (var bi = 0; bi < balls.length; bi++) {
-          var bd = balls[bi];
-          var bx = frameX + (bd.position.x / W) * frameW;
-          var by = frameY + (bd.position.y / Kaeru.RULES.LOGICAL_HEIGHT) * frameH;
-          var br = Math.max(5, (bd.circleRadius / W) * frameW * 0.9);
-          var bSp = Kaeru.Sprites.getCircularBallSprite(bd.stage, bd.mossHp);
-          if (bSp) c.drawImage(bSp, bx - br, by - br, br * 2, br * 2);
-        }
-      }
-      c.restore();
-
-      c.strokeStyle = isGrand ? "rgba(240, 203, 105, 0.85)" : "rgba(120, 170, 185, 0.85)";
-      c.lineWidth = 2;
-      Kaeru.Jiu.drawRoundedRectPath(c, frameX, frameY, frameW, frameH, 16);
-      c.stroke();
-
-      c.fillStyle = isGrand ? "rgba(18, 44, 48, 0.92)" : "rgba(255, 255, 255, 0.92)";
-      Kaeru.Jiu.drawRoundedRectPath(c, 14, 330, outW - 28, 98, 14);
-      c.fill();
-
-      c.fillStyle = isGrand ? "#ffe48a" : "#283c46";
-      c.font = "bold 12px sans-serif";
-      c.textAlign = "left";
-      c.fillText("ジウちゃんのカエル玉 v3.9 ・ " + caption, 26, 350);
-
-      c.font = "900 22px sans-serif";
-      c.fillText(score.toLocaleString() + " pts", 26, 376);
-
-      c.font = "bold 12px sans-serif";
-      c.textAlign = "right";
-      c.fillStyle = isGrand ? "#a8f0b8" : "#3a6e66";
-      c.fillText(spawnedCount + "球 ・ " + Kaeru.STAGES[maxStageReached].shortName, outW - 26, 375);
-
-      drawSpeciesStripOnCard(c, 22, 405, outW - 44, 24);
-
-      try {
-        finalUrl = card.toDataURL("image/png");
-      } catch (e2) {
-        var safeCard = document.createElement("canvas");
-        safeCard.width = outW;
-        safeCard.height = outH;
-        var sc = safeCard.getContext("2d");
-        sc.fillStyle = isGrand ? "#133235" : "#e8f4ee";
-        sc.fillRect(0, 0, outW, outH);
-        drawProceduralJiuPortrait(sc, outW * 0.5 - 48, 28, 96);
-        sc.fillStyle = isGrand ? "#ffe48a" : "#283c46";
-        sc.font = "bold 14px sans-serif";
-        sc.textAlign = "center";
-        sc.fillText("ジウちゃんのカエル玉 v3.9 ・ " + caption, outW * 0.5, 165);
-        sc.font = "900 26px sans-serif";
-        sc.fillText(score.toLocaleString() + " pts", outW * 0.5, 210);
-        sc.font = "bold 14px sans-serif";
-        sc.fillText(spawnedCount + "球 ・ 最大: " + Kaeru.STAGES[maxStageReached].name, outW * 0.5, 245);
-        try {
-          finalUrl = safeCard.toDataURL("image/png");
-        } catch (e3) {
-          finalUrl = null;
-        }
-      }
-    } catch (outerErr) {
-      finalUrl = null;
-    }
-
-    shareSnapshot = {
-      dataUrl: finalUrl,
-      kind: kind,
-      caption: caption,
-      score: score,
-      maxStage: maxStageReached
-    };
-    return shareSnapshot;
-  }
-
-  function scheduleFinalShareCardBuild(expectedMatchId) {
-    if (shareEncodeTimer) clearTimeout(shareEncodeTimer);
-    shareEncodeTimer = setTimeout(function () {
-      shareEncodeTimer = null;
-      if (matchId !== expectedMatchId) return;
-      try {
-        buildFinalShareCard();
-        if (phase === "result") {
-          if (shareSnapshot.dataUrl && sharePreviewImg) {
-            sharePreviewImg.src = shareSnapshot.dataUrl;
-          } else if (shareFeedbackEl && !shareSnapshot.dataUrl) {
-            shareFeedbackEl.textContent = "画像の書き出しを省略しました";
-          }
-        }
-      } catch (e) {
-        shareSnapshot.dataUrl = null;
-        if (phase === "result" && shareFeedbackEl) {
-          shareFeedbackEl.textContent = "画像の書き出しを省略しました";
-        }
-      }
-    }, 0);
-  }
-
   function tagCausalChain(body, groupId, expiresAt, rainCaused, rainScoreAttributed) {
     Kaeru.MergeCore.tagCausalChain(body, groupId, expiresAt, rainCaused, simTime, rainScoreAttributed);
   }
@@ -1263,9 +1020,7 @@
       Kaeru.Effects.startGrandChorus(
         newBody,
         balls,
-        function () {
-          if (matchId === grandMatchId) requestSnapshot("grand", "大合唱フィナーレ");
-        },
+        null,
         function () {
           if (matchId !== grandMatchId) return;
           if (grandChorusTargetPlayClockSec !== null) {
@@ -1315,10 +1070,7 @@
         picked.jelly.peekTimer = 0.68;
       }
       var selectedStages = selected.map(function (b) { return b.stage; });
-      var petitMatchId = matchId;
-      Kaeru.Effects.startPetitChorus(function () {
-        if (matchId === petitMatchId) requestSnapshot("petit", "コバルト・プチ合唱");
-      });
+      Kaeru.Effects.startPetitChorus();
       Kaeru.Audio.playPetitChorus(selectedStages);
       showDiscoveryBanner(newStage, isLifetimeNew);
       Kaeru.JiuAnim.onFirstBirth(newStage, normX, normY, { skipSpeech: true });
@@ -2550,16 +2302,7 @@
     finalMatchStats = safeRecordMatchResult(dailyData.dateKey, score, maxStageReached, spawnedCount);
     triggerRankingSubmission(matchId, dailyData.dateKey, score);
 
-    if (capturedFrameRank < SNAPSHOT_RANK.normal) {
-      requestSnapshot("normal", "今日のビオトープ");
-      try {
-        render(performance.now() / 1000);
-        captureCanvasFrameAfterRender();
-      } catch (e) {}
-    }
-
     if (quickRetryBtn) quickRetryBtn.classList.remove("hidden");
-    scheduleFinalShareCardBuild(matchId);
 
     enterEndingJelly();
     updateHUD();
@@ -2634,8 +2377,6 @@
       resultJiuMsgEl.textContent = lineEntry.text || "";
     }
   }
-
-  var SHARE_PLACEHOLDER_SRC = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
   function settlePreviewShellHeight() {
     if (!phoneShell) {
@@ -2781,12 +2522,6 @@
     if (resultTimeEl) resultTimeEl.textContent = formatPlayTime(elapsedMatchMs / 1000);
     if (resultChorusCountEl) resultChorusCountEl.textContent = grandChorusCount + "回";
 
-    if (sharePreviewImg) {
-      sharePreviewImg.src = shareSnapshot.dataUrl || SHARE_PLACEHOLDER_SRC;
-    }
-    shareCaptionEl.textContent = shareSnapshot.caption;
-    shareFeedbackEl.textContent = "";
-
     soundNudgeEl.classList.toggle("hidden", Kaeru.Audio.isAudible());
     updateResultNameUI(false);
     if (resultRankingStatusEl) {
@@ -2794,7 +2529,7 @@
     }
     updateResultBenchmarkUI(stats);
 
-    // 目安とシェア画像生成を独立した非同期・失敗隔離処理として走らせる
+    // 目安生成を独立した非同期・失敗隔離処理として走らせる
     var curMatchId = matchId;
     if (dailyBenchmark === null) {
       try {
@@ -2811,10 +2546,6 @@
     }
 
     resultOverlay.classList.remove("hidden");
-
-    if (!shareSnapshot.dataUrl || shareSnapshot.score !== score || shareSnapshot.maxStage !== maxStageReached) {
-      scheduleFinalShareCardBuild(curMatchId);
-    }
   }
 
   /**
@@ -3149,7 +2880,6 @@
 
     if (discoveryTimer) { clearTimeout(discoveryTimer); discoveryTimer = null; }
     if (bannerChorusTimer) { clearTimeout(bannerChorusTimer); bannerChorusTimer = null; }
-    if (shareEncodeTimer) { clearTimeout(shareEncodeTimer); shareEncodeTimer = null; }
 
     if (resultOverlay) resultOverlay.classList.add("hidden");
     if (rankingOverlay) rankingOverlay.classList.add("hidden");
@@ -3263,7 +2993,6 @@
 
     if (discoveryTimer) { clearTimeout(discoveryTimer); discoveryTimer = null; }
     if (bannerChorusTimer) { clearTimeout(bannerChorusTimer); bannerChorusTimer = null; }
-    if (shareEncodeTimer) { clearTimeout(shareEncodeTimer); shareEncodeTimer = null; }
 
     if (preferredLayoutH && H !== preferredLayoutH) {
       computeLayout(preferredLayoutH);
@@ -3426,13 +3155,6 @@
     endingPhaseTimer = 0;
     finishReason = "";
     finishCode = "";
-
-    capturedFrameCanvas = null;
-    capturedFrameRank = 0;
-    capturedFrameKind = "normal";
-    capturedFrameCaption = "今日のビオトープ";
-    pendingSnapshotRequest = null;
-    shareSnapshot = { dataUrl: null, kind: "normal", caption: "今日のビオトープ", score: 0, maxStage: 1 };
 
     syncBgmTempo();
     Kaeru.JiuAnim.onOpeningCue();
@@ -3696,7 +3418,6 @@
 
     syncBgmMood(realDt);
     render(nowMs / 1000, nowMs);
-    captureCanvasFrameAfterRender();
     requestAnimationFrame(tick);
   }
 
@@ -4185,36 +3906,6 @@
     });
   }
 
-  copyShareBtn.addEventListener("click", function () {
-    var text =
-      "『ジウちゃんのカエル玉 v3.9』\nスコア: " +
-      score.toLocaleString() +
-      "点 / " +
-      spawnedCount +
-      "球（最大: " +
-      Kaeru.STAGES[maxStageReached].name +
-      "）\n#" +
-      dailyData.seedHex;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        shareFeedbackEl.textContent = "シェア用テキストをコピーしました！";
-      }).catch(function () {
-        shareFeedbackEl.textContent = "コピー準備OK（試作ローカル表示）";
-      });
-    } else {
-      shareFeedbackEl.textContent = text.replace(/\n/g, " / ");
-    }
-  });
-
-  saveImgBtn.addEventListener("click", function () {
-    if (!shareSnapshot.dataUrl) return;
-    var a = document.createElement("a");
-    a.href = shareSnapshot.dataUrl;
-    a.download = "kaerudama_v39_" + dailyData.dateKey + ".png";
-    a.click();
-    shareFeedbackEl.textContent = "画像をダウンロードしました！";
-  });
-
   // PCキーボード（左右キー誘導、↓キー急ぎ落とし、Rで慈雨）
   global.addEventListener("keydown", function (e) {
     Kaeru.Audio.unlock();
@@ -4398,8 +4089,7 @@
         dailyBenchmark: dailyBenchmark ? Object.assign({}, dailyBenchmark) : null,
         dailyBenchmarkScore: dailyBenchmark ? dailyBenchmark.score : null,
         benchmarkComputing: benchmarkComputing,
-        benchmarkError: benchmarkError,
-        shareSnapshot: Object.assign({}, shareSnapshot)
+        benchmarkError: benchmarkError
       };
     },
     getBalls: function () { return balls; },
@@ -4481,7 +4171,6 @@
       }
     },
     findNearSameStagePair: findNearSameStagePair,
-    buildFinalShareCard: buildFinalShareCard,
     setPreferredLayoutHeight: applyPreviewSizeSelection,
     updateViewportScale: updateViewportScale,
     updateOverflow: updateOverflow,
