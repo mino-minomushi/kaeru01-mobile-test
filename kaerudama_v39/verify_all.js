@@ -226,7 +226,12 @@ function createMockDOM(initialInnerHeight, opts) {
     ["div", "resultRankingStatus"],
     ["button", "resultRankingBtn"]
   ];
-  for (const [tag, id] of ids) makeElement(tag, id);
+  for (const [tag, id] of ids) {
+    if (opts.omitSeedLabel && id === "seedLabel") continue;
+    makeElement(tag, id);
+  }
+  if (elementsById.seedLabel) elementsById.seedLabel.textContent = "SEED: ----";
+  if (elementsById.titleSeedLabel) elementsById.titleSeedLabel.textContent = "SEED: ----";
   if (opts.rootDir && path.resolve(opts.rootDir) !== path.resolve(ROOT)) {
     // 旧版（prototype_v37等）回帰比較時のみ旧DOMのシェアカード要素をモック補完
     for (const [tag, id] of [
@@ -10886,6 +10891,43 @@ runAsyncTest("53. [v3.9 R1 #5] 日付跨ぎリザルト：送信先カテゴリ�
     `ランキングサブラベルが当日ではない: ${env.elementsById.rankingSubLabel.textContent}`);
 
   return "試合日(2026-12-03)送信(daily_20261203/alltime)＋今日タブ当日(daily_20261204/2026-12-04)取得OK";
+});
+
+// Test 54 (v3.9 R3): 初回起動時のトップ画面 SEED 表示（試合未開始で今日の SEED: <dateKey> #<seedHex>・#seedLabel不在でも安全・日付跨ぎあそぶ）
+runAsyncTest("54. [v3.9 R3] 初回起動時トップ画面のSEED即時表示（試合未開始で今日のdateKey/seedHex・#seedLabel非存在耐性・日付跨ぎ開始）", async () => {
+  const env = createMockDOM(667);
+  const st = env.Kaeru.Game.getState();
+  const expectedToday = env.Kaeru.createDailyRunData();
+  const expectedLabel = `SEED: ${expectedToday.dateKey} #${expectedToday.seedHex}`;
+
+  assert(st.phase === "title", `起動直後のphaseがtitleではない: ${st.phase}`);
+  assert(st.spawnedCount === 0, `起動直後に試合が始まっています: spawnedCount=${st.spawnedCount}`);
+  assert(st.dailyData && st.dailyData.dateKey === expectedToday.dateKey && st.dailyData.seedHex === expectedToday.seedHex,
+    `起動直後のdailyDataが今日のシードではない: ${JSON.stringify(st.dailyData && { dateKey: st.dailyData.dateKey, seedHex: st.dailyData.seedHex })}`);
+  assert(env.elementsById.titleSeedLabel.textContent === expectedLabel,
+    `起動直後の#titleSeedLabelが今日のSEEDではない: actual="${env.elementsById.titleSeedLabel.textContent}" expected="${expectedLabel}"`);
+  assert(/^SEED: \d{4}-\d{2}-\d{2} #[0-9A-F]{6}$/.test(env.elementsById.titleSeedLabel.textContent),
+    `#titleSeedLabelの形式不正: "${env.elementsById.titleSeedLabel.textContent}"`);
+
+  // #seedLabel（試作ツールバー）が存在しない公開ページ相当DOMでも落ちずに #titleSeedLabel へ表示され、試合開始できること
+  const envNoToolbar = createMockDOM(667, { omitSeedLabel: true });
+  assert(envNoToolbar.Kaeru.Game.getState().phase === "title", "toolbarなしDOMでtitle未遷移");
+  assert(envNoToolbar.elementsById.titleSeedLabel.textContent === expectedLabel,
+    `toolbarなしDOMの#titleSeedLabel不正: "${envNoToolbar.elementsById.titleSeedLabel.textContent}"`);
+  envNoToolbar.elementsById.playBtn.click();
+  assert(envNoToolbar.Kaeru.Game.getState().phase === "opening", "toolbarなしDOMで「あそぶ」後にopening未遷移");
+
+  // 日付をまたぐケース：トップ画面表示中に日付が変わった後「あそぶ」を押すと、試合開始時点の日付データで始まること
+  const nextDateKey = expectedToday.dateKey === "2026-12-04" ? "2026-12-05" : "2026-12-04";
+  const expectedNext = env.Kaeru.createDailyRunData(nextDateKey);
+  env.Kaeru.getTodayKey = () => nextDateKey;
+  env.elementsById.playBtn.click();
+  const stStarted = env.Kaeru.Game.getState();
+  assert(stStarted.phase === "opening", `日付跨ぎ後の「あそぶ」でopening未遷移: ${stStarted.phase}`);
+  assert(stStarted.dailyData && stStarted.dailyData.dateKey === expectedNext.dateKey && stStarted.dailyData.seedHex === expectedNext.seedHex,
+    `日付跨ぎ後の試合開始シードが開始時点の日付ではない: actual=${stStarted.dailyData && stStarted.dailyData.dateKey}#${stStarted.dailyData && stStarted.dailyData.seedHex}, expected=${expectedNext.dateKey}#${expectedNext.seedHex}`);
+
+  return `初回起動直後=${expectedLabel}・toolbarなしDOM耐性OK・日付跨ぎ後開始=${expectedNext.dateKey}#${expectedNext.seedHex} OK`;
 });
 
 // =========================================================================
