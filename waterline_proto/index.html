@@ -133,7 +133,26 @@
 
   const DPR_MAX = 1.75;          // 描画解像度の上限
   const BED_MAX_LONG = 900;      // F3: 川底（静止素材）テクスチャの長辺上限 px
-  const MAX_DROPS = 8;
+  const MAX_DROPS = 8;           // タップ波の同時数
+
+  // ---- 雨粒波紋（高さ場 height() に合成 → 屈折・集光・タイトル反射がすべて連動する）
+  //      「静かな泉にぽつぽつ」程度の控えめな初期値。数値を変えるだけで調整できる。
+  const RAIN_RATE = 0.9;         // 平均の落下数 [粒/秒]（ポアソン過程で断続的に）
+  const RAIN_MIN_GAP = 0.18;     // 連続落下の最小間隔 [秒]
+  const RAIN_MAX = 6;            // 同時に存在できる雨粒の上限（シェーダーのループ回数。空き枠が無ければその粒は落とさない）
+  const RAIN_LIFE = 1.9;         // 1粒の寿命 [秒]。過ぎた粒はシェーダー側で即打ち切り
+  const RAIN_AMP = 0.07;         // 振幅（高さ場単位。波長が短く曲率＝集光が k² で効くため、主波の基準 1.0 よりずっと小さく）
+  const RAIN_AMP_JITTER = 0.5;   // 粒ごとの振幅ばらつき（0〜1。1 で 0〜RAIN_AMP）
+  const RAIN_SPEED = 0.085;      // 輪の広がる速さ [画面高さ/秒]
+  const RAIN_K = 250.0;          // 輪の波数（大きいほど細かい輪。波長 = 2π/K ≒ 0.025 画面高さ）
+  const RAIN_DISP = 0.45;        // 時間とともに波長が伸びる割合（分散。小さな輪が外へほどけていく感じ）
+  const RAIN_WIDTH = 0.022;      // 輪束の幅（波長と同程度 → 2〜3重の輪）
+  const RAIN_SPREAD = 0.010;     // 輪束が時間とともに広がる量 [/秒]
+  const RAIN_DECAY = 1.5;        // 時間減衰 [1/秒]
+  const RAIN_MARGIN = 0.03;      // 画面端からの落下禁止幅（画面高さ単位）
+
+  // ---- 主波：雨粒の質感を邪魔しない、ごく弱い大きなうねりとして残す
+  const MAIN_AMP = 0.35;         // 旧 1.0（波数 34→16・輪束幅 .06→.11 と合わせ、輪ではなく緩い起伏に）
   const TITLE_W_OF_WIDTH = .86;  // タイトル字幅 = ヒーロー幅 × 0.86
   const TITLE_W_OF_HEIGHT = .62; //   （上限 ヒーロー高 × 0.62）
   const TITLE_CY = .17;          // タイトル中心 y（p 空間, 上向き）= 上から 33%
@@ -169,6 +188,7 @@
   if (!gl) return; // ポスターのまま成立
 
   // ---------------------------------------------------------------- shaders
+  const glf = (v) => { const s = String(+v); return /[.eE]/.test(s) ? s : s + '.0'; }; // JS 数値 → GLSL float リテラル
   const VERT = `#version 300 es
 out vec2 vUv;
 void main(){
@@ -284,9 +304,17 @@ uniform vec2 uRes;
 uniform float uAspect, uTime, uMain, uAmb;
 uniform vec2 uCenter;
 uniform vec4 uDrops[${MAX_DROPS}];
+uniform vec4 uRain[${RAIN_MAX}];   // xy = 落点 (p空間), z = 落下時刻, w = 振幅
 uniform vec4 uTitleRect;   // xy = 左下 (p空間), zw = 幅高さ
 const float PERIOD = 4.8;
 const float HS = .0011;    // 高さスケール
+const float RAIN_LIFE = ${glf(RAIN_LIFE)};
+const float RAIN_SPEED = ${glf(RAIN_SPEED)};
+const float RAIN_K = ${glf(RAIN_K)};
+const float RAIN_DISP = ${glf(RAIN_DISP)};
+const float RAIN_WIDTH = ${glf(RAIN_WIDTH)};
+const float RAIN_SPREAD = ${glf(RAIN_SPREAD)};
+const float RAIN_DECAY = ${glf(RAIN_DECAY)};
 ${NOISE}
 // 半径 r・経過 age の波束（輪）
 float packet(float r, float age, float k, float spd, float w0, float decay){
@@ -296,13 +324,41 @@ float packet(float r, float age, float k, float spd, float w0, float decay){
   float att = exp(-age * decay) * smoothstep(0.0, .25, age) / sqrt(1.0 + r * 5.0);
   return env * att * cos(d * k);
 }
+// 雨粒1粒ぶんの高さ：落点から 2〜3 重の細い輪が広がり、波長を伸ばしながら減衰して消える。
+// 呼び出し側で寿命・距離による早期打ち切り済み（ここに来るのは寄与のある画素だけ）。
+float rainRing(float r, float age){
+  float front = age * RAIN_SPEED;
+  float d = r - front;
+  float w = RAIN_WIDTH + age * RAIN_SPREAD;
+  float ww = d > 0.0 ? w * .55 : w;                 // 先頭側は切り立ち、内側に輪が尾を引く
+  float env = exp(-(d * d) / (ww * ww));
+  float k = RAIN_K / (1.0 + age * RAIN_DISP);
+  float att = exp(-age * RAIN_DECAY)
+            * smoothstep(0.0, .06, age)                       // 着水の立ち上がり
+            * (1.0 - smoothstep(RAIN_LIFE * .55, RAIN_LIFE, age)) // 寿命末で 0 に収束（打ち切り時の段差なし）
+            * inversesqrt(1.0 + r * 40.0);                    // 円周方向への広がり
+  return env * att * cos(d * k);
+}
 float height(vec2 p){
   float h = 0.0;
   float r0 = length(p - uCenter);
   float base = mod(uTime, PERIOD);
-  for (int i = 0; i < 3; i++){                      // 主波：大きな波紋の輪
+  for (int i = 0; i < 3; i++){                      // 主波：ごく弱い大きなうねり（長い波長・広い輪束）
     float age = base + float(i) * PERIOD;
-    h += uMain * (1.0 - smoothstep(2.3 * PERIOD, 3.0 * PERIOD, age)) * packet(r0, age, 34.0, .11, .06, .26);
+    h += uMain * (1.0 - smoothstep(2.3 * PERIOD, 3.0 * PERIOD, age)) * packet(r0, age, 16.0, .09, .11, .24);
+  }
+  for (int i = 0; i < ${RAIN_MAX}; i++){             // 雨粒波紋
+    vec4 rd = uRain[i];
+    float age = uTime - rd.z;
+    if (age <= 0.0 || age >= RAIN_LIFE) continue;    // 寿命外（未使用枠を含む）は即打ち切り
+    vec2 q = p - rd.xy;
+    float reach = age * (RAIN_SPEED + 3.0 * RAIN_SPREAD) + 3.0 * RAIN_WIDTH;  // 輪束の外縁（以遠は寄与 < e^-9）
+    float r2 = dot(q, q);
+    if (r2 > reach * reach) continue;                // sqrt 前に距離で打ち切り
+    float r = sqrt(r2);
+    float inner = age * RAIN_SPEED - 3.0 * (RAIN_WIDTH + age * RAIN_SPREAD);
+    if (r < inner) continue;                         // 輪束が通り過ぎた内側も打ち切り
+    h += rd.w * rainRing(r, age);
   }
   for (int i = 0; i < ${MAX_DROPS}; i++){            // タップ波
     vec4 d = uDrops[i];
@@ -420,12 +476,36 @@ void main(){
   let cw = 0, ch = 0, bw = 0, bh = 0, bedAspect = 0, aspect = 1, quality = 1;
   const drops = new Float32Array(MAX_DROPS * 4);
   let dropIdx = 0;
+  const rain = new Float32Array(RAIN_MAX * 4);
+  let rainNext = 0;              // 次の雨粒の落下時刻（time 基準。描画停止中は time も進まないので降らない）
   let time = 0, last = 0, raf = 0, frames = 0;
   let visible = true, lost = false, ready = false, dead = false;
   let perfAcc = 0, perfN = 0, perfDowns = 0;
   const center = [.06, -.02]; // 主波紋の中心（p 空間: x は画面高さ単位, y 上向き）
 
   function resetDrops(){ for (let i = 0; i < MAX_DROPS; i++){ drops[i * 4 + 2] = -1e4; drops[i * 4 + 3] = 0; } }
+
+  // ---- 雨粒：ポアソン過程（指数分布の間隔）で断続的に落とす
+  const rainGap = () => Math.max(RAIN_MIN_GAP, -Math.log(1 - Math.random()) / RAIN_RATE);
+  function resetRain(){
+    for (let i = 0; i < RAIN_MAX; i++){ rain[i * 4 + 2] = -1e4; rain[i * 4 + 3] = 0; }
+    rainNext = time + .5 + Math.random() * .6;   // 表示直後に最初の一粒
+  }
+  function spawnRain(){
+    let slot = -1;
+    for (let i = 0; i < RAIN_MAX; i++){ if (time - rain[i * 4 + 2] >= RAIN_LIFE){ slot = i; break; } }
+    if (slot < 0) return;                          // 空き枠なし → 生きている輪を消さないよう、この粒は落とさない
+    const hx = aspect * .5 - RAIN_MARGIN, hy = .5 - RAIN_MARGIN;
+    const o = slot * 4;
+    rain[o]     = (Math.random() * 2 - 1) * hx;
+    rain[o + 1] = (Math.random() * 2 - 1) * hy;
+    rain[o + 2] = time;
+    rain[o + 3] = RAIN_AMP * (1 - RAIN_AMP_JITTER * Math.random());
+  }
+  function stepRain(){
+    if (rainNext > time + 10) rainNext = time + rainGap();  // 念のため（時刻の巻き戻り等）
+    if (time >= rainNext){ spawnRain(); rainNext = time + rainGap(); }
+  }
 
   // 復帰不能な失敗：アニメを止め、ポスター＋DOM タイトルへ戻す
   function disable(where, err){
@@ -457,6 +537,7 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
     resetDrops();
+    resetRain();
     cw = ch = bw = bh = 0; bedAspect = 0;
     resize();
   }
@@ -530,10 +611,11 @@ void main(){
     gl.uniform2f(u.uRes, cw, ch);
     gl.uniform1f(u.uAspect, aspect);
     gl.uniform1f(u.uTime, time);
-    gl.uniform1f(u.uMain, 1.0);
+    gl.uniform1f(u.uMain, MAIN_AMP);
     gl.uniform1f(u.uAmb, 1.0);
     gl.uniform2f(u.uCenter, center[0], center[1]);
     gl.uniform4fv(u.uDrops, drops);
+    gl.uniform4fv(u.uRain, rain);
     // タイトル：文字幅 = min(画面幅×0.86, 画面高さ×0.62)、中心 y = +0.17（上から 33%）— DOM fitTitle() と同一規則
     const textW = Math.min(aspect * TITLE_W_OF_WIDTH, TITLE_W_OF_HEIGHT);
     const rw = textW / titleInfo.textFrac, rh = rw * titleInfo.aspect;
@@ -548,6 +630,7 @@ void main(){
     const dt = Math.min((now - last) / 1000, .05);
     last = now;
     time += dt;
+    stepRain();
     draw();
     frames++;
     if (!ready && frames >= 2){ ready = true; hero.classList.add('gl-ready'); }
