@@ -454,7 +454,21 @@
   const SURFACE_P1 = 200;         // 戻り（計 約0.55s）：0〜0.20s 水面で短く覆う
   const SURFACE_P2 = 250;         // 0.20〜0.25s: 全面が覆われている間にヒーローへ即時スクロール
   const SURFACE_TOTAL = 550;      // 0.25〜0.55s: 逆向きに雫へ引き、凪と左端の雫が現れる
-  const DIVE_FAILSAFE_MS = 1500;  // フェイルセーフ 1.5 秒（必ず覆いと入力ロックを解除し IDLE へ）
+  const DIVE_FAILSAFE_MS = 1500;    // フェイルセーフ 1.5 秒（必ず覆いと入力ロックを解除し IDLE へ）
+  // SPEC_DIVE_RIPPLE2（正本: consult7_codex_20261207.md『実装への指示』）
+  const DIVE_FRONT_EDGE_PX = 5.0;   // 前線の半透明境界幅 [CSS px]（4〜6 CSS px。角度揺れ0・縞なし・独立ハイライトなし）
+  const DIVE_RING2_DELAY_MS = 55;   // 副リングの発生遅延 [ms]（45〜65 ms）
+  const DIVE_RING_V0_PX = 280.0;    // 起点リング初速 [CSS px/s]（250〜320 CSS px/s → 初期間隔 約15.2 CSS px）
+  const DIVE_RING_DECEL_MS = 225;   // 減速完了までの時間 [ms]（200〜250 ms）
+  const DIVE_RING_V1_RATIO = 0.70;  // 減速後の速度比（初速の 65〜75%）
+  const DIVE_RING_LIFE_MS = 320;    // 起点リングの寿命 [ms]（280〜360 ms で見えなくする）
+  const DIVE_RING_R0_PX = 2.0;      // 落点からの初期半径 [CSS px]
+  const DIVE_RING_HI_W_PX = 2.0;    // 主リング明部の幅 [CSS px]（1.5〜2.5 CSS px）
+  const DIVE_RING_HI_ALPHA = 0.075; // 主リング明部の合成不透明度（6〜9%）
+  const DIVE_RING_LO_W_PX = 4.0;    // 主リング隣の暗部の幅 [CSS px]（3〜5 CSS px）
+  const DIVE_RING_LO_ALPHA = 0.025; // 主リング隣の暗部の合成不透明度（2〜3%）
+  const DIVE_RING2_GAIN = 0.40;     // 副リングの明暗比（主リングの 35〜45%）
+  const DIVE_TAIL_FADE_MS = 100;    // 引き際末尾で縁の明暗も消す時間 [ms]（80〜120 ms）
 
   const diveVeil = document.getElementById('diveVeil');
   const diveBack = document.getElementById('diveBack');
@@ -468,7 +482,7 @@
   let diveScrolled = false;
   let diveTiming = null;
   let diveVal = 0;
-  const diveWave = new Float32Array(4); // [dir(+1覆い/-1引き), mode(0待機/1行き覆い/2行き引き/3戻り覆い/4戻り引き), subProg(0..1), originProg(0..1)]
+  const diveWave = new Float32Array([1, 0, 0, -1]); // [tailFade(0..1), mode(0待機/1行き覆い/2行き引き/3戻り覆い/4戻り引き), subProg(0..1), originSec(経過秒/-1無効)]
   let diveRaf = 0;
   let diveFailTimer = 0;
   let diveExpectedY = 0;
@@ -479,6 +493,14 @@
   hero.dataset.diveCount = '0';
 
   const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function diveRingRadiusPx(ageSec){
+    const td = DIVE_RING_DECEL_MS / 1000, alpha = 1 - DIVE_RING_V1_RATIO;
+    if (ageSec <= td){
+      const u = ageSec / td;
+      return DIVE_RING_R0_PX + DIVE_RING_V0_PX * ageSec * (1 - alpha * (u * u - .5 * u * u * u));
+    }
+    return DIVE_RING_R0_PX + DIVE_RING_V0_PX * (td * (1 - .5 * alpha) + DIVE_RING_V1_RATIO * (ageSec - td));
+  }
   const diveGlReady = () => !!(diveGlHook && diveGlHook.ready());
   function sectionTop(id){
     if (!id || id === 'hero') return 0;
@@ -534,11 +556,15 @@
     diveVeil.style.opacity = '0';
     diveVeil.style.background = '';
   }
-  function paintVeilRadial(progress, opa, mode, sub){
+  function paintVeilRadial(progress, opa, mode, sub, originSec, tailFade){
     if (!diveVeil) return;
     diveVeil.classList.add('is-active');
     const op = Math.max(0, Math.min(1, opa));
-    if (mode !== 'reveal' && progress >= .999){
+    const tf = tailFade == null ? 1 : Math.max(0, Math.min(1, tailFade));
+    const tSec = originSec == null ? -1 : originSec;
+    const ringsMaxSec = (DIVE_RING2_DELAY_MS + DIVE_RING_LIFE_MS) / 1000;
+    const hasRings = tSec > 0 && tSec < ringsMaxSec;
+    if (mode !== 'reveal' && progress >= .999 && !hasRings){
       diveVeil.style.opacity = op.toFixed(3);
       diveVeil.style.background = '#0b2a27';
       return;
@@ -549,49 +575,51 @@
     const vy = dr ? hr.top + dr[1] * hr.height : window.innerHeight * .58;
     const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
     const maxR = Math.hypot(Math.max(vx, vw - vx), Math.max(vy, vh - vy));
-    const edge = Math.max(32, Math.min(vw, vh) * .12);
+    const edge = DIVE_FRONT_EDGE_PX;
     const cx = `${vx.toFixed(1)}px ${vy.toFixed(1)}px`;
-    if (mode === 'reveal'){
-      const rev = Math.max(0, Math.min(1, sub || 0));
-      const cov = Math.pow(Math.max(0, Math.min(1, 1 - rev / .78)), 1.35);
-      const front = -edge + (maxR + edge * 2.15) * cov;
-      const r0 = Math.max(0, front - edge * .6).toFixed(1);
-      const rRim = Math.max(0, front).toFixed(1);
-      const r1 = Math.max(0, front + edge * .65).toFixed(1);
-      const rW1 = Math.max(0, front + edge * 1.15).toFixed(1);
-      const rW2 = Math.max(0, front + edge * 1.45).toFixed(1);
-      const layers = [];
-      if (rev > .56 && rev < .999){
-        const la = (rev - .56) / .44;
-        const lr = 8 + Math.min(vw, vh) * .16 * Math.pow(la, .72);
-        const laA = Math.sin(Math.min(1, la) * Math.PI) * .48;
-        layers.push(`radial-gradient(circle at ${cx}, rgba(190,232,222,0) ${Math.max(0, lr - 10).toFixed(1)}px, rgba(190,232,222,${laA.toFixed(3)}) ${lr.toFixed(1)}px, rgba(190,232,222,0) ${(lr + 12).toFixed(1)}px)`);
+    const layers = [];
+    // 起点リング 2 本（主リング + 55ms 後に副リング）。前線と独立に広がり 320ms で消える
+    if (hasRings){
+      const lifeSec = DIVE_RING_LIFE_MS / 1000;
+      const delaySec = DIVE_RING2_DELAY_MS / 1000;
+      const loOff = .5 * (DIVE_RING_HI_W_PX + DIVE_RING_LO_W_PX);
+      for (let i = 0; i < 2; i++){
+        const age = tSec - i * delaySec;
+        if (age <= 0 || age >= lifeSec) continue;
+        const u = age / lifeSec;
+        const env = smooth01(0, .06, u) * (1 - smooth01(.06, 1, u));
+        const gain = i === 0 ? 1 : DIVE_RING2_GAIN;
+        const rk = diveRingRadiusPx(age);
+        const hiA = env * gain * DIVE_RING_HI_ALPHA;
+        const loA = env * gain * DIVE_RING_LO_ALPHA * smooth01(0, loOff, rk);
+        if (hiA > .0005){
+          const hw = DIVE_RING_HI_W_PX * .85;
+          layers.push(`radial-gradient(circle at ${cx}, rgba(219,242,235,0) ${Math.max(0, rk - hw).toFixed(1)}px, rgba(219,242,235,${hiA.toFixed(4)}) ${rk.toFixed(1)}px, rgba(219,242,235,0) ${(rk + hw).toFixed(1)}px)`);
+        }
+        if (loA > .0005){
+          const rLo = Math.max(0, rk - loOff);
+          const lw = DIVE_RING_LO_W_PX * .85;
+          layers.push(`radial-gradient(circle at ${cx}, rgba(3,10,10,0) ${Math.max(0, rLo - lw).toFixed(1)}px, rgba(3,10,10,${loA.toFixed(4)}) ${rLo.toFixed(1)}px, rgba(3,10,10,0) ${(rLo + lw).toFixed(1)}px)`);
+        }
       }
-      if (cov > .001){
-        const rimA = Math.min(1, cov * 4) * Math.min(1, (1 - cov) * 5) * .42;
-        layers.push(`radial-gradient(circle at ${cx}, #0b2a27 0px, #0b2a27 ${r0}px, rgba(164,218,205,${rimA.toFixed(3)}) ${rRim}px, rgba(11,42,39,0) ${r1}px, rgba(164,218,205,${(rimA * .55).toFixed(3)}) ${rW1}px, rgba(11,42,39,0) ${rW2}px)`);
-      }
-      diveVeil.style.opacity = (op * (1 - smooth01(.92, 1, rev))).toFixed(3);
-      diveVeil.style.background = layers.length ? layers.join(',') : 'none';
-      return;
     }
-    const p = Math.max(0, Math.min(1, progress));
-    const front = -edge + (maxR + edge * 2.15) * p;
-    const r0 = Math.max(0, front - edge * .6).toFixed(1);
-    const rRim = Math.max(0, front).toFixed(1);
-    const r1 = Math.max(0, front + edge * .65).toFixed(1);
-    const rimA = Math.min(1, p * 5) * Math.min(1, (1 - p) * 5) * .45;
-    const tr1 = Math.max(0, front - edge * 1.1).toFixed(1);
-    const tr2 = Math.max(0, front - edge * 2.1).toFixed(1);
-    diveVeil.style.opacity = op.toFixed(3);
-    diveVeil.style.background =
-      `radial-gradient(circle at ${cx}, rgba(182,228,216,0) ${Math.max(0, +tr2 - 8).toFixed(1)}px, rgba(182,228,216,${(rimA * .45).toFixed(3)}) ${tr2}px, rgba(182,228,216,0) ${(+tr2 + 10).toFixed(1)}px),`
-      + `radial-gradient(circle at ${cx}, rgba(182,228,216,0) ${Math.max(0, +tr1 - 8).toFixed(1)}px, rgba(182,228,216,${(rimA * .65).toFixed(3)}) ${tr1}px, rgba(182,228,216,0) ${(+tr1 + 10).toFixed(1)}px),`
-      + `radial-gradient(circle at ${cx}, #0b2a27 0px, #0b2a27 ${r0}px, rgba(178,226,214,${rimA.toFixed(3)}) ${rRim}px, rgba(11,42,39,0) ${r1}px)`;
+    const covProg = mode === 'reveal'
+      ? Math.pow(Math.max(0, Math.min(1, 1 - (sub || 0))), 1.25)
+      : Math.max(0, Math.min(1, progress));
+    if (covProg >= .999){
+      layers.push('linear-gradient(#0b2a27, #0b2a27)');
+    } else if (covProg > .0005){
+      const front = -edge + (maxR + edge * 2) * covProg;
+      const r0 = Math.max(0, front - edge * .5).toFixed(1);
+      const r1 = Math.max(0, front + edge * .5).toFixed(1);
+      layers.push(`radial-gradient(circle at ${cx}, #0b2a27 0px, #0b2a27 ${r0}px, rgba(11,42,39,0) ${r1}px)`);
+    }
+    diveVeil.style.opacity = (op * (mode === 'reveal' ? tf : 1)).toFixed(3);
+    diveVeil.style.background = layers.length ? layers.join(',') : 'none';
   }
   function clearDiveCover(){
     diveVal = 0;
-    diveWave[0] = 0; diveWave[1] = 0; diveWave[2] = 0; diveWave[3] = 0;
+    diveWave[0] = 1; diveWave[1] = 0; diveWave[2] = 0; diveWave[3] = -1;
     if (diveRaf){ cancelAnimationFrame(diveRaf); diveRaf = 0; }
     if (diveFailTimer){ clearTimeout(diveFailTimer); diveFailTimer = 0; }
     unfixCanvas();
@@ -666,40 +694,42 @@
     diveRaf = 0;
     if (diveState === 'IDLE') return;
     const el = Math.max(0, now - diveT0);
+    const originSec = el / 1000;
     const useGl = diveGlReady();
     if (diveState === 'DIVING'){
       const { p1, p2, p3, total } = diveTiming;
       if (el < p1){
         diveVal = 0;
-        diveWave[0] = 1; diveWave[1] = 1; diveWave[2] = 0; diveWave[3] = (el / p1) * .24;
+        diveWave[0] = 1; diveWave[1] = 1; diveWave[2] = 0; diveWave[3] = originSec;
+        if (!useGl) paintVeilRadial(0, 1, 'cover', 0, originSec, 1);
       } else if (el < p2){
         const u = (el - p1) / (p2 - p1);
         const e = u * u * (3 - 2 * u);
         diveVal = e;
-        diveWave[0] = 1; diveWave[1] = 1; diveWave[2] = 0; diveWave[3] = .24 + u * .68;
+        diveWave[0] = 1; diveWave[1] = 1; diveWave[2] = 0; diveWave[3] = originSec;
         hero.classList.add('is-dive-ui');
         hero.style.setProperty('--dive-ui', (1 - smooth01(.08, .78, u)).toFixed(3));
-        if (!useGl || window.scrollY > 1) paintVeilRadial(e, 1, 'cover', diveWave[3]);
+        if (!useGl || window.scrollY > 1) paintVeilRadial(e, 1, 'cover', 0, originSec, 1);
       } else if (el < p3){
-        const u3 = (el - p2) / (p3 - p2);
         diveVal = 1;
-        diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = .92 + u3 * .08;
+        diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = originSec;
         hero.classList.add('is-dive-ui');
         hero.style.setProperty('--dive-ui', '0');
         commitDiveScroll(useGl);
       } else if (el < total){
         diveVal = 1;
         if (!diveScrolled){
-          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = 1;
+          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = originSec;
           commitDiveScroll(useGl);
         }
         const u = (el - p3) / (total - p3);
-        diveWave[0] = -1; diveWave[1] = 2; diveWave[2] = u; diveWave[3] = 0;
+        const tailFade = smooth01(0, DIVE_TAIL_FADE_MS, total - el);
+        diveWave[0] = tailFade; diveWave[1] = 2; diveWave[2] = u; diveWave[3] = originSec;
         if (useGl && canvas.classList.contains('is-dive-fixed')) canvas.style.opacity = '1';
-        else paintVeilRadial(1, 1, 'reveal', u);
+        else paintVeilRadial(1, 1, 'reveal', u, originSec, tailFade);
       } else {
         if (!diveScrolled){
-          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = 1;
+          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = originSec;
           commitDiveScroll(useGl);
         }
         clearDiveCover();
@@ -718,7 +748,7 @@
         const u = el / SURFACE_P1;
         const e = u * u * (3 - 2 * u);
         diveVal = 1;
-        diveWave[0] = 1; diveWave[1] = 3; diveWave[2] = e; diveWave[3] = u * .88;
+        diveWave[0] = 1; diveWave[1] = 3; diveWave[2] = e; diveWave[3] = originSec;
         if (useGl){
           if (!canvas.classList.contains('is-dive-fixed')){
             diveGlHook.drawNow();
@@ -727,34 +757,33 @@
           }
           canvas.style.opacity = '1';
         } else {
-          paintVeilRadial(e, 1, 'cover', u * .88);
+          paintVeilRadial(e, 1, 'cover', 0, originSec, 1);
         }
       } else if (el < SURFACE_P2){
-        const u2 = (el - SURFACE_P1) / (SURFACE_P2 - SURFACE_P1);
         diveVal = 1;
-        diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = .88 + u2 * .12;
+        diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = originSec;
         commitSurfaceScroll(useGl);
       } else if (el < SURFACE_TOTAL){
         if (!diveScrolled){
-          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = 1;
+          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = originSec;
           commitSurfaceScroll(useGl);
         }
         const u = (el - SURFACE_P2) / (SURFACE_TOTAL - SURFACE_P2);
-        const covU = Math.min(1, u / .80);
-        const e = 1 - Math.pow(1 - covU, 2.0);
-        diveVal = Math.max(0, 1 - e);
-        diveWave[0] = -1; diveWave[1] = 4; diveWave[2] = u; diveWave[3] = 0;
+        const covProg = Math.pow(Math.max(0, 1 - u), 1.25);
+        const tailFade = smooth01(0, DIVE_TAIL_FADE_MS, SURFACE_TOTAL - el);
+        diveVal = covProg;
+        diveWave[0] = tailFade; diveWave[1] = 4; diveWave[2] = u; diveWave[3] = originSec;
         if (useGl){
           unfixCanvas();
           hideVeil();
         } else {
-          paintVeilRadial(diveVal, 1, 'reveal', u);
+          paintVeilRadial(covProg, 1, 'reveal', u, originSec, tailFade);
         }
         hero.classList.add('is-dive-ui');
         hero.style.setProperty('--dive-ui', smooth01(.15, .85, u).toFixed(3));
       } else {
         if (!diveScrolled){
-          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = 1;
+          diveWave[0] = 1; diveWave[1] = 2; diveWave[2] = 0; diveWave[3] = originSec;
           commitSurfaceScroll(useGl);
         }
         clearDiveCover();
@@ -1007,7 +1036,8 @@ uniform float uBandFrac;   // E2: 署名帯の高さ（ヒーロー高さ比。S
 uniform vec4 uShelter;     // Ama Yadori：傘。xy = 中心 (p空間・画面外), z = 半径 (画面高さ単位), w = たわみ比 UMB_SAG。z <= 0 で無効
 uniform float uDive;       // SPEC_DIVE：雫から潜る覆いの進行度（0 = 通常水面, 0→1 = 雫から全面を覆う。uShelter の影響を受けない）
 uniform vec2 uDiveOrigin;  // SPEC_DIVE：左端の雫の座標（p空間）
-uniform vec4 uDiveWave;    // SPEC_DIVE_RIPPLE：x=方向(+1覆い/-1引き), y=モード(0待機/1行き覆い/2行き引き/3戻り覆い/4戻り引き), z=引き・戻り進行(0..1), w=起点同心波紋(0..1)
+uniform vec4 uDiveWave;    // SPEC_DIVE_RIPPLE2：x=末尾フェード(0..1), y=モード(0待機/1行き覆い/2行き引き/3戻り覆い/4戻り引き), z=引き・戻り進行(0..1), w=起点リング経過秒(>=0)
+uniform float uCssH;       // SPEC_DIVE_RIPPLE2：CSS px 基準のヒーロー高さ（p 空間 1.0 = uCssH CSS px）
 const float SHELTER_CALM = ${glf(SHELTER_CALM)};
 const float SHELTER_STILL = ${glf(SHELTER_STILL)};
 const float PERIOD = 4.8;
@@ -1025,6 +1055,18 @@ const float WAKE_K = ${glf(WAKE_K)};
 const float WAKE_W0 = ${glf(WAKE_W0)};
 const float WAKE_SPREAD = ${glf(WAKE_SPREAD)};
 const float WAKE_DECAY = ${glf(WAKE_DECAY)};
+const float DIVE_FRONT_EDGE_PX = ${glf(DIVE_FRONT_EDGE_PX)};
+const float DIVE_RING2_DELAY = ${glf(DIVE_RING2_DELAY_MS / 1000)};
+const float DIVE_RING_V0_PX = ${glf(DIVE_RING_V0_PX)};
+const float DIVE_RING_DECEL = ${glf(DIVE_RING_DECEL_MS / 1000)};
+const float DIVE_RING_V1_RATIO = ${glf(DIVE_RING_V1_RATIO)};
+const float DIVE_RING_LIFE = ${glf(DIVE_RING_LIFE_MS / 1000)};
+const float DIVE_RING_R0_PX = ${glf(DIVE_RING_R0_PX)};
+const float DIVE_RING_HI_W_PX = ${glf(DIVE_RING_HI_W_PX)};
+const float DIVE_RING_HI_ALPHA = ${glf(DIVE_RING_HI_ALPHA)};
+const float DIVE_RING_LO_W_PX = ${glf(DIVE_RING_LO_W_PX)};
+const float DIVE_RING_LO_ALPHA = ${glf(DIVE_RING_LO_ALPHA)};
+const float DIVE_RING2_GAIN = ${glf(DIVE_RING2_GAIN)};
 ${NOISE}
 // 傘の下（12 辺スカラップ縁に完全同期：内 1、縁の 0.96〜1.03 倍でなめらかに 0）
 float shelterAt(vec2 p){
@@ -1124,99 +1166,79 @@ float height(vec2 p){
   h += still * uAmb * (vnoise(p * 7.0 + uTime * vec2(.11, .06)) + .5 * vnoise(p * 15.0 + vec2(3.1, 7.7) - uTime * vec2(.05, .13)) - .75) * .3;
   return h;
 }
-// SPEC_DIVE_RIPPLE：遷移専用の波紋計算（uShelter に一切依存しない）
-float diveWaveAng(float ang, float dd){
-  return sin(ang * 14.0 + uTime * 7.5 - dd * 24.0) * .52
-       + sin(ang * 23.0 - uTime * 9.5 + dd * 18.0) * .30
-       + sin(ang * 37.0 + uTime * 12.0) * .18;
+// SPEC_DIVE_RIPPLE2：前線は縦横比補正済みの真円（角度成分 0・変位 0・縞なし・独立ハイライトなし・uShelter 非依存）
+float diveFrontMask(float dd, float dFront, float dEdge){
+  return 1.0 - smoothstep(-dEdge * .5, dEdge * .5, dd - dFront);
 }
-// 起点の波紋（4重の同心円リング：落点から画面端まで成長して減衰）
-vec2 diveOriginRings(float dd, float dMaxR, float prog){
-  if (prog <= .001) return vec2(0.0);
-  float crest = 0.0, trough = 0.0;
-  for (int i = 0; i < 4; i++){
-    float fi = float(i);
-    float t0 = fi * .095;
-    if (prog <= t0) continue;
-    float a = clamp((prog - t0) / (1.0 - t0), 0.0, 1.0);
-    float rk = mix(.014, dMaxR * (1.14 - .13 * fi), pow(a, .82));
-    float wk = mix(.009, .021, a) * (1.0 + .08 * fi);
-    float dr = (dd - rk) / wk;
-    float env = smoothstep(0.0, .06, a) * (1.0 - smoothstep(.58, 1.0, a))
-              * (1.0 - .12 * fi) / (1.0 + .85 * rk / max(dMaxR, .001));
-    crest  += exp(-dr * dr * 2.2) * env;
-    trough += exp(-(dr + 1.15) * (dr + 1.15) * 1.6) * env;
+// 起点リング半径 [CSS px]：初速 DIVE_RING_V0_PX から DIVE_RING_DECEL で DIVE_RING_V1_RATIO 倍へ滑らかに減速
+float diveRingRadiusPx(float age){
+  float td = DIVE_RING_DECEL;
+  float alpha = 1.0 - DIVE_RING_V1_RATIO;
+  if (age <= td){
+    float u = age / td;
+    return DIVE_RING_R0_PX + DIVE_RING_V0_PX * age * (1.0 - alpha * (u * u - .5 * u * u * u));
   }
-  return vec2(min(crest, 1.4), min(trough, 1.0));
+  return DIVE_RING_R0_PX + DIVE_RING_V0_PX * (td * (1.0 - .5 * alpha) + DIVE_RING_V1_RATIO * (age - td));
 }
-// 覆い前線の波紋（明るい縁取り・前線に沿った細かい連続波・2本の二次リング）
-vec4 diveFrontField(float dd, float dFront, float dEdge, float ang, float uProg, float dir){
-  float frontAct = smoothstep(0.0, .06, uProg) * (1.0 - smoothstep(.88, .98, uProg));
-  float wAng = diveWaveAng(ang, dd);
-  float wob = wAng * .018 * frontAct;
-  float df = dd - (dFront + wob);
-  float mask = 1.0 - smoothstep(-dEdge * .62, dEdge * .62, df);
-  float rimMain = exp(-pow(df / .022, 2.0)) * frontAct;
-  float rimTrough = exp(-pow((df + dir * .028) / .025, 2.0)) * frontAct;
-  float capBand = exp(-pow((df - dir * .020) / .052, 2.0)) * frontAct;
-  float capWave = (.5 + .5 * cos(df * 170.0 - dir * uTime * 14.0 + wAng * 1.4)) * capBand * .48;
-  float sgn = dir > 0.0 ? 1.0 : -1.0;
-  float t1d = (df + sgn * .105 + wAng * .007 * frontAct) / .016;
-  float t2d = (df + sgn * .215 - wAng * .006 * frontAct) / .021;
-  float trailVis1 = dir > 0.0 ? smoothstep(.08, .20, dFront) : smoothstep(.02, .12, 1.0 - uProg);
-  float trailVis2 = dir > 0.0 ? smoothstep(.18, .34, dFront) : smoothstep(.08, .22, 1.0 - uProg);
-  float trail1 = exp(-t1d * t1d * 2.2) * .78 * frontAct * trailVis1;
-  float trail2 = exp(-t2d * t2d * 2.0) * .54 * frontAct * trailVis2;
-  float bright = rimMain + capWave + trail1 + trail2;
-  return vec4(mask, min(bright, 1.65), rimTrough, frontAct);
-}
-// 引き際の最後に残って消える小さな波紋 1 つ（余韻）
-float diveAfterglowRing(float dd, float rev){
-  if (rev <= .56 || rev >= .999) return 0.0;
-  float la = clamp((rev - .56) / .44, 0.0, 1.0);
-  float rLast = mix(.015, .175, pow(la, .72));
-  float wLast = mix(.0075, .016, la);
-  float dr = (dd - rLast) / wLast;
-  return exp(-dr * dr * 2.3) * smoothstep(0.0, .18, la) * (1.0 - smoothstep(.42, 1.0, la));
+// 起点リング 2 本（タップ時に主リング、55ms 後に副リング）。戻り値 = vec2(明部合成α, 暗部合成α)
+vec2 diveOriginRings(float ddPx, float tSec){
+  if (tSec <= 0.0) return vec2(0.0);
+  float hiSig = DIVE_RING_HI_W_PX * .6005612; // FWHM = DIVE_RING_HI_W_PX
+  float loSig = DIVE_RING_LO_W_PX * .6005612; // FWHM = DIVE_RING_LO_W_PX
+  float loOff = .5 * (DIVE_RING_HI_W_PX + DIVE_RING_LO_W_PX);
+  float hiA = 0.0, loA = 0.0;
+  for (int i = 0; i < 2; i++){
+    float age = tSec - float(i) * DIVE_RING2_DELAY;
+    if (age <= 0.0 || age >= DIVE_RING_LIFE) continue;
+    float u = age / DIVE_RING_LIFE;
+    float env = smoothstep(0.0, .06, u) * (1.0 - smoothstep(.06, 1.0, u));
+    float gain = i == 0 ? 1.0 : DIVE_RING2_GAIN;
+    float rk = diveRingRadiusPx(age);
+    float dHi = (ddPx - rk) / hiSig;
+    float dLo = (ddPx - (rk - loOff)) / loSig;
+    float hi = exp(-dHi * dHi) * env * gain * DIVE_RING_HI_ALPHA;
+    float lo = exp(-dLo * dLo) * env * gain * DIVE_RING_LO_ALPHA * smoothstep(0.0, loOff, rk);
+    hiA = 1.0 - (1.0 - hiA) * (1.0 - hi);
+    loA = 1.0 - (1.0 - loA) * (1.0 - lo);
+  }
+  return vec2(hiA, loA);
 }
 void main(){
   vec2 p = (vUv - .5) * vec2(uAspect, 1.0);
-  // SPEC_DIVE / SPEC_DIVE_RIPPLE：全面覆い・出現引き際・戻り覆い（uDive >= 0.999）は高さ場評価と uShelter を完全スキップ
+  // SPEC_DIVE / SPEC_DIVE_RIPPLE2：全面覆い・行き引き際・戻り覆い（uDive >= 0.999）は高さ場評価と uShelter を完全スキップ
   if (uDive >= .999){
-    float dEdge = .14;
+    float cssH = max(uCssH, 1.0);
+    float dEdge = DIVE_FRONT_EDGE_PX / cssH;
     float dMaxR = length(vec2(uAspect * .5 + abs(uDiveOrigin.x), .5 + abs(uDiveOrigin.y)));
-    vec2 dq = p - uDiveOrigin;
-    float dd = length(dq);
-    float ang = atan(dq.y, dq.x);
+    float dd = length(p - uDiveOrigin);
     float flow = vnoise(p * 4.2 + vec2(uTime * .22, -uTime * .35)) * .6 + vnoise(p * 9.5 - vec2(uTime * .18, uTime * .28)) * .4;
     vec3 deepCol = vec3(.0010, .0189, .0160);
     vec3 midCol  = vec3(.0035, .0420, .0360);
     float covProg = 1.0;
-    float dir = 1.0;
-    float lastR = 0.0;
+    float tailFade = clamp(uDiveWave.x, 0.0, 1.0);
     if (uDiveWave.y > 2.5 && uDiveWave.y < 3.5){
-      // 戻り覆い（SURFACING Phase 1：セクション上で雫から波紋で覆う）
+      // 戻り覆い（SURFACING Phase 1：セクション上で雫から真円の覆いを広げる）
       covProg = clamp(uDiveWave.z, 0.0, 1.0);
-      dir = 1.0;
     } else if (uDiveWave.y > 1.5 && uDiveWave.y < 2.5 && uDiveWave.z > .0001){
-      // 行き出現（DIVING Phase 4：引き際の縁に波紋リングを残しながら引き、最後に小さな波紋 1 つの余韻）
+      // 行き引き際（DIVING Phase 4：新波紋なし。真円の覆いを引き、最後の 100ms で縁の明暗も消す）
       float rev = clamp(uDiveWave.z, 0.0, 1.0);
-      covProg = pow(clamp(1.0 - rev / .78, 0.0, 1.0), 1.35);
-      dir = -1.0;
-      lastR = diveAfterglowRing(dd, rev);
+      covProg = pow(clamp(1.0 - rev, 0.0, 1.0), 1.25);
     }
-    float dFront = mix(-dEdge - .01, dMaxR + dEdge + .05, covProg);
-    vec4 ff = diveFrontField(dd, dFront, dEdge, ang, covProg, dir);
-    vec2 orig = diveOriginRings(dd, dMaxR, uDiveWave.w);
-    float covAlpha = ff.x;
-    vec3 covLin = mix(deepCol, midCol, clamp(.35 + (flow - .5) * .16 + ff.y * .22, 0.0, 1.0));
-    covLin *= 1.0 - .26 * max(ff.z, orig.y * .7);
+    float dFront = mix(-dEdge, dMaxR + dEdge, covProg);
+    float covAlpha = diveFrontMask(dd, dFront, dEdge) * tailFade;
+    vec3 covLin = mix(deepCol, midCol, clamp(.32 + (flow - .5) * .10, 0.0, 1.0));
     vec3 covSrgb = pow(max(covLin, vec3(0.0)), vec3(1.0 / 2.2));
-    float ringAmt = ff.y + orig.x * .72 + lastR * .95;
-    float ringA = clamp(ringAmt * .64, 0.0, .86);
-    vec3 ringSrgb = vec3(.74, .91, .87);
-    float outA = ringA + covAlpha * (1.0 - ringA);
-    vec3 outSrgb = ringSrgb * ringA + covSrgb * covAlpha * (1.0 - ringA);
+    float outA = covAlpha;
+    vec3 outSrgb = covSrgb * covAlpha;
+    if (uDiveWave.w > 0.0){
+      vec2 orig = diveOriginRings(dd * cssH, uDiveWave.w);
+      vec3 loCol = vec3(.01, .04, .04);
+      vec3 hiCol = vec3(.86, .95, .92);
+      outSrgb = loCol * orig.y + outSrgb * (1.0 - orig.y);
+      outA = orig.y + outA * (1.0 - orig.y);
+      outSrgb = hiCol * orig.x + outSrgb * (1.0 - orig.x);
+      outA = orig.x + outA * (1.0 - orig.x);
+    }
     outSrgb += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - .5) / 255.0 * 1.5 * step(.004, outA);
     o = vec4(clamp(outSrgb, 0.0, outA), clamp(outA, 0.0, 1.0));
     return;
@@ -1282,37 +1304,27 @@ void main(){
   // 周辺減光 → SPEC_DIVE 覆い（uShelter / 周辺減光より後で適用するため、傘のスカラップで覆いが食われない）→ sRGB 変換 → ディザ
   col *= 1.0 - .35 * smoothstep(.45, 1.0, length(p * vec2(1.25, .95)));
   if (uDive > .0001){
-    float dEdge = .14;
+    float cssH = max(uCssH, 1.0);
+    float dEdge = DIVE_FRONT_EDGE_PX / cssH;
     float dMaxR = length(vec2(uAspect * .5 + abs(uDiveOrigin.x), .5 + abs(uDiveOrigin.y)));
-    float dFront = mix(-dEdge - .01, dMaxR + dEdge + .05, clamp(uDive, 0.0, 1.0));
-    vec2 dq = p - uDiveOrigin;
-    float dd = length(dq);
-    float ang = atan(dq.y, dq.x);
-    float dir = uDiveWave.x < 0.0 ? -1.0 : 1.0;
-    vec4 ff = diveFrontField(dd, dFront, dEdge, ang, clamp(uDive, 0.0, 1.0), dir);
-    float diveMask = ff.x;
+    float covProg = clamp(uDive, 0.0, 1.0);
+    float dFront = mix(-dEdge, dMaxR + dEdge, covProg);
+    float dd = length(p - uDiveOrigin);
+    float tailFade = clamp(uDiveWave.x, 0.0, 1.0);
+    float diveMask = diveFrontMask(dd, dFront, dEdge) * tailFade;
     float flow = vnoise(p * 4.2 + vec2(uTime * .22, -uTime * .35)) * .6 + vnoise(p * 9.5 - vec2(uTime * .18, uTime * .28)) * .4;
     vec3 deepCol = vec3(.0010, .0189, .0160);   // linear #0b2a27（到着セクション背景と連続）
     vec3 midCol  = vec3(.0035, .0420, .0360);   // 深いエメラルドの水層
-    float sheen = (flow - .5) * .35 * (1.0 - .6 * smoothstep(.82, 1.0, uDive));
-    vec3 diveCol = mix(deepCol, midCol, clamp(.35 + sheen + ff.y * .45, 0.0, 1.0));
+    float sheen = (flow - .5) * .28 * (1.0 - .64 * smoothstep(.82, 1.0, covProg));
+    vec3 diveCol = mix(deepCol, midCol, clamp(.32 + sheen, 0.0, 1.0));
     col = mix(col, diveCol, diveMask);
-    col *= 1.0 - .28 * ff.z;
-    col += vec3(.14, .28, .24) * ff.y * .85;
-  }
-  if (uDiveWave.y > .5){
-    float dMaxR = length(vec2(uAspect * .5 + abs(uDiveOrigin.x), .5 + abs(uDiveOrigin.y)));
-    float dd = length(p - uDiveOrigin);
-    if (uDiveWave.y < 1.5){
-      vec2 orig = diveOriginRings(dd, dMaxR, uDiveWave.w);
-      col *= 1.0 - .22 * orig.y;
-      col += vec3(.12, .26, .22) * orig.x * .72;
-    } else if (uDiveWave.y > 3.5){
-      float lastR = diveAfterglowRing(dd, uDiveWave.z);
-      col += vec3(.14, .28, .24) * lastR * .82;
-    }
   }
   col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
+  if (uDiveWave.w > 0.0){
+    vec2 orig = diveOriginRings(length(p - uDiveOrigin) * max(uCssH, 1.0), uDiveWave.w);
+    col = mix(col, vec3(.01, .04, .04), orig.y);
+    col = mix(col, vec3(.86, .95, .92), orig.x);
+  }
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - .5) / 255.0 * 1.5;
   o = vec4(col, 1.0);
 }`;
@@ -1734,11 +1746,12 @@ void main(){
     // Ama Yadori：傘（傘スクリプトが計測時に hero.amaShelter へ書く。中心は画面外・w = UMB_SAG）
     const sh = shelterP();
     gl.uniform4f(u.uShelter, sh ? sh.x : 0, sh ? sh.y : 0, sh ? sh.r : 0, sh ? sh.sag : 0);
-    // SPEC_DIVE / SPEC_DIVE_RIPPLE：雫から潜る覆いと波紋（uDive / uDiveOrigin / uDiveWave）
+    // SPEC_DIVE / SPEC_DIVE_RIPPLE2：雫から潜る覆いと波紋（uDive / uDiveOrigin / uDiveWave / uCssH）
     const dr = hero.amaDrip;
     gl.uniform1f(u.uDive, diveVal);
     gl.uniform2f(u.uDiveOrigin, dr ? (dr[0] - .5) * aspect : -.24 * aspect, dr ? .5 - dr[1] : -.08);
     gl.uniform4fv(u.uDiveWave, diveWave);
+    gl.uniform1f(u.uCssH, Math.max(1, hh));
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
