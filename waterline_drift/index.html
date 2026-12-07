@@ -188,6 +188,25 @@
   .sect + .sect{border-top:1px solid rgba(211,226,219,.10)}
   .sect h2{margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:.08em;color:#f2f5ef}
   .sect p{margin:0;font-size:15px;line-height:1.7;letter-spacing:.04em;color:#d3e2db}
+
+  /* ---------- 遷移エフェクト「雫から潜る」（SPEC_DIVE / consult6_codex 案1） ----------
+     到着セクション（.sect）には歪み・水中効果・残像を一切かけず、別層の覆い（WebGL キャンバス昇格 / 非 WebGL フォールバック幕）だけを外す */
+  .hero.is-dive-host{z-index:900}
+  canvas.layer.is-dive-fixed{position:fixed;inset:0;width:100%;height:100%;z-index:900;transition:none;pointer-events:none}
+  .hero.is-dive-ui .frog-layer,.hero.is-dive-ui .shade,.hero.is-dive-ui .title,.hero.is-dive-ui .umb,.hero.is-dive-ui .ident{opacity:var(--dive-ui,1)}
+  .dive-veil{position:fixed;inset:0;z-index:895;pointer-events:none;opacity:0;visibility:hidden;background:#0b2a27}
+  .dive-veil.is-active{visibility:visible}
+  /* 戻るボタン（48×48px・右下・セクション表示中のみ） */
+  .dive-back{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:800;
+             width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;
+             border:1px solid rgba(211,226,219,.34);background:rgba(6,23,22,.88);color:#f2f5ef;
+             box-shadow:0 4px 16px rgba(2,9,8,.48);cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;
+             transform:translateY(8px);transition:opacity .22s ease,transform .22s ease,visibility .22s ease;-webkit-tap-highlight-color:transparent}
+  .dive-back.is-shown{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+  .dive-back:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){
+    .dive-back{transition:none;transform:none}
+  }
 </style>
 </head>
 <body>
@@ -290,6 +309,12 @@
     <p>準備中</p>
   </section>
 </main>
+<div class="dive-veil" id="diveVeil" aria-hidden="true"></div>
+<button type="button" class="dive-back" id="diveBack" aria-label="トップへ戻る" aria-hidden="true" tabindex="-1">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+    <path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
 
 <script>
 (() => {
@@ -415,8 +440,362 @@
   if ('ResizeObserver' in window) new ResizeObserver(onTitleResize).observe(hero);
   else window.addEventListener('resize', onTitleResize);
 
-  // ---------------------------------------------------------------- F5: reduced-motion では WebGL を作らない
+  // ---------------------------------------------------------------- 遷移エフェクト「雫から潜る」（SPEC_DIVE / consult6_codex 案1）
+  // 状態機械：IDLE / DIVING / SURFACING。第2の WebGL は作らず、WebGL 動作時は既存の #water（uDive）を固定層へ昇格して
+  // ヒーローが画面外へ移った後も同じ覆いを解除まで表示する。WebGL 不可時は .dive-veil の放射覆いでフォールバック。
+  const DIVE_FIRST_P1 = 100;      // 0〜0.10s: 言葉を雫へ収め、雫が1滴落ちて小波紋
+  const DIVE_FIRST_P2 = 430;      // 0.10〜0.43s: 雫から水面が広がり全面を覆う（uDive: 0→1）
+  const DIVE_FIRST_P3 = 500;      // 0.43〜0.50s: 全面が覆われている間に即時スクロール＋ハッシュ更新
+  const DIVE_FIRST_TOTAL = 950;   // 0.50〜0.95s: 覆いが引き、到着本文が現れる（初回 約0.95s）
+  const DIVE_NEXT_P1 = 80;        // 2回目以降（計 約0.70s）：波紋の余韻と覆いの引きを詰め、順序は維持
+  const DIVE_NEXT_P2 = 350;
+  const DIVE_NEXT_P3 = 410;
+  const DIVE_NEXT_TOTAL = 700;
+  const SURFACE_P1 = 200;         // 戻り（計 約0.55s）：0〜0.20s 水面で短く覆う
+  const SURFACE_P2 = 250;         // 0.20〜0.25s: 全面が覆われている間にヒーローへ即時スクロール
+  const SURFACE_TOTAL = 550;      // 0.25〜0.55s: 逆向きに雫へ引き、凪と左端の雫が現れる
+  const DIVE_FAILSAFE_MS = 1500;  // フェイルセーフ 1.5 秒（必ず覆いと入力ロックを解除し IDLE へ）
+
+  const diveVeil = document.getElementById('diveVeil');
+  const diveBack = document.getElementById('diveBack');
+  const profileEl = document.getElementById('profile');
   const motionMq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let diveReduced = !!(motionMq && motionMq.matches);
+  let diveState = 'IDLE';         // 'IDLE' | 'DIVING' | 'SURFACING'
+  let diveCount = 0;
+  let diveTargetId = '';
+  let diveT0 = 0;
+  let diveScrolled = false;
+  let diveTiming = null;
+  let diveVal = 0;
+  let diveRaf = 0;
+  let diveFailTimer = 0;
+  let diveExpectedY = 0;
+  let diveIgnoreScrollUntil = 0;
+  let diveTouchY = null;
+  let diveGlHook = null;
+  hero.dataset.diveState = 'IDLE';
+  hero.dataset.diveCount = '0';
+
+  const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const diveGlReady = () => !!(diveGlHook && diveGlHook.ready());
+  function sectionTop(id){
+    if (!id || id === 'hero') return 0;
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.max(0, Math.min(maxY, Math.round(el.getBoundingClientRect().top + window.scrollY)));
+  }
+  function instantScrollTo(y){
+    try { window.scrollTo({ top: y, behavior: 'instant' }); }
+    catch (_) { window.scrollTo(0, y); }
+    diveExpectedY = window.scrollY;
+    diveIgnoreScrollUntil = performance.now() + 90;
+  }
+  function pushDiveHash(id){
+    try {
+      if (id && id !== 'hero'){
+        const next = '#' + id;
+        if (location.hash !== next) history.pushState({ amaDive: true, target: id }, '', next);
+      } else if (location.hash){
+        history.pushState({ amaDive: true, target: 'hero' }, '', location.pathname + location.search);
+      }
+    } catch (_) {}
+  }
+  function updateBackButton(){
+    if (!diveBack) return;
+    const inSect = diveState === 'IDLE' && (
+      (profileEl ? profileEl.getBoundingClientRect().top <= window.innerHeight * .85 : false) ||
+      window.scrollY >= Math.max(120, hero.offsetHeight * .65)
+    );
+    diveBack.classList.toggle('is-shown', inSect);
+    diveBack.setAttribute('aria-hidden', inSect ? 'false' : 'true');
+    diveBack.tabIndex = inSect ? 0 : -1;
+  }
+  function setDiveState(next){
+    diveState = next;
+    hero.dataset.diveState = next;
+    hero.classList.toggle('is-dive-locked', next !== 'IDLE');
+  }
+  function unfixCanvas(){
+    if (canvas.classList.contains('is-dive-fixed') || canvas.style.opacity !== ''){
+      canvas.style.transition = 'none';
+      canvas.style.opacity = '';
+      canvas.classList.remove('is-dive-fixed');
+      void canvas.offsetWidth;
+      canvas.style.transition = '';
+    }
+    hero.classList.remove('is-dive-host');
+  }
+  function hideVeil(){
+    if (!diveVeil) return;
+    diveVeil.classList.remove('is-active');
+    diveVeil.style.opacity = '0';
+    diveVeil.style.background = '';
+  }
+  function paintVeilRadial(progress, opa){
+    if (!diveVeil) return;
+    diveVeil.classList.add('is-active');
+    diveVeil.style.opacity = Math.max(0, Math.min(1, opa)).toFixed(3);
+    if (progress >= .999){
+      diveVeil.style.background = '#0b2a27';
+      return;
+    }
+    const hr = hero.getBoundingClientRect();
+    const dr = hero.amaDrip;
+    const vx = dr ? hr.left + dr[0] * hr.width : window.innerWidth * .26;
+    const vy = dr ? hr.top + dr[1] * hr.height : window.innerHeight * .58;
+    const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
+    const maxR = Math.hypot(Math.max(vx, vw - vx), Math.max(vy, vh - vy));
+    const edge = Math.max(36, Math.min(vw, vh) * .14);
+    const front = -edge + (maxR + edge * 2.15) * Math.max(0, Math.min(1, progress));
+    const r0 = Math.max(0, front - edge).toFixed(1), r1 = Math.max(0, front + edge).toFixed(1);
+    diveVeil.style.background = `radial-gradient(circle at ${vx.toFixed(1)}px ${vy.toFixed(1)}px, #0b2a27 0px, #0b2a27 ${r0}px, rgba(11,42,39,0) ${r1}px)`;
+  }
+  function clearDiveCover(){
+    diveVal = 0;
+    if (diveRaf){ cancelAnimationFrame(diveRaf); diveRaf = 0; }
+    if (diveFailTimer){ clearTimeout(diveFailTimer); diveFailTimer = 0; }
+    unfixCanvas();
+    hero.classList.remove('is-dive-ui');
+    hero.style.removeProperty('--dive-ui');
+    hideVeil();
+  }
+  function finishDiveGl(){
+    if (diveGlHook){ diveGlHook.drawNow(); diveGlHook.schedule(); }
+  }
+  function cancelDive(reason){
+    if (diveState === 'IDLE') return;
+    const was = diveState, hadScrolled = diveScrolled;
+    clearDiveCover();
+    if (hero.amaDiveCancelSnap) hero.amaDiveCancelSnap();
+    if (hadScrolled && was === 'DIVING'){
+      diveCount++;
+      hero.dataset.diveCount = String(diveCount);
+    }
+    diveTargetId = '';
+    diveScrolled = false;
+    diveTiming = null;
+    setDiveState('IDLE');
+    finishDiveGl();
+    updateBackButton();
+  }
+  function armDiveFailsafe(){
+    if (diveFailTimer) clearTimeout(diveFailTimer);
+    diveFailTimer = setTimeout(() => {
+      diveFailTimer = 0;
+      if (diveState !== 'IDLE') cancelDive('failsafe');
+    }, DIVE_FAILSAFE_MS);
+  }
+  function commitDiveScroll(useGl){
+    if (diveScrolled) return;
+    hero.classList.add('is-dive-ui');
+    hero.style.setProperty('--dive-ui', '0');
+    if (useGl){
+      diveGlHook.drawNow();
+      hero.classList.add('is-dive-host');
+      canvas.classList.add('is-dive-fixed');
+      canvas.style.opacity = '1';
+      hideVeil();
+    } else {
+      paintVeilRadial(1, 1);
+    }
+    // 遷移前のスクロール位置（0）を旧履歴エントリに残してから新ハッシュを積み、新エントリ側へ即時スクロール
+    pushDiveHash(diveTargetId);
+    const ty = sectionTop(diveTargetId);
+    if (ty != null) instantScrollTo(ty);
+    diveScrolled = true;
+  }
+  function commitSurfaceScroll(useGl){
+    if (diveScrolled) return;
+    if (useGl){
+      if (!canvas.classList.contains('is-dive-fixed')){
+        diveGlHook.drawNow();
+        hero.classList.add('is-dive-host');
+        canvas.classList.add('is-dive-fixed');
+      }
+      canvas.style.opacity = '1';
+    } else {
+      paintVeilRadial(1, 1);
+    }
+    hero.classList.add('is-dive-ui');
+    hero.style.setProperty('--dive-ui', '0');
+    pushDiveHash('');
+    instantScrollTo(0);
+    diveScrolled = true;
+  }
+  function diveStep(now){
+    diveRaf = 0;
+    if (diveState === 'IDLE') return;
+    const el = Math.max(0, now - diveT0);
+    const useGl = diveGlReady();
+    if (diveState === 'DIVING'){
+      const { p1, p2, p3, total } = diveTiming;
+      if (el < p1){
+        diveVal = 0;
+      } else if (el < p2){
+        const u = (el - p1) / (p2 - p1);
+        const e = u * u * (3 - 2 * u);
+        diveVal = e;
+        hero.classList.add('is-dive-ui');
+        hero.style.setProperty('--dive-ui', (1 - smooth01(.08, .78, u)).toFixed(3));
+        if (!useGl || window.scrollY > 1) paintVeilRadial(e, 1);
+      } else if (el < p3){
+        diveVal = 1;
+        hero.classList.add('is-dive-ui');
+        hero.style.setProperty('--dive-ui', '0');
+        commitDiveScroll(useGl);
+      } else if (el < total){
+        diveVal = 1;
+        if (!diveScrolled) commitDiveScroll(useGl);
+        const u = (el - p3) / (total - p3);
+        const opa = Math.max(0, 1 - (1 - Math.pow(1 - u, 2.2)));
+        if (useGl && canvas.classList.contains('is-dive-fixed')) canvas.style.opacity = opa.toFixed(3);
+        else paintVeilRadial(1, opa);
+      } else {
+        if (!diveScrolled) commitDiveScroll(useGl);
+        clearDiveCover();
+        diveCount++;
+        hero.dataset.diveCount = String(diveCount);
+        diveTargetId = '';
+        diveScrolled = false;
+        diveTiming = null;
+        setDiveState('IDLE');
+        finishDiveGl();
+        updateBackButton();
+        return;
+      }
+    } else if (diveState === 'SURFACING'){
+      if (el < SURFACE_P1){
+        const u = el / SURFACE_P1;
+        const e = u * u * (3 - 2 * u);
+        diveVal = 1;
+        if (useGl){
+          if (!canvas.classList.contains('is-dive-fixed')){
+            diveGlHook.drawNow();
+            hero.classList.add('is-dive-host');
+            canvas.classList.add('is-dive-fixed');
+          }
+          canvas.style.opacity = e.toFixed(3);
+        } else {
+          paintVeilRadial(1, e);
+        }
+      } else if (el < SURFACE_P2){
+        diveVal = 1;
+        commitSurfaceScroll(useGl);
+      } else if (el < SURFACE_TOTAL){
+        if (!diveScrolled) commitSurfaceScroll(useGl);
+        const u = (el - SURFACE_P2) / (SURFACE_TOTAL - SURFACE_P2);
+        const e = 1 - Math.pow(1 - u, 2.2);
+        diveVal = Math.max(0, 1 - e);
+        if (useGl){
+          unfixCanvas();
+          hideVeil();
+        } else {
+          paintVeilRadial(diveVal, Math.max(0, 1 - smooth01(.65, 1, u)));
+        }
+        hero.classList.add('is-dive-ui');
+        hero.style.setProperty('--dive-ui', smooth01(.15, .85, u).toFixed(3));
+      } else {
+        if (!diveScrolled) commitSurfaceScroll(useGl);
+        clearDiveCover();
+        diveTargetId = '';
+        diveScrolled = false;
+        diveTiming = null;
+        setDiveState('IDLE');
+        finishDiveGl();
+        updateBackButton();
+        return;
+      }
+    }
+    diveRaf = requestAnimationFrame(diveStep);
+  }
+  function startDive(targetId, slot){
+    if (!targetId || !document.getElementById(targetId)) return false;
+    if (diveState !== 'IDLE') return false;   // 演出中の追加タップは受け流す
+    if (diveReduced){
+      pushDiveHash(targetId);
+      const ty = sectionTop(targetId);
+      if (ty != null) instantScrollTo(ty);
+      updateBackButton();
+      return true;
+    }
+    diveTargetId = targetId;
+    diveScrolled = false;
+    diveTiming = diveCount === 0
+      ? { p1: DIVE_FIRST_P1, p2: DIVE_FIRST_P2, p3: DIVE_FIRST_P3, total: DIVE_FIRST_TOTAL }
+      : { p1: DIVE_NEXT_P1,  p2: DIVE_NEXT_P2,  p3: DIVE_NEXT_P3,  total: DIVE_NEXT_TOTAL };
+    diveT0 = performance.now();
+    diveExpectedY = window.scrollY;
+    diveVal = 0;
+    setDiveState('DIVING');
+    updateBackButton();
+    armDiveFailsafe();
+    if (hero.amaDiveSnap && typeof slot === 'number' && !Number.isNaN(slot)) hero.amaDiveSnap(slot, diveTiming.p1);
+    if (diveGlHook) diveGlHook.schedule();
+    diveRaf = requestAnimationFrame(diveStep);
+    return true;
+  }
+  function startSurface(){
+    if (diveState !== 'IDLE') return false;
+    if (diveReduced){
+      pushDiveHash('');
+      instantScrollTo(0);
+      updateBackButton();
+      return true;
+    }
+    diveTargetId = 'hero';
+    diveScrolled = false;
+    diveTiming = null;
+    diveT0 = performance.now();
+    diveExpectedY = window.scrollY;
+    diveVal = 1;
+    setDiveState('SURFACING');
+    updateBackButton();
+    armDiveFailsafe();
+    if (diveGlHook){ diveGlHook.drawNow(); diveGlHook.schedule(); }
+    diveRaf = requestAnimationFrame(diveStep);
+    return true;
+  }
+  if (diveBack) diveBack.addEventListener('click', () => { startSurface(); });
+  // 手スクロール・ブラウザ戻るは即時優先（進行中の演出があれば即座に解除）
+  window.addEventListener('wheel', () => { if (diveState !== 'IDLE') cancelDive('wheel'); }, { passive: true });
+  window.addEventListener('touchstart', (e) => { diveTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (diveState !== 'IDLE' && diveTouchY != null && e.touches && e.touches[0] && Math.abs(e.touches[0].clientY - diveTouchY) > 10) cancelDive('touch');
+  }, { passive: true });
+  window.addEventListener('touchend', () => { diveTouchY = null; }, { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (diveState !== 'IDLE' && /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) cancelDive('key');
+  });
+  window.addEventListener('scroll', () => {
+    if (diveState !== 'IDLE'){
+      if (Math.abs(window.scrollY - diveExpectedY) > 12) cancelDive('scroll');
+    }
+    updateBackButton();
+  }, { passive: true });
+  window.addEventListener('popstate', () => {
+    if (diveState !== 'IDLE') cancelDive('popstate');
+    const id = location.hash ? location.hash.slice(1) : '';
+    const ty = id ? sectionTop(id) : 0;
+    if (ty != null) instantScrollTo(ty);
+    updateBackButton();
+  });
+  window.addEventListener('hashchange', () => {
+    if (diveState !== 'IDLE') cancelDive('hashchange');
+    updateBackButton();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && diveState !== 'IDLE') cancelDive('hidden'); });
+  window.addEventListener('resize', updateBackButton, { passive: true });
+  if (motionMq){
+    const onDiveMotion = (e) => { diveReduced = e.matches; if (diveReduced && diveState !== 'IDLE') cancelDive('reduced-motion'); };
+    if (motionMq.addEventListener) motionMq.addEventListener('change', onDiveMotion);
+    else if (motionMq.addListener) motionMq.addListener(onDiveMotion);
+  }
+  hero.amaDive = { start: startDive, surface: startSurface, cancel: cancelDive, isBusy: () => diveState !== 'IDLE', state: () => diveState, count: () => diveCount };
+  updateBackButton();
+
+  // ---------------------------------------------------------------- F5: reduced-motion では WebGL を作らない
   if (motionMq && motionMq.matches) return; // 静止ポスター＋通常 HTML のみで完結（rAF も回さない）
 
   let gl = null;
@@ -559,6 +938,8 @@ uniform float uWakeActive;         // D2: 1 = 泳行中（または航跡の消�
 uniform vec4 uTitleRect;   // SPEC_B: 2 行の題字の箱。xy = 左下 (p空間), zw = 幅高さ（DOM .title と同じ規則で JS が計算）
 uniform float uBandFrac;   // E2: 署名帯の高さ（ヒーロー高さ比。SPEC_B: SIGN_BAND_PX = 168px 相当）
 uniform vec4 uShelter;     // Ama Yadori：傘。xy = 中心 (p空間・画面外), z = 半径 (画面高さ単位), w = たわみ比 UMB_SAG。z <= 0 で無効
+uniform float uDive;       // SPEC_DIVE：雫から潜る覆いの進行度（0 = 通常水面, 0→1 = 雫から全面を覆う。uShelter の影響を受けない）
+uniform vec2 uDiveOrigin;  // SPEC_DIVE：左端の雫の座標（p空間）
 const float SHELTER_CALM = ${glf(SHELTER_CALM)};
 const float SHELTER_STILL = ${glf(SHELTER_STILL)};
 const float PERIOD = 4.8;
@@ -677,6 +1058,17 @@ float height(vec2 p){
 }
 void main(){
   vec2 p = (vUv - .5) * vec2(uAspect, 1.0);
+  // SPEC_DIVE：全面覆い完了時（uDive >= 0.999）は高さ場評価と uShelter を完全スキップし、高速かつ継ぎ目のない深エメラルド水中覆いだけを描く
+  if (uDive >= .999){
+    float flow = vnoise(p * 4.2 + vec2(uTime * .22, -uTime * .35)) * .6 + vnoise(p * 9.5 - vec2(uTime * .18, uTime * .28)) * .4;
+    vec3 deepCol = vec3(.0010, .0189, .0160);
+    vec3 midCol  = vec3(.0035, .0420, .0360);
+    vec3 col = mix(deepCol, midCol, clamp(.35 + (flow - .5) * .14, 0.0, 1.0));
+    col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
+    col += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - .5) / 255.0 * 1.5;
+    o = vec4(col, 1.0);
+    return;
+  }
   vec2 toUv = 1.0 / vec2(uAspect, 1.0);
   float e = max(1.5 / uRes.y, .0012);
   float h0 = height(p);
@@ -735,8 +1127,24 @@ void main(){
   col = mix(col, min(col, bed), under);
   col *= 1.0 - (1.0 - SHELTER_CALM) * shel;
 
-  // 周辺減光 → sRGB 変換 → ディザ
+  // 周辺減光 → SPEC_DIVE 覆い（uShelter / 周辺減光より後で適用するため、傘のスカラップで覆いが食われない）→ sRGB 変換 → ディザ
   col *= 1.0 - .35 * smoothstep(.45, 1.0, length(p * vec2(1.25, .95)));
+  if (uDive > .0001){
+    float dEdge = .14;
+    float dMaxR = length(vec2(uAspect * .5 + abs(uDiveOrigin.x), .5 + abs(uDiveOrigin.y)));
+    float dFront = mix(-dEdge - .01, dMaxR + dEdge + .05, clamp(uDive, 0.0, 1.0));
+    float dd = length(p - uDiveOrigin);
+    float diveMask = 1.0 - smoothstep(dFront - dEdge, dFront + dEdge, dd);
+    float ringD = (dd - dFront) / dEdge;
+    float meniscus = exp(-ringD * ringD * 2.4) * smoothstep(0.0, .08, uDive) * (1.0 - smoothstep(.90, 1.0, uDive));
+    float flow = vnoise(p * 4.2 + vec2(uTime * .22, -uTime * .35)) * .6 + vnoise(p * 9.5 - vec2(uTime * .18, uTime * .28)) * .4;
+    vec3 deepCol = vec3(.0010, .0189, .0160);   // linear #0b2a27（到着セクション背景と連続）
+    vec3 midCol  = vec3(.0035, .0420, .0360);   // 深いエメラルドの水層
+    float sheen = (flow - .5) * .35 * (1.0 - .6 * smoothstep(.82, 1.0, uDive));
+    vec3 diveCol = mix(deepCol, midCol, clamp(.35 + sheen + meniscus * .55, 0.0, 1.0))
+                 + vec3(.14, .26, .22) * meniscus * .22;
+    col = mix(col, diveCol, diveMask);
+  }
   col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - .5) / 255.0 * 1.5;
   o = vec4(col, 1.0);
@@ -1018,6 +1426,7 @@ void main(){
   // 復帰不能な失敗：アニメを止め、ポスター＋DOM タイトルへ戻す
   function disable(where, err){
     dead = true; ready = false;
+    if (diveState !== 'IDLE') cancelDive('disable');
     if (raf){ cancelAnimationFrame(raf); raf = 0; }
     hero.classList.remove('gl-ready');
     stopFrog(FROG_GAP_MIN, FROG_GAP_MAX, true);   // ポスターへ戻すときはカエルと航跡も消す
@@ -1158,6 +1567,10 @@ void main(){
     // Ama Yadori：傘（傘スクリプトが計測時に hero.amaShelter へ書く。中心は画面外・w = UMB_SAG）
     const sh = shelterP();
     gl.uniform4f(u.uShelter, sh ? sh.x : 0, sh ? sh.y : 0, sh ? sh.r : 0, sh ? sh.sag : 0);
+    // SPEC_DIVE：雫から潜る覆い（uDive / uDiveOrigin）
+    const dr = hero.amaDrip;
+    gl.uniform1f(u.uDive, diveVal);
+    gl.uniform2f(u.uDiveOrigin, dr ? (dr[0] - .5) * aspect : -.24 * aspect, dr ? .5 - dr[1] : -.08);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -1170,7 +1583,7 @@ void main(){
     time += dt;
     stepRain();
     stepRimDrip();
-    stepFrog(dt);
+    if (visible) stepFrog(dt);
     draw();
     frames++;
     if (!ready && frames >= 2){ ready = true; hero.classList.add('gl-ready'); }
@@ -1186,16 +1599,21 @@ void main(){
   }
 
   function schedule(){
-    const should = visible && !document.hidden && !lost && !dead;
+    const should = (visible || diveState !== 'IDLE') && !document.hidden && !lost && !dead;
     if (should && !raf){ if (!last) last = performance.now(); raf = requestAnimationFrame(frame); }
     else if (!should && raf){ cancelAnimationFrame(raf); raf = 0; }
   }
   function resume(){ last = performance.now(); schedule(); }
+  diveGlHook = {
+    ready: () => ready && !lost && !dead,
+    drawNow: () => { if (ready && !lost && !dead && waterProg) draw(); },
+    schedule: () => { if (diveState !== 'IDLE') resume(); else schedule(); }
+  };
 
   // ---------------------------------------------------------------- events
   // タップ波：水面タップは指の位置に 1 発（振幅 1.0）。縁の帯（回転操作）・リンク（言葉の輪・署名の @ID）の上では出さない
   hero.addEventListener('pointerdown', (e) => {
-    if (!ready || lost || dead) return;
+    if (!ready || lost || dead || diveState !== 'IDLE') return;
     if (e.target.closest('a, .umb-band')) return;
     const r = canvas.getBoundingClientRect();
     addDrop((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 1.0);
@@ -1231,6 +1649,7 @@ void main(){
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     lost = true; ready = false; frames = 0;
+    if (diveState !== 'IDLE') cancelDive('webglcontextlost');
     hero.classList.remove('gl-ready');   // ポスターへ戻す
     stopFrog(FROG_GAP_MIN, FROG_GAP_MAX, true);
     schedule();
@@ -1389,6 +1808,7 @@ void main(){
 
   let L = umbLayout(390, 844), tips = umbTips(L), tip9 = tips[0];
   let psi = reduced ? 0 : INTRO_FROM, omega = 0, mode = reduced ? 'rest' : 'wait', target = 0, introT0 = 0, snapMoved = false;
+  let diveSnapFrom = 0, diveSnapT0 = 0, diveSnapMs = 100;
   let prevPsi = psi, vel = 0;
   let pid = null, capEl = null, dragging = false, caught = false, bandHover = false;
   let downX = 0, downY = 0, lastX = 0, lastY = 0, hx0 = 0, hy0 = 0, psi0 = 0, acc = 0, lastMoveAt = 0, suppressClickUntil = 0;
@@ -1479,6 +1899,7 @@ void main(){
     // WebGL 側へ：傘（雨粒の除外・スカラップ同期の凪と減光）と、縁の雫を落とす先端（[x/幅, y/高さ, cos(a), sin(a)]）
     shelter[0] = cx / W; shelter[1] = cy / H; shelter[2] = R / H; shelter[3] = R > 0 ? 1 : 0; shelter[4] = UMB_SAG;
     hero.amaTips = tips.filter((t) => t.x > 8 && t.x < W - 8 && t.y > 8 && t.y < signTop - SIGN_FADE).map((t) => [t.x / W, t.y / H, Math.cos(t.a * D2R), Math.sin(t.a * D2R)]);
+    hero.amaDrip = [tip9.x / W, (tip9.y + DRIP_TOP_PX) / H];
   }
 
   // ---------------------------------------------------------------- 言葉の輪（毎フレーム）
@@ -1553,6 +1974,14 @@ void main(){
         psi = target; omega = 0; mode = 'rest';
         if (snapMoved) settle();
       }
+    } else if (!dragging && mode === 'dive-snap'){
+      const p = Math.min(1, (now - diveSnapT0) / diveSnapMs);
+      const e = 1 - (1 - p) * (1 - p) * (1 - p);
+      psi = diveSnapFrom + (target - diveSnapFrom) * e;
+      if (p >= 1){
+        psi = target; omega = 0; mode = 'rest';
+        hero.dataset.ringRest = String(Math.round(angNorm(-psi) / RING_STEP) % RING_N);
+      }
     }
     if (Math.abs(psi) > 720){ const w = Math.round(psi / 360) * 360; psi -= w; target -= w; prevPsi -= w; }
     vel = dt > 0 ? (psi - prevPsi) / dt : 0;
@@ -1569,6 +1998,7 @@ void main(){
   // ---------------------------------------------------------------- つかんで回す（縁の帯 .umb-band とラベル .ring-link が受ける）
   umb.addEventListener('pointerdown', (e) => {
     if (reduced) return;
+    if (hero.amaDive && hero.amaDive.isBusy()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (pid != null) return;
     const t = e.target.closest('.umb-band, .ring-link');
@@ -1640,6 +2070,46 @@ void main(){
       e.stopPropagation();
     }
   }, true);
+  // 遷移フック（SPEC_DIVE）：タップ（8px 未満・回転後抑止なし）で「雫から潜る」遷移を起動
+  umb.addEventListener('click', (e) => {
+    const a = e.target.closest('a.ring-link');
+    if (!a || e.defaultPrevented) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    const href = a.getAttribute('href') || '';
+    if (!href.startsWith('#')) return;
+    if (hero.amaDive){
+      e.preventDefault();
+      hero.amaDive.start(href.slice(1), +a.dataset.slot);
+    }
+  });
+  hero.amaDiveSnap = (slot, ms) => {
+    const want = -RING_STEP * slot;
+    const tgt = want + Math.round((psi - want) / 360) * 360;
+    omega = 0;
+    if (!reduced && Math.abs(tgt - psi) > .5){
+      diveSnapFrom = psi; target = tgt; diveSnapT0 = performance.now(); diveSnapMs = Math.max(40, (ms || 100) * .85);
+      mode = 'dive-snap';
+      schedule();
+    } else {
+      psi = tgt; mode = 'rest';
+      hero.dataset.ringRest = String(Math.round(angNorm(-psi) / RING_STEP) % RING_N);
+      render(performance.now());
+    }
+    if (!reduced && fallEl){
+      const x = tip9.x, y0 = tip9.y + DRIP_TOP_PX, y1 = y0 + DRIP_FALL_PX;
+      hero.dispatchEvent(new CustomEvent('amayadori:drop', { detail: { x, y: y1, amp: DRIP_AMP } }));
+      if (fallEl.animate){
+        if (fallEl.getAnimations) fallEl.getAnimations().forEach((an) => an.cancel());
+        fallEl.animate([
+          { transform: `translate(${f1(x)}px,${f1(y0)}px) scale(1)`, opacity: .95 },
+          { transform: `translate(${f1(x)}px,${f1(y1)}px) scale(.6)`, opacity: 0 },
+        ], { duration: Math.min(95, ms || 95), easing: 'cubic-bezier(.5,0,1,1)' });
+      }
+    }
+  };
+  hero.amaDiveCancelSnap = () => {
+    if (mode === 'dive-snap'){ omega = 0; startSnap(false); schedule(); }
+  };
   // 縁の帯：ホバーでも弧を明るく。iOS Safari の SVG 上の touch-action 対策として、帯の上のタッチだけスクロールを止める（ラベルはクリックを殺さないよう対象外）
   bandEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !reduced){ bandHover = true; umb.classList.add('is-hot'); } });
   bandEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse'){ bandHover = false; if (pid == null) umb.classList.remove('is-hot'); } });
