@@ -192,6 +192,11 @@
   .sect + .sect{border-top:1px solid rgba(211,226,219,.10)}
   .sect h2{margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:.08em;color:#f2f5ef}
   .sect p{margin:0;font-size:15px;line-height:1.7;letter-spacing:.04em;color:#d3e2db}
+  .sect .game-list{list-style:none;margin:0;padding:0}
+  .sect .game-list li{margin:0 0 18px}
+  .sect .game-list li:last-child{margin-bottom:0}
+  .sect .game-link{font-size:17px;font-weight:600;letter-spacing:.05em;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px}
+  .sect .game-note{margin:3px 0 0;font-size:14px;line-height:1.6}
 
   /* ---------- 遷移エフェクト「雫から潜る」（SPEC_DIVE / consult6_codex 案1） ----------
      到着セクション（.sect）には歪み・水中効果・残像を一切かけず、別層の覆い（WebGL キャンバス昇格 / 非 WebGL フォールバック幕）だけを外す */
@@ -305,7 +310,7 @@
   <!-- 水深境界帯（リンク・id なし、高さ 120px） -->
   <div class="after pond" aria-hidden="true"></div>
 
-  <!-- 言葉の輪のリンクの到着先（中身は準備中。Phase 2 で潜水演出を click フックで接続する） -->
+  <!-- 言葉の輪のリンクの到着先（#games はゲームへのリンク集、#profile / #illust は準備中） -->
   <section class="sect" id="profile" aria-labelledby="h-profile">
     <h2 id="h-profile">プロフィール</h2>
     <p>準備中</p>
@@ -316,7 +321,16 @@
   </section>
   <section class="sect" id="games" aria-labelledby="h-games">
     <h2 id="h-games">ゲーム</h2>
-    <p>準備中</p>
+    <ul class="game-list">
+      <li>
+        <a class="game-link" href="https://jumper.ru-amayadori.com/" target="_blank" rel="noopener">かえるジャンパー</a>
+        <p class="game-note">蓮の葉を跳んで進むジャンプゲーム。</p>
+      </li>
+      <li>
+        <a class="game-link" href="https://ru-amayadori.com/kaerudama_v39/" target="_blank" rel="noopener">ジウちゃんのカエル玉</a>
+        <p class="game-note">ジウちゃんが主役のカエル玉ゲーム。</p>
+      </li>
+    </ul>
   </section>
 </main>
 <div class="dive-veil" id="diveVeil" aria-hidden="true"></div>
