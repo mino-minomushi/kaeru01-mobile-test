@@ -201,6 +201,21 @@
   .sect .game-link{font-size:17px;font-weight:600;letter-spacing:.05em;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px}
   .sect .game-note{margin:3px 0 0;font-size:14px;line-height:1.6}
 
+  /* ---------- #profile（プロフィールカード。不透明な深エメラルド面＋#illust と同じ文字色。アバターは加工なし） ---------- */
+  #profile .pf-card{margin:20px 0 0;max-width:560px}
+  #profile .pf-head{display:flex;align-items:center;gap:16px}
+  #profile .pf-avatar{flex:0 0 auto;display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 72%;background:#082220;border:1px solid rgba(211,226,219,.14)}
+  #profile .pf-id{min-width:0}
+  #profile .pf-name{font-size:19px;font-weight:600;letter-spacing:.08em;color:#f2f5ef}
+  #profile .pf-handle{display:inline-block;margin-top:2px;font-size:14px;letter-spacing:.03em;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(234,243,236,.4);overflow-wrap:anywhere}
+  #profile .pf-lead{margin-top:18px;font-size:16px;color:#eaf3ec}
+  #profile .pf-notes{list-style:none;margin:14px 0 0;padding:0}
+  #profile .pf-notes li{padding:8px 0;font-size:14px;line-height:1.7;letter-spacing:.04em;color:#d3e2db}
+  #profile .pf-notes li + li{border-top:1px solid rgba(211,226,219,.10)}
+  #profile .pf-to-illust{margin-left:4px;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+  #profile .pf-x{display:inline-block;margin-top:22px;font-size:16px;font-weight:600;letter-spacing:.05em;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px}
+  #profile a:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
+
   /* ---------- #illust（作品目録 catalog.json から生成。絵は <img> のまま、波紋・歪み・色被り・フィルターなし） ---------- */
   #illust .il-block{margin:28px 0 0}
   #illust .il-h3{margin:0 0 12px;font-size:16px;font-weight:600;letter-spacing:.08em;color:#f2f5ef}
@@ -365,10 +380,25 @@
   <!-- 水深境界帯（リンク・id なし、高さ 120px） -->
   <div class="after pond" aria-hidden="true"></div>
 
-  <!-- 言葉の輪のリンクの到着先（#games はゲームへのリンク集、#illust は作品目録、#profile は準備中） -->
+  <!-- 言葉の輪のリンクの到着先（#games はゲームへのリンク集、#illust は作品目録、#profile はプロフィールカード） -->
   <section class="sect" id="profile" aria-labelledby="h-profile">
     <h2 id="h-profile">プロフィール</h2>
-    <p>準備中</p>
+    <div class="pf-card">
+      <div class="pf-head">
+        <img class="pf-avatar" src="https://img.ru-amayadori.com/works/jiu_laugh_close_t.webp" alt="ジウの笑顔のアップ" width="96" height="96" loading="lazy" decoding="async">
+        <div class="pf-id">
+          <p class="pf-name">るー</p>
+          <a class="pf-handle" href="https://x.com/ru__ru__ru__ru" target="_blank" rel="noopener">@ru__ru__ru__ru</a>
+        </div>
+      </div>
+      <p class="pf-lead">カエルとイラストと、ゲーム作り。</p>
+      <ul class="pf-notes">
+        <li>カエルと女の子のAIイラストを、Xに投稿しています</li>
+        <li>ゲーム制作：かえるジャンパー／ジウちゃんのカエル玉</li>
+        <li>イラストのシリーズ：模様を纏う、鳥獣戯画、千代紙ちぎり絵 ほか <a class="pf-to-illust" href="#illust">イラストを見る</a></li>
+      </ul>
+      <a class="pf-x" href="https://x.com/ru__ru__ru__ru" target="_blank" rel="noopener">X を見る</a>
+    </div>
   </section>
   <section class="sect" id="illust" aria-labelledby="h-illust">
     <h2 id="h-illust">イラスト</h2>
@@ -2948,6 +2978,20 @@ void main(){
   } finally {
     root.removeAttribute('aria-busy');
   }
+})();
+
+/* ---------------------------------------------------------------- pf-link: #profile →「イラストを見る」（il-gallery 目次と同じく hash を変えずにスクロール） */
+(() => {
+  'use strict';
+  const link = document.querySelector('#profile .pf-to-illust');
+  if (!link) return;
+  const mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  link.addEventListener('click', (e) => {
+    const t = document.getElementById('illust');
+    if (!t) return;
+    e.preventDefault();
+    t.scrollIntoView({ behavior: mq && mq.matches ? 'auto' : 'smooth', block: 'start' });
+  });
 })();
 </script>
 </body>
