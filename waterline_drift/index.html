@@ -241,6 +241,15 @@
   #illust .il-wall .il-h3 .il-count{margin-left:8px;font-size:13px;font-weight:400;color:#d3e2db}
   #illust .il-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
   #illust .il-grid img{width:100%}
+  /* 動画ブロック（9 本：スマホ 2 列・横動画は全幅、720px+ は 6 列グリッドで縦 span 2 / 横 span 3） */
+  #illust .il-video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;align-items:start}
+  #illust .il-video-card.is-wide{grid-column:1 / -1}
+  #illust .il-video-fig{margin:0}
+  #illust .il-video-el{display:block;width:100%;height:auto;border-radius:8px;border:1px solid rgba(211,226,219,.14);background:#061716;object-fit:contain}
+  #illust .il-video-card.is-tall .il-video-el{max-width:236px;margin:0 auto;aspect-ratio:9/16}
+  #illust .il-video-card.is-wide .il-video-el{aspect-ratio:16/9}
+  #illust .il-video-el:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:8px}
+  #illust .il-video-title{margin:8px 0 0;padding:0 2px;font-size:13px;line-height:1.5;letter-spacing:.04em;color:#eaf3ec}
   #illust .il-status:empty{display:none}
   #illust .il-status{margin-top:20px}
   /* 最下部：X への導線＋制作ポリシー */
@@ -308,6 +317,11 @@
     #illust .il-index a{padding:8px 12px 8px 8px;gap:12px;border-radius:8px;transition:background-color .18s ease}
     #illust .il-grid{gap:10px}
     #illust .il-grid img{border:1px solid rgba(211,226,219,.10);transition:border-color .18s ease}
+    #illust .il-video-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch}
+    #illust .il-video-card{padding:12px 12px 14px;border-radius:12px;background:rgba(6,23,22,.32);border:1px solid rgba(211,226,219,.11);transition:border-color .2s ease,background-color .2s ease}
+    #illust .il-video-card.is-tall{grid-column:span 2}
+    #illust .il-video-card.is-wide{grid-column:span 3}
+    #illust .il-video-title{margin-top:10px;font-size:13px;line-height:1.5}
     .il-modal-box{padding:16px 16px 18px}
   }
   @media (min-width:960px){
@@ -332,6 +346,8 @@
     #illust .il-index .il-idx-name{font-size:14px}
     #illust .il-wall{margin-top:44px;padding-top:24px}
     #illust .il-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+    #illust .il-video-grid{gap:20px}
+    #illust .il-video-card{padding:14px 14px 16px}
     #illust .il-foot{margin-top:48px;padding-top:24px}
   }
   @media (min-width:1080px){
@@ -347,10 +363,11 @@
     .sect .game-card:hover .game-banner{border-color:rgba(211,226,219,.34)}
     #illust .il-index a:hover{background:rgba(211,226,219,.07)}
     #illust .il-tap:hover img{border-color:rgba(211,226,219,.42)}
+    #illust .il-video-card:hover{border-color:rgba(211,226,219,.30);background:rgba(6,23,22,.46)}
     .dive-back:hover{border-color:rgba(211,226,219,.62);background:rgba(11,42,39,.96)}
   }
   @media (prefers-reduced-motion: reduce){
-    .sect .game-list li,#illust .il-index a,#illust .il-grid img,#illust .il-selected img{transition:none}
+    .sect .game-list li,#illust .il-index a,#illust .il-grid img,#illust .il-selected img,#illust .il-video-card{transition:none}
   }
 </style>
 </head>
@@ -480,6 +497,10 @@
       </nav>
       <div class="il-walls" id="ilWalls"></div>
       <p class="il-status" id="ilStatus" role="status"></p>
+    </div>
+    <div class="il-wall il-videos" id="ilVideos">
+      <h3 class="il-h3" id="h-il-videos">動画<span class="il-count">9本</span></h3>
+      <ul class="il-video-grid" id="ilVideoGrid" aria-labelledby="h-il-videos"></ul>
     </div>
     <div class="il-foot">
       <a class="il-x" href="https://x.com/ru__ru__ru__ru" target="_blank" rel="noopener">X で新作を見る</a>
@@ -3049,6 +3070,54 @@ void main(){
   } finally {
     root.removeAttribute('aria-busy');
   }
+})();
+
+/* ---------------------------------------------------------------- il-videos: #illust 末尾の動画ブロック（9 本・クリック再生のみ、autoplay なし） */
+(() => {
+  'use strict';
+  const grid = document.getElementById('ilVideoGrid');
+  if (!grid) return;
+  const VIDEOS = [
+    { title: "ジウの雨、けろっと虹いろ（MV）", src: "https://img.ru-amayadori.com/videos/jiu_mv_lotus.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_mv_lotus.webp", w: 720, h: 1280 },
+    { title: "ジウの雨、けろっと虹いろ（MV・別カット）", src: "https://img.ru-amayadori.com/videos/jiu_mv_hydrangea.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_mv_hydrangea.webp", w: 720, h: 1280 },
+    { title: "ジウ（手をのばして）", src: "https://img.ru-amayadori.com/videos/jiu_reach.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_reach.webp", w: 1280, h: 720 },
+    { title: "ジウ（ガラスにぺたん）", src: "https://img.ru-amayadori.com/videos/jiu_glass.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_glass.webp", w: 1280, h: 720 },
+    { title: "ジウ（端からひょっこり）", src: "https://img.ru-amayadori.com/videos/jiu_peek_side.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_peek_side.webp", w: 720, h: 1280 },
+    { title: "ジウ（下からひょっこり）", src: "https://img.ru-amayadori.com/videos/jiu_peek_bottom.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_peek_bottom.webp", w: 720, h: 1280 },
+    { title: "模様を纏う Mode（動くイラスト）", src: "https://img.ru-amayadori.com/videos/mode_anim.mp4", poster: "https://img.ru-amayadori.com/videos/posters/mode_anim.webp", w: 1080, h: 1920 },
+    { title: "模様を纏う（カードスライドショー）", src: "https://img.ru-amayadori.com/videos/moyou_cards_1.mp4", poster: "https://img.ru-amayadori.com/videos/posters/moyou_cards_1.webp", w: 720, h: 1280 },
+    { title: "模様を纏う（カードスライドショー 2）", src: "https://img.ru-amayadori.com/videos/moyou_cards_2.mp4", poster: "https://img.ru-amayadori.com/videos/posters/moyou_cards_2.webp", w: 720, h: 1280 },
+  ];
+  const frag = document.createDocumentFragment();
+  for (const item of VIDEOS){
+    const li = document.createElement('li');
+    li.className = 'il-video-card ' + (item.w > item.h ? 'is-wide' : 'is-tall');
+    const fig = document.createElement('figure');
+    fig.className = 'il-video-fig';
+    const v = document.createElement('video');
+    v.className = 'il-video-el';
+    v.controls = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.preload = 'none';
+    v.setAttribute('preload', 'none');
+    v.poster = item.poster;
+    v.width = item.w;
+    v.height = item.h;
+    v.setAttribute('aria-label', item.title);
+    const s = document.createElement('source');
+    s.src = item.src;
+    s.type = 'video/mp4';
+    v.appendChild(s);
+    const cap = document.createElement('figcaption');
+    cap.className = 'il-video-title';
+    cap.textContent = item.title;
+    fig.appendChild(v);
+    fig.appendChild(cap);
+    li.appendChild(fig);
+    frag.appendChild(li);
+  }
+  grid.appendChild(frag);
 })();
 
 /* ---------------------------------------------------------------- pf-link: #profile →「イラストを見る」（il-gallery 目次と同じく hash を変えずにスクロール） */
