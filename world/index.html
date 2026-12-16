@@ -143,6 +143,8 @@
   .dz-figure{grid-area:fig;margin:0 0 20px;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px rgba(38,48,47,.08),0 6px 18px -12px rgba(38,48,47,.35);overflow:hidden}
   .dz-hop{display:block;width:100%;margin:0;padding:12px 12px 0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .dz-stand{display:block;margin:0 auto;width:auto;max-width:100%;height:auto;max-height:70svh}
+  /* 動画は img と同じ「幅いっぱい・高さ上限 70svh」の 2:3 枠。poster 待ちでも枠が決まるよう幅を算出する */
+  .dz-anim{width:min(100%,calc(70svh * 2 / 3));max-height:none;aspect-ratio:2/3;object-fit:cover;background:var(--card)}
   .dz-label{display:flex;align-items:center;gap:10px;margin:0;padding:10px 16px;border-top:1px dashed var(--line);font-size:15px;letter-spacing:.08em}
   .dz-label-no{display:inline-block;padding:0 10px;border-radius:999px;background:var(--c);color:var(--ink-deep);font-size:13px;line-height:1.9}
   .dz-data{grid-area:data;margin:0 0 20px;padding:4px 18px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px rgba(38,48,47,.08)}
@@ -262,6 +264,7 @@
               grid-template-areas:"fig head" "fig data" "fig story" "fig links" "fig extra" "fig ." ;grid-template-rows:auto auto auto auto auto 1fr}
     .dz-figure{position:sticky;top:96px;align-self:start;margin:0}
     .dz-stand{max-height:min(70svh,640px)}
+    .dz-anim{width:min(100%,calc(min(70svh,640px) * 2 / 3));max-height:none}
     .dz-videos{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
     .dz-video.is-wide{grid-column:span 2}
     .wl-honoka{grid-template-columns:minmax(0,1fr) minmax(0,380px);column-gap:56px;align-items:start}
@@ -507,7 +510,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="ジウをぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_jiu.webp" alt="若葉色のカエルのフードに白い花をつけたジウの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_jiu.webp" width="720" height="1080" role="img" aria-label="若葉色のカエルのフードに白い花をつけたジウの立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_jiu.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_jiu.webp" alt="若葉色のカエルのフードに白い花をつけたジウの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.01</span>ジウ</figcaption>
       </figure>
@@ -589,7 +595,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="雨音をぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_amane.webp" alt="赤い目玉のついた淡い緑のフードに赤い実の房を飾った雨音の立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_amane.webp" width="720" height="1080" role="img" aria-label="赤い目玉のついた淡い緑のフードに赤い実の房を飾った雨音の立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_amane.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_amane.webp" alt="赤い目玉のついた淡い緑のフードに赤い実の房を飾った雨音の立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.02</span>雨音</figcaption>
       </figure>
@@ -630,7 +639,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="水沫をぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_minawa.webp" alt="深緑のフードとケープに泡玉の飾り、片側だけ三つ編みにした水沫の立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_minawa.webp" width="720" height="1080" role="img" aria-label="深緑のフードとケープに泡玉の飾り、片側だけ三つ編みにした水沫の立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_minawa.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_minawa.webp" alt="深緑のフードとケープに泡玉の飾り、片側だけ三つ編みにした水沫の立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.03</span>水沫</figcaption>
       </figure>
@@ -671,7 +683,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="フロッシュをぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_frosh.webp" alt="赤地に黒いぶちのフードにイチゴを飾り、両手を腰に当てたフロッシュの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_frosh.webp" width="720" height="1080" role="img" aria-label="赤地に黒いぶちのフードにイチゴを飾り、両手を腰に当てたフロッシュの立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_frosh.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_frosh.webp" alt="赤地に黒いぶちのフードにイチゴを飾り、両手を腰に当てたフロッシュの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.04</span>フロッシュ</figcaption>
       </figure>
@@ -712,7 +727,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="梅雨をぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_tsuyu.webp" alt="オリーブ色のフードに金縁の鼓膜の飾りと大きなリボンをつけた梅雨の立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_tsuyu.webp" width="720" height="1080" role="img" aria-label="オリーブ色のフードに金縁の鼓膜の飾りと大きなリボンをつけた梅雨の立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_tsuyu.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_tsuyu.webp" alt="オリーブ色のフードに金縁の鼓膜の飾りと大きなリボンをつけた梅雨の立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.05</span>梅雨</figcaption>
       </figure>
@@ -753,7 +771,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="アズリをぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_azuri.webp" alt="青地に黒い斑点のフードをかぶり、頬に指を添えて首をかしげるアズリの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_azuri.webp" width="720" height="1080" role="img" aria-label="青地に黒い斑点のフードをかぶり、頬に指を添えて首をかしげるアズリの立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_azuri.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_azuri.webp" alt="青地に黒い斑点のフードをかぶり、頬に指を添えて首をかしげるアズリの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.06</span>アズリ</figcaption>
       </figure>
@@ -794,7 +815,10 @@
       </header>
       <figure class="dz-figure">
         <button type="button" class="dz-hop" aria-label="リーウをぴょこっとさせる">
-          <img class="dz-stand" src="https://img.ru-amayadori.com/world/stand_riu.webp" alt="黄色と黒の太いしましまのフードで、両手を握って振り上げるリーウの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          <video class="dz-stand dz-anim" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback poster="https://img.ru-amayadori.com/world/poster_riu.webp" width="720" height="1080" role="img" aria-label="黄色と黒の太いしましまのフードで、両手を握って振り上げるリーウの立ち絵">
+            <source src="https://img.ru-amayadori.com/world/anim_riu.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            <img class="dz-still" src="https://img.ru-amayadori.com/world/stand_riu.webp" alt="黄色と黒の太いしましまのフードで、両手を握って振り上げるリーウの立ち絵" width="880" height="1320" loading="lazy" decoding="async">
+          </video>
         </button>
         <figcaption class="dz-label mf"><span class="dz-label-no">No.07</span>リーウ</figcaption>
       </figure>
@@ -936,6 +960,26 @@
       b.classList.add('is-hop');
     });
     b.addEventListener('animationend', () => b.classList.remove('is-hop'));
+  });
+  // ジウ・雨音・水沫のアニメ立ち絵。reduced-motion では止めて poster、動画が読めなければ中の静止画（立ち絵）へ
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('video.dz-anim').forEach((v) => {
+    const fallback = () => {
+      // reduced-motion では media 不一致で source が error になるが、これは正常 → poster のまま
+      if (still.matches || !v.isConnected) return;
+      const img = v.querySelector('img');
+      img.className = 'dz-stand';
+      img.loading = 'eager';
+      v.replaceWith(img);
+    };
+    v.querySelector('source').addEventListener('error', fallback);
+    v.addEventListener('error', fallback);
+    if (still.matches){ v.removeAttribute('autoplay'); v.pause(); }   // source の media を無視するブラウザ向け
+    still.addEventListener('change', () => {
+      if (!v.isConnected) return;
+      if (still.matches) v.pause();
+      else { v.load(); v.play().catch(() => {}); }
+    });
   });
 })();
 </script>
