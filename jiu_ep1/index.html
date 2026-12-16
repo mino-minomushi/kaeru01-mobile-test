@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>雨の泉｜ジウ第一話「ねえ、見て。」 — Ama Yadori</title>
+  <meta name="description" content="Ama Yadori 第一話「ねえ、見て。」——葉先のしずくに触れて、ジウと一緒に虹を見つける小さな飛び出す絵本。">
+  <script>document.documentElement.classList.remove('no-js');</script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#story-controls">操作へ移動</a>
+
+  <main id="stage" class="stage" data-state="idle" data-layout="wide">
+    <!-- Top bar -->
+    <header class="top-bar">
+      <a class="brand-link" href="https://ru-amayadori.com/" rel="noopener">Ama Yadori</a>
+      <div class="top-actions">
+        <button
+          type="button"
+          id="audio-btn"
+          class="text-btn audio-btn js-only"
+          aria-pressed="false"
+          aria-label="効果音：オフ。押すとオンに切り替えます"
+        >
+          <span class="audio-label-ja">音</span>
+          <span class="audio-state" id="audio-state-text">off</span>
+        </button>
+        <button
+          type="button"
+          id="menu-btn"
+          class="icon-btn menu-btn js-only"
+          aria-expanded="false"
+          aria-controls="toc-dialog"
+          aria-label="目次を開く"
+        >
+          <svg class="menu-icon" viewBox="0 0 24 14" width="24" height="14" aria-hidden="true" focusable="false">
+            <line x1="1" y1="3" x2="23" y2="3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="1" y1="11" x2="23" y2="11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Picture-book art stage -->
+    <section class="scene-wrap" aria-label="ジウ第一話「雨の泉」の場面">
+      <div class="art-frame" id="art-frame">
+        <!-- Base artwork (Before: Jiu looking at leaf tip) -->
+        <picture class="art-picture art-before" id="art-before">
+          <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_before.webp" type="image/webp">
+          <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_before.webp" type="image/webp">
+          <img
+            src="https://img.ru-amayadori.com/jiu_ep1/wide_before.webp"
+            alt="雨上がりの泉。大きな葉の上でジウが両手をつき、小さなアマガエルと一緒に葉先を見つめている飛び出す絵本"
+            width="1672"
+            height="941"
+            decoding="async"
+            fetchpriority="high"
+            draggable="false"
+          >
+        </picture>
+
+        <!-- After artwork (Jiu looking toward viewer and smiling) -->
+        <picture class="art-picture art-after" id="art-after" aria-hidden="true">
+          <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_after.webp" type="image/webp">
+          <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_after.webp" type="image/webp">
+          <img
+            src="https://img.ru-amayadori.com/jiu_ep1/wide_after.webp"
+            alt=""
+            width="1672"
+            height="941"
+            decoding="async"
+            fetchpriority="low"
+            draggable="false"
+          >
+        </picture>
+
+        <!-- SVG Effects Layer (locked 1:1 to artwork pixel coordinates) -->
+        <svg
+          id="fx-svg"
+          class="fx-svg js-only"
+          viewBox="0 0 1672 941"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <!-- Water droplet shading -->
+            <radialGradient id="drop-body-grad" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+              <stop offset="28%" stop-color="#e3f4f7" stop-opacity="0.72"/>
+              <stop offset="68%" stop-color="#96cbd6" stop-opacity="0.58"/>
+              <stop offset="88%" stop-color="#e5c9a8" stop-opacity="0.52"/>
+              <stop offset="100%" stop-color="#608f9b" stop-opacity="0.62"/>
+            </radialGradient>
+
+            <linearGradient id="drop-prism-grad" x1="15%" y1="20%" x2="85%" y2="85%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+              <stop offset="40%" stop-color="#b4e4ec" stop-opacity="0.32"/>
+              <stop offset="72%" stop-color="#f7d5b4" stop-opacity="0.48"/>
+              <stop offset="100%" stop-color="#c9b8eb" stop-opacity="0.38"/>
+            </linearGradient>
+
+            <linearGradient id="drop-glint-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+              <stop offset="45%" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="55%" stop-color="#fffdf4" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+
+            <clipPath id="drop-clip">
+              <path d="M 0,-2 C 1,-1 7,12 13,22 C 17,29 16,39 10,44 C 4,48 -4,48 -10,44 C -16,39 -17,29 -13,22 C -7,12 -1,-1 0,-2 Z"/>
+            </clipPath>
+
+            <!-- Soft foil rainbow gradient across the ring -->
+            <linearGradient id="rainbow-foil-grad" x1="0%" y1="35%" x2="100%" y2="65%">
+              <stop offset="0%" stop-color="#ff9ab6" stop-opacity="0.92"/>
+              <stop offset="16%" stop-color="#ffc68a" stop-opacity="0.95"/>
+              <stop offset="33%" stop-color="#fff094" stop-opacity="0.98"/>
+              <stop offset="50%" stop-color="#92f0ca" stop-opacity="0.96"/>
+              <stop offset="67%" stop-color="#85d5ff" stop-opacity="0.95"/>
+              <stop offset="84%" stop-color="#bda6ff" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#ffa2ce" stop-opacity="0.90"/>
+            </linearGradient>
+
+            <!-- Pearlescent rim highlight along upper arc -->
+            <linearGradient id="rainbow-rim-grad" x1="8%" y1="0%" x2="92%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+              <stop offset="34%" stop-color="#fffef6" stop-opacity="0.92"/>
+              <stop offset="54%" stop-color="#ffffff" stop-opacity="0.98"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.22"/>
+            </linearGradient>
+
+            <!-- Subtle filters for watercolor/foil softness -->
+            <filter id="rainbow-aura-blur" x="-30%" y="-60%" width="160%" height="220%">
+              <feGaussianBlur stdDeviation="6.5"/>
+            </filter>
+            <filter id="rainbow-crisp-blur" x="-20%" y="-40%" width="140%" height="180%">
+              <feGaussianBlur stdDeviation="1.0"/>
+            </filter>
+            <filter id="drop-shadow" x="-50%" y="-30%" width="200%" height="200%">
+              <feDropShadow dx="1.5" dy="3.5" stdDeviation="2.5" flood-color="#3c5e63" flood-opacity="0.26"/>
+            </filter>
+
+            <!-- Occlusion mask so water ripples/rainbow tuck naturally behind frog & floating leaf -->
+            <mask id="water-occlude-mask" maskUnits="userSpaceOnUse">
+              <rect id="mask-bg" x="0" y="0" width="1672" height="941" fill="#ffffff"/>
+              <ellipse id="mask-lilypad" cx="436" cy="796" rx="134" ry="29" fill="#000000"/>
+              <polygon id="mask-frog" points="374,798 388,756 436,738 474,716 508,714 528,730 512,770 502,804 510,836 410,840" fill="#000000"/>
+            </mask>
+
+            <!-- Wide-enough curved path so all 7 chars "しずくにふれる" never clip -->
+            <path id="guide-text-path" d="M 352,612 Q 462,556 564,588"/>
+          </defs>
+
+          <!-- Water reaction group (ripples + splash + rainbow foil ring) -->
+          <g id="water-group" mask="url(#water-occlude-mask)">
+            <!-- Subtle calm impact splash bloom -->
+            <g id="splash-bloom" opacity="0">
+              <ellipse id="splash-core" cx="579" cy="795" rx="8" ry="2.5" fill="#ffffff" opacity="0.85"/>
+              <circle id="splash-bead-l" cx="574" cy="788" r="2.6" fill="#f7fdff" opacity="0.82"/>
+              <circle id="splash-bead-c" cx="579" cy="782" r="3.4" fill="#ffffff" opacity="0.88"/>
+              <circle id="splash-bead-r" cx="585" cy="789" r="2.3" fill="#f7fdff" opacity="0.78"/>
+            </g>
+
+            <!-- Ripple 1 (inner ellipse) -->
+            <ellipse
+              id="ripple-1"
+              cx="579" cy="795" rx="12" ry="3.5"
+              fill="none"
+              stroke="#fffdf7"
+              stroke-width="2.1"
+              opacity="0"
+            />
+
+            <!-- Ripple 2 (outer ellipse) -->
+            <ellipse
+              id="ripple-2"
+              cx="579" cy="795" rx="12" ry="3.5"
+              fill="none"
+              stroke="#fffdf7"
+              stroke-width="1.6"
+              opacity="0"
+            />
+
+            <!-- Seven-color iridescent foil rainbow ring -->
+            <g id="rainbow-group" opacity="0">
+              <ellipse
+                id="rainbow-aura"
+                cx="579" cy="795" rx="242" ry="39"
+                fill="none"
+                stroke="url(#rainbow-foil-grad)"
+                stroke-width="18"
+                filter="url(#rainbow-aura-blur)"
+                opacity="0.54"
+              />
+              <ellipse
+                id="rainbow-ring"
+                cx="579" cy="795" rx="242" ry="39"
+                fill="none"
+                stroke="url(#rainbow-foil-grad)"
+                stroke-width="5.2"
+                stroke-linecap="round"
+                filter="url(#rainbow-crisp-blur)"
+                opacity="0.95"
+              />
+              <ellipse
+                id="rainbow-rim"
+                cx="579" cy="795" rx="242" ry="39"
+                fill="none"
+                stroke="url(#rainbow-rim-grad)"
+                stroke-width="1.8"
+                opacity="0.82"
+              />
+            </g>
+          </g>
+
+          <!-- Guide label ("しずくにふれる") + delicate curved pointer line -->
+          <g id="guide-group" opacity="1">
+            <text class="svg-guide-text">
+              <textPath href="#guide-text-path" startOffset="50%" text-anchor="middle">しずくにふれる</textPath>
+            </text>
+            <path
+              id="guide-line"
+              d="M 526,606 Q 558,622 572,650"
+              fill="none"
+              stroke="#2e4736"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              opacity="0.76"
+            />
+          </g>
+
+          <!-- Tiny residual dewdrop left momentarily on leaf tip after detachment -->
+          <circle id="tip-residue" cx="579" cy="664" r="3.2" fill="#edf9fb" opacity="0"/>
+
+          <!-- Thin filament stretched during initial detachment -->
+          <line id="drop-filament" x1="579" y1="664" x2="579" y2="674" stroke="#e9f6f8" stroke-width="1.8" stroke-linecap="round" opacity="0"/>
+
+          <!-- Interactive Droplet hanging from leaf tip -->
+          <g id="droplet-group" transform="translate(579, 664)" filter="url(#drop-shadow)">
+            <g id="droplet-shape">
+              <path
+                d="M 0,-2 C 1,-1 7,12 13,22 C 17,29 16,39 10,44 C 4,48 -4,48 -10,44 C -16,39 -17,29 -13,22 C -7,12 -1,-1 0,-2 Z"
+                fill="url(#drop-body-grad)"
+                stroke="#496e75"
+                stroke-opacity="0.34"
+                stroke-width="1.15"
+              />
+              <path
+                d="M 0,1 C 1,2 6,13 11,22 C 14.5,28 13.5,37 8.5,41 C 3.5,44.5 -3.5,44.5 -8.5,41 C -13.5,37 -14.5,28 -11,22 C -6,13 -1,2 0,1 Z"
+                fill="url(#drop-prism-grad)"
+              />
+              <!-- Subtle warm lower refraction crescent -->
+              <path
+                d="M -8,36 C -4,43 6,43 10,35 C 6,39 -3,39 -8,36 Z"
+                fill="#fff5de"
+                opacity="0.65"
+              />
+              <!-- Crisp upper-left specular highlight -->
+              <ellipse cx="-5.5" cy="24" rx="3.2" ry="6.2" transform="rotate(18 -5.5 24)" fill="#ffffff" opacity="0.88"/>
+              <circle cx="-3.5" cy="14" r="1.4" fill="#ffffff" opacity="0.72"/>
+              <!-- Sweeping idle glint (clipped to droplet silhouette) -->
+              <g clip-path="url(#drop-clip)">
+                <rect id="droplet-glint" x="-36" y="-8" width="16" height="64" transform="rotate(24)" fill="url(#drop-glint-grad)" opacity="0"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+
+        <!-- Accessible Interactive Controls positioned directly from the same leaf-tip anchor -->
+        <button
+          type="button"
+          id="drop-btn"
+          class="drop-btn js-only"
+          aria-label="葉先のしずくにふれる"
+        ></button>
+        <button
+          type="button"
+          id="guide-btn"
+          class="guide-btn js-only"
+          tabindex="-1"
+          aria-hidden="true"
+        ></button>
+
+        <!-- Story Title & Dialogue Overlay -->
+        <div class="story-copy" id="story-copy">
+          <h1 class="story-title">雨の泉</h1>
+          <div class="dialogue-slot">
+            <p class="dialogue-line dialogue-before" id="dialogue-before">ねえ、見て。</p>
+            <p class="dialogue-line dialogue-after" id="dialogue-after" aria-hidden="true">ほら、にじ。</p>
+          </div>
+          <!-- Screen reader live region (announces dialogue change once) -->
+          <p class="sr-only" id="dialogue-live" aria-live="polite" aria-atomic="true"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Controls -->
+    <nav id="story-controls" class="bottom-bar" aria-label="お話の操作と目次">
+      <div class="bottom-inner">
+        <button
+          type="button"
+          id="replay-btn"
+          class="text-btn replay-btn js-only"
+          hidden
+          aria-label="もういちど最初から見る"
+        >
+          <svg class="ctrl-icon" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" focusable="false">
+            <path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>もういちど</span>
+        </button>
+
+        <button
+          type="button"
+          id="toc-btn"
+          class="text-btn toc-btn js-only"
+          aria-expanded="false"
+          aria-controls="toc-dialog"
+        >
+          <svg class="book-icon" viewBox="0 0 26 20" width="24" height="18" aria-hidden="true" focusable="false">
+            <path d="M13 4.2C10.4 2.4 6.2 2 2.4 3.2L1.5 16.2C5.4 15 9.8 15.4 13 17.6M13 4.2C15.6 2.4 19.8 2 23.6 3.2L24.5 16.2C20.6 15 16.2 15.4 13 17.6M13 4.2V17.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>目次</span>
+        </button>
+
+        <a
+          id="next-link"
+          class="text-btn next-link js-only"
+          href="https://ru-amayadori.com/world/#amane"
+          aria-label="つぎのお話　雨音・ふたりだけの合図"
+          hidden
+        >
+          <span>つぎのお話</span>
+          <span class="next-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- No-JS Fallback Navigation (accessible links without JavaScript) -->
+    <noscript>
+      <nav class="noscript-nav" aria-label="目次（JavaScript無効時）">
+        <p class="noscript-note">雨の泉　「ねえ、見て。」（動きを見るにはJavaScriptを有効にしてください）</p>
+        <ul class="noscript-links">
+          <li><a href="https://ru-amayadori.com/world/#cover">泉のほとり</a></li>
+          <li><a href="https://ru-amayadori.com/world/#residents">住人図鑑</a></li>
+          <li><a href="https://ru-amayadori.com/world/#jiu">ジウのこと</a></li>
+          <li><a href="https://ru-amayadori.com/world/#jiu-illust">ジウの絵</a></li>
+          <li><a href="https://ru-amayadori.com/world/#jiu-videos">ジウの動画・歌</a></li>
+          <li><a href="https://ru-amayadori.com/world/#amane" aria-label="つぎのお話　雨音・ふたりだけの合図">つぎのお話　雨音 →</a></li>
+          <li><a href="https://ru-amayadori.com/kaerudama_v39/">ジウちゃんのカエル玉</a></li>
+          <li><a href="https://jumper.ru-amayadori.com/">かえるジャンパー</a></li>
+          <li><a href="https://ru-amayadori.com/">Ama Yadori へ</a></li>
+        </ul>
+      </nav>
+    </noscript>
+  </main>
+
+  <!-- Table of Contents Modal Drawer -->
+  <div id="toc-backdrop" class="toc-backdrop" hidden>
+    <div
+      id="toc-dialog"
+      class="toc-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="toc-heading"
+    >
+      <div class="toc-header">
+        <h2 id="toc-heading" class="toc-heading">
+          <svg class="book-icon" viewBox="0 0 26 20" width="22" height="17" aria-hidden="true" focusable="false">
+            <path d="M13 4.2C10.4 2.4 6.2 2 2.4 3.2L1.5 16.2C5.4 15 9.8 15.4 13 17.6M13 4.2C15.6 2.4 19.8 2 23.6 3.2L24.5 16.2C20.6 15 16.2 15.4 13 17.6M13 4.2V17.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>目次</span>
+        </h2>
+        <button type="button" id="toc-close-btn" class="icon-btn toc-close-btn" aria-label="目次を閉じる">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <line x1="3" y1="3" x2="17" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="17" y1="3" x2="3" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="toc-sub">雨の泉に暮らす、ジウと仲間たち</p>
+
+      <nav aria-label="雨の泉の目次">
+        <ul class="toc-list">
+          <li><a href="https://ru-amayadori.com/world/#cover">泉のほとり</a></li>
+          <li><a href="https://ru-amayadori.com/world/#residents">住人図鑑</a></li>
+          <li><a href="https://ru-amayadori.com/world/#jiu">ジウのこと</a></li>
+          <li><a href="https://ru-amayadori.com/world/#jiu-illust">ジウの絵</a></li>
+          <li><a href="https://ru-amayadori.com/world/#jiu-videos">ジウの動画・歌</a></li>
+          <li><a href="https://ru-amayadori.com/world/#amane">つぎのお話　雨音</a></li>
+          <li class="toc-divider" aria-hidden="true"></li>
+          <li><a href="https://ru-amayadori.com/kaerudama_v39/">ジウちゃんのカエル玉</a></li>
+          <li><a href="https://jumper.ru-amayadori.com/">かえるジャンパー</a></li>
+          <li class="toc-divider" aria-hidden="true"></li>
+          <li><a href="https://ru-amayadori.com/">Ama Yadori へ</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
