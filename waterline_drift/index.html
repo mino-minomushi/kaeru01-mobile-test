@@ -277,6 +277,29 @@
     .il-modal[open]{animation:none}
   }
 
+
+  /* ---------- #world-door（/world/「雨の泉に暮らす、ジウと仲間たち」への入り口カード。#profile / #games と同じ文字色・カード面） ---------- */
+  #world-door{min-height:0}
+  #world-door .wd-card{display:flex;flex-direction:column;align-items:center;gap:14px;margin:16px 0 0;padding:22px 20px 24px;border-radius:12px;
+                       background:rgba(6,23,22,.34);border:1px solid rgba(211,226,219,.11);text-align:center;color:inherit;text-decoration:none}
+  #world-door .wd-avatar{display:block;width:min(176px,48vw);height:auto}
+  #world-door .wd-text{margin:0;font-size:15px;line-height:1.8;letter-spacing:.04em;color:#eaf3ec}
+  #world-door .wd-link{display:inline-block;font-size:17px;font-weight:600;letter-spacing:.05em;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px}
+  #world-door .wd-card:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  @media (min-width:720px){
+    #world-door .wd-card{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto auto;column-gap:32px;row-gap:10px;align-items:center;justify-items:start;text-align:left;padding:24px 28px}
+    #world-door .wd-avatar{grid-row:1 / span 2;width:200px;justify-self:center}
+    #world-door .wd-text{align-self:end}
+    #world-door .wd-link{align-self:start}
+  }
+  @media (hover:hover){
+    #world-door .wd-card{transition:border-color .2s ease,background-color .2s ease}
+    #world-door .wd-card:hover{border-color:rgba(211,226,219,.30);background:rgba(6,23,22,.46)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #world-door .wd-card{transition:none}
+  }
+
   /* ---------- 遷移エフェクト「雫から潜る」（SPEC_DIVE / consult6_codex 案1） ----------
      到着セクション（.sect）には歪み・水中効果・残像を一切かけず、別層の覆い（WebGL キャンバス昇格 / 非 WebGL フォールバック幕）だけを外す */
   .hero.is-dive-host{z-index:900}
@@ -499,7 +522,7 @@
       <p class="il-status" id="ilStatus" role="status"></p>
     </div>
     <div class="il-wall il-videos" id="ilVideos">
-      <h3 class="il-h3" id="h-il-videos">動画<span class="il-count">9本</span></h3>
+      <h3 class="il-h3" id="h-il-videos">動画<span class="il-count">3本</span></h3>
       <ul class="il-video-grid" id="ilVideoGrid" aria-labelledby="h-il-videos"></ul>
     </div>
     <div class="il-foot">
@@ -519,6 +542,14 @@
       </div>
     </dialog>
   </section>
+  <div class="sect" id="world-door" role="region" aria-labelledby="h-world-door">
+    <h2 id="h-world-door">雨の泉に暮らす、ジウと仲間たち</h2>
+    <a class="wd-card" href="https://ru-amayadori.com/world/">
+      <img class="wd-avatar" src="https://img.ru-amayadori.com/works/avatar_jiu_pop.webp" alt="丸い枠からぷにょっと飛び出すジウちゃん" width="240" height="240" loading="lazy" decoding="async">
+      <p class="wd-text">雨が降ったら、会いにおいで。きっと、誰かが雨宿りしています。</p>
+      <span class="wd-link">キャラクターと世界へ</span>
+    </a>
+  </div>
   <section class="sect" id="games" aria-labelledby="h-games">
     <h2 id="h-games">ゲーム</h2>
     <ul class="game-list">
@@ -3057,7 +3088,7 @@ void main(){
   };
 
   const fail = () => {
-    ['ilSelected', 'ilIndex', 'ilWalls'].forEach((id) => { $(id).textContent = ''; });
+    ['ilSelected', 'ilIndex', 'ilWalls'].forEach((id) => { const n = $(id); if (n) n.textContent = ''; });
     $('ilSelectedBlock').hidden = true;
     $('ilIndexBlock').hidden = true;
     statusEl.textContent = '読み込めませんでした';
@@ -3072,52 +3103,49 @@ void main(){
   }
 })();
 
-/* ---------------------------------------------------------------- il-videos: #illust 末尾の動画ブロック（9 本・クリック再生のみ、autoplay なし） */
+/* ---------------------------------------------------------------- il-videos: #illust 末尾の動画（模様を纏う系 3 本。ジウの 6 本は /world/ のジウのエントリーへ移した）。クリック再生のみ、autoplay なし */
 (() => {
   'use strict';
-  const grid = document.getElementById('ilVideoGrid');
-  if (!grid) return;
-  const VIDEOS = [
-    { title: "ジウの雨、けろっと虹いろ（MV）", src: "https://img.ru-amayadori.com/videos/jiu_mv_lotus.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_mv_lotus.webp", w: 720, h: 1280 },
-    { title: "ジウの雨、けろっと虹いろ（MV・別カット）", src: "https://img.ru-amayadori.com/videos/jiu_mv_hydrangea.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_mv_hydrangea.webp", w: 720, h: 1280 },
-    { title: "ジウ（手をのばして）", src: "https://img.ru-amayadori.com/videos/jiu_reach.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_reach.webp", w: 1280, h: 720 },
-    { title: "ジウ（ガラスにぺたん）", src: "https://img.ru-amayadori.com/videos/jiu_glass.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_glass.webp", w: 1280, h: 720 },
-    { title: "ジウ（端からひょっこり）", src: "https://img.ru-amayadori.com/videos/jiu_peek_side.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_peek_side.webp", w: 720, h: 1280 },
-    { title: "ジウ（下からひょっこり）", src: "https://img.ru-amayadori.com/videos/jiu_peek_bottom.mp4", poster: "https://img.ru-amayadori.com/videos/posters/jiu_peek_bottom.webp", w: 720, h: 1280 },
+  const ILLUST_VIDEOS = [
     { title: "模様を纏う Mode（動くイラスト）", src: "https://img.ru-amayadori.com/videos/mode_anim.mp4", poster: "https://img.ru-amayadori.com/videos/posters/mode_anim.webp", w: 1080, h: 1920 },
     { title: "模様を纏う（カードスライドショー）", src: "https://img.ru-amayadori.com/videos/moyou_cards_1.mp4", poster: "https://img.ru-amayadori.com/videos/posters/moyou_cards_1.webp", w: 720, h: 1280 },
     { title: "模様を纏う（カードスライドショー 2）", src: "https://img.ru-amayadori.com/videos/moyou_cards_2.mp4", poster: "https://img.ru-amayadori.com/videos/posters/moyou_cards_2.webp", w: 720, h: 1280 },
   ];
-  const frag = document.createDocumentFragment();
-  for (const item of VIDEOS){
-    const li = document.createElement('li');
-    li.className = 'il-video-card ' + (item.w > item.h ? 'is-wide' : 'is-tall');
-    const fig = document.createElement('figure');
-    fig.className = 'il-video-fig';
-    const v = document.createElement('video');
-    v.className = 'il-video-el';
-    v.controls = true;
-    v.playsInline = true;
-    v.setAttribute('playsinline', '');
-    v.preload = 'none';
-    v.setAttribute('preload', 'none');
-    v.poster = item.poster;
-    v.width = item.w;
-    v.height = item.h;
-    v.setAttribute('aria-label', item.title);
-    const s = document.createElement('source');
-    s.src = item.src;
-    s.type = 'video/mp4';
-    v.appendChild(s);
-    const cap = document.createElement('figcaption');
-    cap.className = 'il-video-title';
-    cap.textContent = item.title;
-    fig.appendChild(v);
-    fig.appendChild(cap);
-    li.appendChild(fig);
-    frag.appendChild(li);
-  }
-  grid.appendChild(frag);
+  const mount = (gridId, list) => {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+    const frag = document.createDocumentFragment();
+    for (const item of list){
+      const li = document.createElement('li');
+      li.className = 'il-video-card ' + (item.w > item.h ? 'is-wide' : 'is-tall');
+      const fig = document.createElement('figure');
+      fig.className = 'il-video-fig';
+      const v = document.createElement('video');
+      v.className = 'il-video-el';
+      v.controls = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.preload = 'none';
+      v.setAttribute('preload', 'none');
+      v.poster = item.poster;
+      v.width = item.w;
+      v.height = item.h;
+      v.setAttribute('aria-label', item.title);
+      const s = document.createElement('source');
+      s.src = item.src;
+      s.type = 'video/mp4';
+      v.appendChild(s);
+      const cap = document.createElement('figcaption');
+      cap.className = 'il-video-title';
+      cap.textContent = item.title;
+      fig.appendChild(v);
+      fig.appendChild(cap);
+      li.appendChild(fig);
+      frag.appendChild(li);
+    }
+    grid.appendChild(frag);
+  };
+  mount('ilVideoGrid', ILLUST_VIDEOS);
 })();
 
 /* ---------------------------------------------------------------- pf-link: #profile →「イラストを見る」（il-gallery 目次と同じく hash を変えずにスクロール） */
