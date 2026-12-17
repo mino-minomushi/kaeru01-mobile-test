@@ -1957,17 +1957,25 @@
         return;
       }
 
-      if (mode === "v7") {
+      if (mode === "v7" || mode === "v7.1") {
+        const isV71 = mode === "v7.1";
         const p0 = c.paragraphs[0] ? "<p>" + c.paragraphs[0] + "</p>" : "";
         const leftRest = c.paragraphs.slice(1, 3).map(p => "<p>" + p + "</p>").join("");
         const rightCol = c.paragraphs.slice(3).map(p => "<p>" + p + "</p>").join("");
+        const rawHillSrc = asset("stories/frosh_v7/hill.webp");
+        const hillSrc = (isV71 && typeof rawHillSrc === "string" && !/^data:/i.test(rawHillSrc))
+          ? rawHillSrc + (rawHillSrc.includes("?") ? "&" : "?") + "v=7.1"
+          : rawHillSrc;
+        const hillAlt = isV71
+          ? "三日月の下、星がまだ光るころ、フロッシュが岩をひとつ、よじのぼります。草むらから、小さな物音がしました。"
+          : "三日月の下、星がまだ光るころ、フロッシュが岩をひとつ、よじのぼります。草の上には細い銀色の筋。";
         const hillHtml =
           '<figure class="frosh7-hill-fig">' +
-            '<img loading="lazy" decoding="async" src="' + asset("stories/frosh_v7/hill.webp") + '" alt="三日月の下、星がまだ光るころ、フロッシュが岩をひとつ、よじのぼります。草の上には細い銀色の筋。">' +
+            '<img loading="lazy" decoding="async" src="' + hillSrc + '" alt="' + hillAlt + '">' +
           "</figure>";
 
         app.innerHTML =
-          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v7" data-story-ended="false">' +
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="' + mode + '" data-story-ended="false">' +
             '<section class="frosh7-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
             '<div class="frosh7-bridge">' +
               '<span class="frosh7-bridge-cue" aria-hidden="true"><span>↓</span><span>お話と' + c.name + "のこと</span></span>" +

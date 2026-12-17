@@ -2833,3 +2833,741 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* ==========================================================================
+   Frosh v7.1 Full-Stage Portrait/Landscape Picture Book ("わたしが、いちばん？")
+   Partner: single small green Japanese tree frog (アマガエル).
+   Strictly scoped under .frosh71-root. Zero edits to other residents or v7 rollback styles.
+   Canonical spec: v7_1_spec/Muse_Jiu_World_v7_1/02_UPDATE.md & preview/index.html
+   ========================================================================== */
+.frosh71-root {
+  --f71-ink: #503539;
+  --f71-ink-night: #fff6df;
+  --f71-accent: #813938;
+  --f71-focus: #503539;
+  --f71-focus-night: #fff6df;
+  --f71-safe-top: env(safe-area-inset-top, 0px);
+  --f71-safe-right: env(safe-area-inset-right, 0px);
+  --f71-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--f71-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.frosh71-root .frosh71-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: linear-gradient(180deg, #2f3b60 0%, #7981b1 58%, #dcc5a5 100%);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.frosh71-root .frosh71-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ffdebb 0%, #fff0cd 50%, #e8c08c 100%);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  z-index: -1;
+}
+
+.frosh71-root .frosh71-stage.is-day::before {
+  opacity: 1;
+}
+
+.frosh71-root .frosh71-nav {
+  position: absolute;
+  top: calc(8px + var(--f71-safe-top));
+  left: calc(14px + var(--f71-safe-left));
+  right: calc(14px + var(--f71-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  font-size: clamp(12px, 1.15vw, 15.5px);
+  letter-spacing: 0.1em;
+}
+
+.frosh71-root .frosh71-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.frosh71-root .frosh71-nav a,
+.frosh71-root .frosh71-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 241, 197, 0.3);
+  background: rgba(36, 41, 72, 0.52);
+  color: var(--f71-ink-night);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(24, 29, 54, 0.65);
+  box-shadow: 0 2px 10px rgba(24, 28, 54, 0.18);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease, text-shadow 260ms ease;
+}
+
+.frosh71-root .frosh71-nav a:hover,
+.frosh71-root .frosh71-nav button:hover {
+  background: rgba(44, 51, 88, 0.74);
+}
+
+.frosh71-root .frosh71-stage.is-day .frosh71-nav a,
+.frosh71-root .frosh71-stage.is-day .frosh71-nav button {
+  border-color: rgba(255, 244, 224, 0.7);
+  background: rgba(255, 247, 227, 0.84);
+  color: var(--f71-ink);
+  text-shadow: 0 0 6px #fff3dc;
+  box-shadow: 0 2px 10px rgba(84, 58, 28, 0.08);
+}
+
+.frosh71-root .frosh71-stage.is-day .frosh71-nav a:hover,
+.frosh71-root .frosh71-stage.is-day .frosh71-nav button:hover {
+  background: rgba(255, 251, 240, 0.96);
+  color: var(--f71-accent);
+}
+
+.frosh71-root .frosh71-nav button[hidden] {
+  display: none;
+}
+
+.frosh71-root a:focus-visible,
+.frosh71-root button:focus-visible {
+  outline: 3px solid var(--f71-focus-night);
+  outline-offset: 3px;
+}
+
+.frosh71-root .frosh71-stage.is-day a:focus-visible,
+.frosh71-root .frosh71-stage.is-day button:focus-visible {
+  outline-color: var(--f71-focus);
+}
+
+/* Artwork plate: exact rendered image rectangle (top-left origin for all % coordinates) */
+.frosh71-root .frosh71-page {
+  position: relative;
+  width: min(100%, 150vh);
+  width: min(100%, 150svh);
+  max-height: 100%;
+  aspect-ratio: 1536 / 1024;
+  container-type: inline-size;
+  box-shadow: 0 1cqw 4cqw rgba(55, 35, 50, 0.2);
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #3d4872;
+}
+
+.frosh71-root .frosh71-page[data-page="1"] {
+  color: var(--f71-ink-night);
+  text-shadow: 0 1px 5px #2b3353;
+}
+
+.frosh71-root .frosh71-page:not([data-page="1"]) {
+  color: var(--f71-ink);
+  background: #fde7c7;
+}
+
+.frosh71-root .frosh71-sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.frosh71-root .frosh71-sheet[aria-hidden="false"] {
+  opacity: 1;
+  z-index: 2;
+  animation: f71-light 0.44s ease-out;
+}
+
+@keyframes f71-light {
+  from { filter: brightness(1.13); }
+  to { filter: none; }
+}
+
+.frosh71-root .frosh71-base-pic,
+.frosh71-root .frosh71-base-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+/* Separated 01 left-flowing hair lock cutout (same base artwork as v7) */
+.frosh71-root .frosh71-part-hair-01 {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  z-index: 3;
+  left: 39.973958%;
+  top: 35.449219%;
+  width: 10.546875%;
+  height: 10.351562%;
+  transform-origin: 87.04% 33.02%;
+  filter: drop-shadow(0.06cqw 0.22cqw 0.26cqw rgba(32, 36, 72, 0.36));
+  animation: f71-hair-sway 4.8s ease-in-out infinite alternate;
+}
+
+.frosh71-root .frosh71-part-hair-01 img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+@keyframes f71-hair-sway {
+  from { transform: rotate(-1.05deg); }
+  to { transform: rotate(0.95deg); }
+}
+
+/* Poem / short overlay text */
+.frosh71-root .frosh71-poem {
+  position: absolute;
+  left: 6.3%;
+  top: 22%;
+  width: 36%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.frosh71-root .frosh71-title {
+  margin: 0;
+  font-size: 4.8cqw;
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  line-height: 1.37;
+  color: inherit;
+}
+
+.frosh71-root .frosh71-title[hidden] {
+  display: none;
+}
+
+.frosh71-root .frosh71-lines {
+  margin: 1.1em 0 0;
+  font-size: 1.8cqw;
+  letter-spacing: 0.06em;
+  line-height: 1.8;
+  white-space: pre-line;
+  color: inherit;
+}
+
+.frosh71-root .frosh71-page:not([data-page="1"]) .frosh71-poem {
+  top: 29%;
+  text-shadow: 0 0 0.55em #fff1dd, 0 0 0.3em #fff5dc;
+}
+
+.frosh71-root .frosh71-page[data-page="2"] .frosh71-poem {
+  width: 32%;
+  left: 5.5%;
+  top: 28%;
+}
+
+.frosh71-root .frosh71-page[data-page="3"] .frosh71-poem {
+  top: 33%;
+  left: 4%;
+  width: 31%;
+}
+
+.frosh71-root .frosh71-page[data-step="dawn"] .frosh71-poem,
+.frosh71-root .frosh71-page[data-step="boast"] .frosh71-poem {
+  top: 30%;
+}
+
+.frosh71-root .frosh71-page:not([data-step="start"]) .frosh71-lines {
+  font-size: 2.33cqw;
+  margin-top: 0;
+  line-height: 1.88;
+}
+
+.frosh71-root .frosh71-page[data-step="dawn"] .frosh71-lines {
+  font-size: 2.13cqw;
+}
+
+.frosh71-root .frosh71-page[data-page="3"] .frosh71-lines {
+  font-size: 2.12cqw;
+  letter-spacing: 0.025em;
+}
+
+.frosh71-root .frosh71-page[data-step="end"] .frosh71-lines {
+  font-size: 2.05cqw;
+  line-height: 1.92;
+}
+
+.frosh71-root .frosh71-page[data-step="secret"] .frosh71-lines,
+.frosh71-root .frosh71-page[data-step="retort"] .frosh71-lines {
+  font-size: 1.94cqw;
+}
+
+/* Mountain ridge morning light button (Scene 01 — single first-read interaction) */
+.frosh71-root .frosh71-glint {
+  position: absolute;
+  left: 24%;
+  top: 73.8%;
+  width: max(17%, 72px);
+  height: max(11%, 52px);
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 60%;
+  overflow: visible;
+  cursor: pointer;
+  z-index: 12;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.frosh71-root .frosh71-glint[hidden] {
+  display: none;
+}
+
+.frosh71-root .frosh71-glint:disabled {
+  cursor: default;
+}
+
+.frosh71-root .frosh71-glint::before,
+.frosh71-root .frosh71-glint::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.frosh71-root .frosh71-glint::before {
+  width: 43%;
+  height: 4%;
+  border-radius: 100%;
+  background: #fffedd;
+  box-shadow: 0 0 0.5cqw 0.18cqw #ffe596, 0 0 1.7cqw 0.5cqw #ffaf47;
+  animation: f71-gleam 2.6s ease-in-out infinite alternate;
+}
+
+.frosh71-root .frosh71-glint::after {
+  width: 1.8cqw;
+  height: 2.3cqw;
+  clip-path: polygon(50% 0, 57% 40%, 100% 50%, 57% 57%, 50% 100%, 42% 58%, 0 50%, 42% 40%);
+  background: #ffffe8;
+  animation: f71-star 2s ease-in-out infinite alternate;
+}
+
+.frosh71-root .frosh71-glint[data-hint="pulse"]::before {
+  animation: f71-gleam-hint 1.5s ease-in-out 1, f71-gleam 2.6s ease-in-out 1.5s infinite alternate;
+}
+
+.frosh71-root .frosh71-glint[data-hint="pulse"]::after {
+  animation: f71-star-hint 1.5s ease-in-out 1, f71-star 2s ease-in-out 1.5s infinite alternate;
+}
+
+@keyframes f71-gleam {
+  from { opacity: 0.58; scale: 0.84; }
+  to { opacity: 1; scale: 1.05; }
+}
+
+@keyframes f71-gleam-hint {
+  0% { opacity: 0.72; scale: 0.92; box-shadow: 0 0 0.5cqw 0.18cqw #ffe596, 0 0 1.7cqw 0.5cqw #ffaf47; }
+  48% { opacity: 1; scale: 1.38; box-shadow: 0 0 1.1cqw 0.45cqw #fff7cc, 0 0 3.2cqw 1.2cqw #ffbd59; }
+  100% { opacity: 0.85; scale: 1; box-shadow: 0 0 0.5cqw 0.18cqw #ffe596, 0 0 1.7cqw 0.5cqw #ffaf47; }
+}
+
+@keyframes f71-star {
+  from { opacity: 0.47; }
+  to { opacity: 1; }
+}
+
+@keyframes f71-star-hint {
+  0% { opacity: 0.6; scale: 1; }
+  48% { opacity: 1; scale: 1.48; }
+  100% { opacity: 0.8; scale: 1; }
+}
+
+.frosh71-root .frosh71-page[data-page="1"]:not([data-step="start"]) .frosh71-glint::before {
+  animation: f71-rise 2.9s ease-out both;
+}
+
+@keyframes f71-rise {
+  0% { opacity: 0.83; }
+  100% {
+    box-shadow:
+      0 -0.6cqw 1.9cqw 1.1cqw #fffad7,
+      0 -2.4cqw 6cqw 3.8cqw rgba(255, 181, 68, 0.69),
+      0 -4cqw 12cqw 7cqw rgba(255, 213, 100, 0.57);
+    width: 73%;
+    height: 14%;
+  }
+}
+
+/* Single green tree frog (3 poses at identical anchor 50%, 84% with full transparent margin preserved) */
+.frosh71-root .frosh71-guest {
+  --x: 66.4%;
+  --y: 18.97%;
+  --w: 8.9%;
+  --tilt: -3deg;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  min-height: 0;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -84%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 84%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 12;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.frosh71-root .frosh71-guest[hidden] {
+  display: none;
+}
+
+/* Guaranteed >= 44 CSS px touch target without disturbing 50%, 84% visual anchor */
+.frosh71-root .frosh71-guest::before {
+  content: "";
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+}
+
+.frosh71-root .frosh71-guest:enabled {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.frosh71-root .frosh71-guest:disabled {
+  cursor: default;
+}
+
+.frosh71-root .frosh71-guest img {
+  width: 100%;
+  height: auto;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0.05cqw 0.22cqw 0.18cqw rgba(93, 48, 24, 0.27));
+}
+
+.frosh71-root .frosh71-guest[data-pose="sit"] .sit,
+.frosh71-root .frosh71-guest[data-pose="leap"] .leap,
+.frosh71-root .frosh71-guest[data-pose="call"] .call {
+  display: block;
+}
+
+.frosh71-root .frosh71-guest .call {
+  width: 100%;
+  top: 0;
+}
+
+/* Scene 01 repeat-only peek behind hood (lower 43% clipped) */
+.frosh71-root .frosh71-page[data-page="1"] .frosh71-guest {
+  --x: 71%;
+  --y: 10.25%;
+  --w: 4.4%;
+  --tilt: -9deg;
+  clip-path: inset(0 0 43% 0);
+  filter: brightness(0.9);
+}
+
+/* Scene 03 nose position (flipped horizontally to face Frosh) */
+.frosh71-root .frosh71-page[data-page="3"] .frosh71-guest {
+  --x: 46.4%;
+  --y: 58.52%;
+  --w: 7.1%;
+  --tilt: -16deg;
+}
+
+.frosh71-root .frosh71-page[data-page="3"] .frosh71-guest img {
+  scale: -1 1;
+}
+
+/* Reveal, leap, touchdown and voice arc animations (canonical from preview/index.html) */
+.frosh71-root .frosh71-page[data-step="first"] .frosh71-guest {
+  animation: f71-reveal 0.44s cubic-bezier(0.2, 0.65, 0.28, 1) both;
+}
+
+@keyframes f71-reveal {
+  from { clip-path: inset(0 0 78% 0); translate: 0 53%; }
+  to { clip-path: inset(0); translate: 0 0; }
+}
+
+.frosh71-root .frosh71-page[data-step="leap"] .frosh71-guest {
+  animation: f71-leap 0.52s linear both;
+}
+
+@keyframes f71-leap {
+  0% { translate: 0 0; rotate: 0deg; }
+  16% { translate: -28% -29%; rotate: -4deg; }
+  33% { translate: -58% -39%; rotate: -8deg; }
+  50% { translate: -87% -31%; rotate: -15deg; }
+  67% { translate: -116% -2%; rotate: -24deg; }
+  84% { translate: -146% 45%; rotate: -36deg; }
+  100% { translate: -174% 113%; rotate: -52deg; }
+}
+
+.frosh71-root .frosh71-page[data-step="nose"] .frosh71-guest {
+  animation: f71-touchdown 0.34s ease-out both;
+}
+
+@keyframes f71-touchdown {
+  0% { translate: -6% -60%; }
+  30% { translate: 0 1%; }
+  65% { translate: 0 -5%; }
+  100% { translate: 0 0; }
+}
+
+.frosh71-root .frosh71-guest[data-pose="call"]::after {
+  content: "";
+  position: absolute;
+  left: -21%;
+  top: 30%;
+  width: 19%;
+  height: 30%;
+  border-left: 2px solid #d09245;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: f71-voice 0.48s ease-out 2;
+}
+
+.frosh71-root .frosh71-page[data-page="3"] .frosh71-guest[data-pose="call"]::after {
+  left: 101%;
+  scale: -1 1;
+}
+
+@keyframes f71-voice {
+  from { opacity: 0.98; }
+  to { opacity: 0; scale: 1.3; }
+}
+
+/* Quiet inline network notice */
+.frosh71-root .frosh71-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.94);
+  color: var(--f71-ink);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 10px rgba(84, 58, 28, 0.16);
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.frosh71-root .frosh71-notice[hidden] {
+  display: none;
+}
+
+.frosh71-root .frosh71-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Portrait layout (941x1672) */
+@media (max-aspect-ratio: 1 / 1) {
+  .frosh71-root .frosh71-nav {
+    top: calc(6px + var(--f71-safe-top));
+    left: calc(10px + var(--f71-safe-left));
+    right: calc(10px + var(--f71-safe-right));
+    font-size: clamp(11.5px, 3.1vw, 14.5px);
+    letter-spacing: 0.04em;
+    gap: 6px;
+  }
+
+  .frosh71-root .frosh71-nav-right {
+    gap: 6px;
+  }
+
+  .frosh71-root .frosh71-nav a,
+  .frosh71-root .frosh71-nav button {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .frosh71-root .frosh71-page {
+    width: min(100%, calc(100vh * 941 / 1672));
+    width: min(100%, calc(100svh * 941 / 1672));
+    aspect-ratio: 941 / 1672;
+  }
+
+  .frosh71-root .frosh71-part-hair-01 {
+    left: 4.994687%;
+    top: 49.222488%;
+    width: 17.428268%;
+    height: 6.877990%;
+    transform-origin: 87.20% 32.17%;
+  }
+
+  .frosh71-root .frosh71-poem,
+  .frosh71-root .frosh71-page:not([data-page="1"]) .frosh71-poem,
+  .frosh71-root .frosh71-page[data-page="2"] .frosh71-poem,
+  .frosh71-root .frosh71-page[data-page="3"] .frosh71-poem,
+  .frosh71-root .frosh71-page[data-step="dawn"] .frosh71-poem,
+  .frosh71-root .frosh71-page[data-step="boast"] .frosh71-poem {
+    left: 7%;
+    width: 90%;
+    top: 10.7%;
+  }
+
+  .frosh71-root .frosh71-title {
+    font-size: 7.83cqw;
+    letter-spacing: 0.035em;
+    white-space: nowrap;
+  }
+
+  .frosh71-root .frosh71-title br {
+    display: none;
+  }
+
+  .frosh71-root .frosh71-lines {
+    font-size: 4.37cqw;
+    line-height: 1.73;
+    margin-top: 0.58em;
+    letter-spacing: 0.04em;
+  }
+
+  .frosh71-root .frosh71-page:not([data-step="start"]) .frosh71-lines,
+  .frosh71-root .frosh71-page[data-page="3"] .frosh71-lines {
+    font-size: 5.45cqw;
+    line-height: 1.72;
+  }
+
+  .frosh71-root .frosh71-page[data-step="dawn"] .frosh71-lines,
+  .frosh71-root .frosh71-page[data-step="end"] .frosh71-lines {
+    font-size: 5.2cqw;
+    line-height: 1.73;
+  }
+
+  .frosh71-root .frosh71-page[data-step="secret"] .frosh71-lines,
+  .frosh71-root .frosh71-page[data-step="retort"] .frosh71-lines {
+    font-size: 5.1cqw;
+    line-height: 1.72;
+  }
+
+  .frosh71-root .frosh71-glint {
+    left: 13%;
+    top: 71.65%;
+    width: max(23%, 48px);
+    height: max(11%, 48px);
+  }
+
+  .frosh71-root .frosh71-glint::after {
+    width: 3cqw;
+    height: 4cqw;
+  }
+
+  /* Portrait frog coordinates from 02_UPDATE.md */
+  .frosh71-root .frosh71-guest {
+    --x: 51.2%;
+    --y: 40.2%;
+    --w: 16.5%;
+    --tilt: 0deg;
+  }
+
+  .frosh71-root .frosh71-page[data-page="1"] .frosh71-guest {
+    --x: 58%;
+    --y: 32.35%;
+    --w: 9.5%;
+    --tilt: -9deg;
+  }
+
+  .frosh71-root .frosh71-page[data-page="3"] .frosh71-guest {
+    --x: 39.5%;
+    --y: 66.85%;
+    --w: 12.2%;
+    --tilt: -16deg;
+  }
+}
+
+@media (max-width: 400px) {
+  .frosh71-root .frosh71-nav {
+    left: calc(6px + var(--f71-safe-left));
+    right: calc(6px + var(--f71-safe-right));
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    gap: 4px;
+  }
+
+  .frosh71-root .frosh71-nav-right {
+    gap: 4px;
+  }
+
+  .frosh71-root .frosh71-nav a,
+  .frosh71-root .frosh71-nav button {
+    padding: 0 8px;
+  }
+}
+
+/* Reduced motion: disable animations/transitions and skip mid-air leap */
+@media (prefers-reduced-motion: reduce) {
+  .frosh71-root *,
+  .frosh71-root *::before,
+  .frosh71-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .frosh71-root .frosh71-page[data-step="leap"] .frosh71-guest {
+    visibility: hidden;
+  }
+}

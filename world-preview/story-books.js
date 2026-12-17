@@ -9,15 +9,16 @@
      - minawa: "v6" = v6 portrait/landscape edition ("ひとつぶのお花見")
                "v4" = legacy v4 edition ("しずくのゆくえ")
                false = conventional short-story fallback
-     - frosh:  "v7" = v7 portrait/landscape edition ("わたしが、いちばん？")
-               "v4" = legacy v4 edition ("いちばんいい場所")
-               false = conventional short-story fallback
+     - frosh:  "v7.1" = v7.1 portrait/landscape edition ("わたしが、いちばん？" / アマガエル)
+               "v7"   = v7 portrait/landscape edition ("わたしが、いちばん？" / かたつむり)
+               "v4"   = legacy v4 edition ("いちばんいい場所")
+               false  = conventional short-story fallback
      - Other three residents remain on their unchanged v4 implementation.
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
     amane: "v5",
     minawa: "v6",
-    frosh: "v7",
+    frosh: "v7.1",
     tsuyu: true,
     azuri: true,
     riu: true
@@ -50,6 +51,21 @@
       "この葉っぱの上は、フロッシュのお気に入り。\n「やった、わたしが一番乗り！」\n両手を腰に当てて、今日も得意げです。",
       "でも、ジウが来ると、ちょっとだけ端に寄ってくれます。",
       "たまにジウが先に着いて、おんなじように端に寄って待っていると、向こうから「明日は負けないからねーっ！」"
+    ])
+  });
+
+  /* Preserved v7 Frosh manuscript for instant one-flag rollback (frosh: "v7") */
+  const FROSH_V7_LEGACY = Object.freeze({
+    title: "わたしが、いちばん？",
+    paragraphs: Object.freeze([
+      "「きょうこそ、朝日にいちばんのり！」",
+      "フロッシュは、まだ星の出ているうちに、丘をのぼりはじめました。\n草をくぐって、石をよじのぼって。\nさいごの坂は、うしろむき。足が、ちょっぴり、くたびれたので。",
+      "てっぺんには、だあれもいません。\n両手を腰に、おひさまがのぞくのを待ちました。",
+      "山のむこうが、ぽっ、と金色になって。\nフロッシュのおでこは、まだ、ひんやり。",
+      "なのに、頭のてっぺんで、ちいさなつのがふたつ、\nもう、朝日に光っているのです。",
+      "「えっ。いつから、そこにいたの？」",
+      "かたつむりが、ゆっくり、ゆっくり、\nフードの上から、フロッシュの鼻の先まで、おりてきました。",
+      "「……あしたは、ここからいっしょにスタートだからね」"
     ])
   });
 
@@ -313,6 +329,7 @@
     if (!v) return false;
     if (id === "amane" && v === "v5") return "v5";
     if (id === "minawa" && v === "v6") return "v6";
+    if (id === "frosh" && v === "v7.1") return "v7.1";
     if (id === "frosh" && v === "v7") return "v7";
     return STORY_BEATS[id] ? "v4" : false;
   }
@@ -333,6 +350,12 @@
       return Object.assign({}, person, {
         title: MINAWA_V4_LEGACY.title,
         paragraphs: MINAWA_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "frosh" && STORY_BOOK_ENABLED.frosh === "v7") {
+      return Object.assign({}, person, {
+        title: FROSH_V7_LEGACY.title,
+        paragraphs: FROSH_V7_LEGACY.paragraphs
       });
     }
     if (id === "frosh" && STORY_BOOK_ENABLED.frosh === "v4") {
@@ -2953,6 +2976,568 @@
     };
   }
 
+  /* ==========================================================================
+     Frosh v7.1 Full-Stage Portrait/Landscape Picture Book ("わたしが、いちばん？")
+     Partner replaced with a single small green Japanese tree frog (アマガエル).
+     Canonical spec: v7_1_spec/Muse_Jiu_World_v7_1/02_UPDATE.md, source/cues.json & preview/index.html
+     ========================================================================== */
+  function mountFroshV7_1(hostEl, opts) {
+    const {
+      id = "frosh",
+      person,
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onScrollToBook,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl || !person) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const portraitMQ = matchMedia("(max-aspect-ratio: 1/1)");
+    const isPortrait = () => portraitMQ.matches;
+
+    const SCENE_BASE = "stories/frosh_v7/";
+    const FROG_BASE = "stories/frosh_v7_1/";
+    const VERSION_TAG = "v=7.1";
+    const withVersion = url => (typeof url === "string" && !/^data:/i.test(url))
+      ? url + (url.includes("?") ? "&" : "?") + VERSION_TAG
+      : url;
+    const sceneSrc = name => withVersion(resolveAsset(SCENE_BASE + name));
+    const frogSrc = name => withVersion(resolveAsset(FROG_BASE + name));
+
+    function picMarkup(cls, hFile, vFile, alt, extraImgAttrs) {
+      const attrs = extraImgAttrs ? " " + extraImgAttrs : "";
+      return (
+        '<picture class="' + cls + '">' +
+          '<source media="(max-aspect-ratio:1/1)" srcset="' + sceneSrc(vFile) + '">' +
+          '<img src="' + sceneSrc(hFile) + '" alt="' + escapeHtml(alt) + '" draggable="false"' + attrs + ">" +
+        "</picture>"
+      );
+    }
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    const INITIAL_VERSE = "「きょうこそ、朝日に\n　いちばんのり！」";
+    const ENDING_VERSE = "「……あしたは、\n　よこに並んでね。\n　うえは、だめだよ」";
+
+    hostEl.innerHTML =
+      '<div class="frosh71-root" data-frosh-v71="true">' +
+        '<section class="frosh71-stage" data-f71="stage" aria-label="フロッシュの触れる絵本　わたしが、いちばん？">' +
+          '<nav class="frosh71-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="frosh71-nav-right">' +
+              '<button type="button" data-f71="reset" hidden>もう一度</button>' +
+              '<button type="button" data-f71="to-book">全文を読む ↓</button>' +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="frosh71-page" data-f71="page" data-page="1" data-step="start">' +
+            '<div class="frosh71-sheet" data-f71="sheet-1" aria-hidden="false">' +
+              picMarkup("frosh71-base-pic", "frosh-01.webp", "frosh-01-v.webp", "山の端に光がひとすじ。丘の上でフロッシュは両手を腰に当て、得意げに笑っています。", 'fetchpriority="high" decoding="async" data-f71-img="s1"') +
+              '<picture class="frosh71-part-hair-01" aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + sceneSrc("frosh-01-v-hair.webp") + '">' +
+                '<img src="' + sceneSrc("frosh-01-hair.webp") + '" alt="" fetchpriority="high" decoding="async" draggable="false" data-f71-img="h1">' +
+              "</picture>" +
+            "</div>" +
+            '<div class="frosh71-sheet" data-f71="sheet-2" aria-hidden="true">' +
+              picMarkup("frosh71-base-pic", "frosh-02.webp", "frosh-02-v.webp", "フロッシュが目をまんまるにして見上げます。フードの上で、小さなアマガエルの背中が朝日にきらり。", 'loading="lazy" decoding="async" data-f71-img="s2"') +
+            "</div>" +
+            '<div class="frosh71-sheet" data-f71="sheet-3" aria-hidden="true">' +
+              picMarkup("frosh71-base-pic", "frosh-03.webp", "frosh-03-v.webp", "鼻先のアマガエルと目を合わせて、フロッシュはにやり。", 'loading="lazy" decoding="async" data-f71-img="s3"') +
+            "</div>" +
+            '<div class="frosh71-poem">' +
+              '<h1 class="frosh71-title" data-f71="title">わたしが、<br>いちばん？</h1>' +
+              '<p class="frosh71-lines" data-f71="lines">' + INITIAL_VERSE + "</p>" +
+            "</div>" +
+            '<button type="button" class="frosh71-glint" data-f71="glint" aria-label="山の端の光にふれる"></button>' +
+            '<button type="button" class="frosh71-guest" data-f71="guest" data-pose="sit" hidden disabled aria-label="鼻先のアマガエルと、もう一度おはなしする">' +
+              '<img class="sit" src="' + frogSrc("frog-rest.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-f71-img="frog-rest">' +
+              '<img class="leap" src="' + frogSrc("frog-jump.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-f71-img="frog-jump">' +
+              '<img class="call" src="' + frogSrc("frog-call.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-f71-img="frog-call">' +
+            "</button>" +
+            '<div class="frosh71-notice" data-f71="notice" hidden></div>' +
+            '<span class="frosh71-sr" data-f71="sr" aria-live="polite" aria-atomic="true"></span>' +
+          "</div>" +
+        "</section>" +
+      "</div>";
+
+    const q = k => hostEl.querySelector('[data-f71="' + k + '"]');
+    const stageEl = q("stage");
+    const pageEl = q("page");
+    const sheets = [q("sheet-1"), q("sheet-2"), q("sheet-3")];
+    const titleEl = q("title");
+    const linesEl = q("lines");
+    const glintBtn = q("glint");
+    const guestBtn = q("guest");
+    const resetBtn = q("reset");
+    const toBookBtn = q("to-book");
+    const noticeEl = q("notice");
+    const srEl = q("sr");
+    const s1Img = hostEl.querySelector('[data-f71-img="s1"]');
+    const s3Img = hostEl.querySelector('[data-f71-img="s3"]');
+
+    let destroyed = false;
+    let playing = false;
+    let shown = true;
+    let finishedFired = false;
+    let hintShown = false;
+    let seqId = 0;
+    let currentPage = 1;
+    let currentStep = "start";
+    let hintTimer = 0;
+    let stageObserver = null;
+
+    const pausableWaiters = new Set();
+    const visibleWaiters = new Set();
+    const decodeCache = new Map();
+
+    function isActiveView() {
+      return !destroyed && shown && document.visibilityState !== "hidden";
+    }
+
+    function pauseAllWaiters() {
+      const now = performance.now();
+      pausableWaiters.forEach(w => {
+        if (w.timer) {
+          window.clearTimeout(w.timer);
+          w.timer = 0;
+          w.remaining = Math.max(0, w.remaining - (now - w.since));
+        }
+      });
+    }
+
+    function syncWaiters() {
+      if (destroyed) return;
+      const active = isActiveView();
+      if (!active) {
+        pauseAllWaiters();
+        return;
+      }
+      const now = performance.now();
+      pausableWaiters.forEach(w => {
+        if (!w.timer) {
+          w.since = now;
+          w.timer = window.setTimeout(() => {
+            w.timer = 0;
+            pausableWaiters.delete(w);
+            w.resolve(!destroyed && w.mySeq === seqId);
+          }, w.remaining);
+        }
+      });
+      if (visibleWaiters.size > 0) {
+        const list = Array.from(visibleWaiters);
+        visibleWaiters.clear();
+        list.forEach(fn => fn(true));
+      }
+    }
+
+    function clearPending() {
+      seqId++;
+      if (hintTimer) {
+        window.clearTimeout(hintTimer);
+        hintTimer = 0;
+      }
+      pausableWaiters.forEach(w => {
+        if (w.timer) window.clearTimeout(w.timer);
+        w.resolve(false);
+      });
+      pausableWaiters.clear();
+      if (visibleWaiters.size > 0) {
+        const list = Array.from(visibleWaiters);
+        visibleWaiters.clear();
+        list.forEach(fn => fn(false));
+      }
+    }
+
+    function waitPausable(ms, mySeq) {
+      if (destroyed || mySeq !== seqId) return Promise.resolve(false);
+      return new Promise(resolve => {
+        const waiter = { remaining: ms, since: 0, timer: 0, mySeq, resolve };
+        pausableWaiters.add(waiter);
+        syncWaiters();
+      });
+    }
+
+    function waitUntilActiveView(mySeq) {
+      if (destroyed || mySeq !== seqId) return Promise.resolve(false);
+      if (isActiveView()) return Promise.resolve(true);
+      return new Promise(resolve => {
+        const cb = ok => resolve(ok && !destroyed && mySeq === seqId);
+        visibleWaiters.add(cb);
+      });
+    }
+
+    function decodeUrlOnce(url) {
+      if (decodeCache.has(url)) return decodeCache.get(url);
+      const p = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(() => resolve(url), () => resolve(url));
+          } else {
+            resolve(url);
+          }
+        };
+        img.onerror = () => {
+          decodeCache.delete(url);
+          reject(new Error("Image load failed: " + url));
+        };
+        img.src = url;
+      });
+      decodeCache.set(url, p);
+      return p;
+    }
+
+    function urlsForPage(pageNum, portrait) {
+      const suf = portrait ? "-v" : "";
+      if (pageNum === 1) {
+        return [sceneSrc("frosh-01" + suf + ".webp"), sceneSrc("frosh-01" + suf + "-hair.webp")];
+      }
+      if (pageNum === 2) {
+        return [
+          sceneSrc("frosh-02" + suf + ".webp"),
+          frogSrc("frog-rest.webp"),
+          frogSrc("frog-call.webp"),
+          frogSrc("frog-jump.webp")
+        ];
+      }
+      return [
+        sceneSrc("frosh-03" + suf + ".webp"),
+        frogSrc("frog-rest.webp"),
+        frogSrc("frog-call.webp")
+      ];
+    }
+
+    function ensurePageReady(pageNum) {
+      const list = urlsForPage(pageNum, isPortrait());
+      return Promise.all(list.map(u => decodeUrlOnce(u)));
+    }
+
+    function preloadActiveOrientation() {
+      const portrait = isPortrait();
+      const all = new Set([
+        ...urlsForPage(1, portrait),
+        ...urlsForPage(2, portrait),
+        ...urlsForPage(3, portrait)
+      ]);
+      all.forEach(u => decodeUrlOnce(u).catch(() => {}));
+    }
+
+    function announce(text) {
+      if (!srEl || !text) return;
+      srEl.textContent = text;
+    }
+
+    function showNotice(msg) {
+      if (!noticeEl) return;
+      if (!msg) {
+        noticeEl.textContent = "";
+        noticeEl.hidden = true;
+      } else {
+        noticeEl.textContent = msg;
+        noticeEl.hidden = false;
+      }
+    }
+
+    function scheduleOneTimeHint() {
+      if (hintShown || destroyed || reducedMotion.matches) return;
+      if (hintTimer) window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => {
+        hintTimer = 0;
+        if (destroyed || hintShown || playing || currentStep !== "start") return;
+        if (!isActiveView()) {
+          scheduleOneTimeHint();
+          return;
+        }
+        hintShown = true;
+        glintBtn.dataset.hint = "pulse";
+      }, 4500);
+    }
+
+    function show(n, step, words, srText) {
+      currentPage = n;
+      currentStep = step;
+      pageEl.dataset.page = String(n);
+      pageEl.dataset.step = step;
+      stageEl.classList.toggle("is-day", n !== 1);
+      sheets.forEach((el, i) => el.setAttribute("aria-hidden", String(i + 1 !== n)));
+      titleEl.hidden = step !== "start";
+      glintBtn.disabled = step !== "start";
+      glintBtn.hidden = n !== 1;
+      guestBtn.hidden = (n === 1 && pageEl.dataset.repeat !== "yes");
+      guestBtn.dataset.pose = step === "leap" ? "leap" : (step === "first" || step === "reply") ? "call" : "sit";
+      guestBtn.disabled = step !== "end";
+      resetBtn.hidden = !["end", "secret", "reply", "retort"].includes(step);
+      linesEl.textContent = words;
+      if (srText) announce(srText);
+    }
+
+    function confirmFinishedOnce(mySeq) {
+      if (destroyed || finishedFired || mySeq !== seqId) return;
+      if (currentPage !== 3 || currentStep !== "end") return;
+      if (!isActiveView()) return;
+      if (s3Img && !(s3Img.complete && s3Img.naturalWidth > 0)) return;
+      finishedFired = true;
+      pageEl.dataset.finished = "true";
+      // Fire existing completion handler strictly once; do NOT also dispatch frosh:complete (02_UPDATE.md).
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function enterEndState(mySeq, shouldConfirmFinish, srOverride) {
+      show(
+        3,
+        "end",
+        ENDING_VERSE,
+        srOverride || "「……あしたは、よこに並んでね。うえは、だめだよ」鼻先のアマガエルと目を合わせて、フロッシュはにやり。"
+      );
+      playing = false;
+      showNotice("");
+
+      if (shouldConfirmFinish && !finishedFired) {
+        const imgReady = (s3Img && s3Img.complete && s3Img.naturalWidth > 0)
+          ? Promise.resolve(true)
+          : ensurePageReady(3).then(() => true, () => false);
+
+        Promise.all([imgReady, waitUntilActiveView(mySeq)]).then(([imgOk, visOk]) => {
+          if (!imgOk || !visOk || destroyed || mySeq !== seqId || currentPage !== 3 || currentStep !== "end") return;
+          requestAnimationFrame(() => {
+            if (destroyed || mySeq !== seqId) return;
+            requestAnimationFrame(() => {
+              if (destroyed || mySeq !== seqId) return;
+              confirmFinishedOnce(mySeq);
+            });
+          });
+        });
+      }
+    }
+
+    function handleNetworkHold() {
+      playing = false;
+      if (currentPage === 1) {
+        show(1, "start", INITIAL_VERSE);
+      } else if (currentPage === 2) {
+        show(2, "found", "「えっ。きみ、いつから\n　乗ってたの？」");
+        resetBtn.hidden = false;
+      }
+      showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
+      announce("通信が不安定なため次の絵を表示できませんでした。下の全文はそのままお読みいただけます。");
+    }
+
+    async function runStorySequence() {
+      if (destroyed || playing || currentStep !== "start") return;
+      playing = true;
+      showNotice("");
+      if (hintTimer) {
+        window.clearTimeout(hintTimer);
+        hintTimer = 0;
+      }
+      delete glintBtn.dataset.hint;
+      const mySeq = seqId;
+
+      const ready2 = ensurePageReady(2).then(() => true, () => false);
+      let ready3 = null;
+      ready2.then(ok => {
+        if (ok && !destroyed && mySeq === seqId) {
+          ready3 = ensurePageReady(3).then(() => true, () => false);
+        }
+      });
+
+      // 0ms: 01 dawn
+      show(
+        1,
+        "dawn",
+        "山のむこうが、ぽっ。\nおでこは、まだ、ひんやり。",
+        "山のむこうが、ぽっ。おでこは、まだ、ひんやり。"
+      );
+
+      // 2400ms: 01 boast
+      if (!(await waitPausable(2400, mySeq))) return;
+      show(1, "boast", "「いっちばー……」", "「いっちばー……」");
+
+      // 3500ms (+1100ms): 02 first (wait BOTH pausable timer AND Scene 02 + frog assets decode)
+      const [ok2, img2Ok] = await Promise.all([waitPausable(1100, mySeq), ready2]);
+      if (!ok2 || destroyed || mySeq !== seqId) return;
+      if (!img2Ok) { handleNetworkHold(); return; }
+      show(2, "first", "「けろっ」", "「けろっ」。フードの上から、小さなアマガエルの声。");
+
+      // 4700ms (+1200ms): 02 lit
+      if (!(await waitPausable(1200, mySeq))) return;
+      show(2, "lit", "頭の上で、\nみどりの背中が、きらり。", "頭の上で、みどりの背中が、きらり。");
+
+      // 7500ms (+2800ms): 02 found
+      if (!(await waitPausable(2800, mySeq))) return;
+      show(2, "found", "「えっ。きみ、いつから\n　乗ってたの？」", "「えっ。きみ、いつから乗ってたの？」");
+
+      // 10000ms (+2500ms): 02 leap (or skip mid-air leap directly to landing scene under reduced motion)
+      if (!(await waitPausable(2500, mySeq))) return;
+      if (!ready3) ready3 = ensurePageReady(3).then(() => true, () => false);
+
+      if (reducedMotion.matches) {
+        const img3Ok = await ready3;
+        if (destroyed || mySeq !== seqId) return;
+        if (!img3Ok) { handleNetworkHold(); return; }
+      } else {
+        show(2, "leap", "ぴょん。", "ぴょん。");
+        // 10520ms (+520ms): 03 nose (wait BOTH 520ms leap duration AND Scene 03 decode)
+        const [ok3, img3Ok] = await Promise.all([waitPausable(520, mySeq), ready3]);
+        if (!ok3 || destroyed || mySeq !== seqId) return;
+        if (!img3Ok) { handleNetworkHold(); return; }
+      }
+
+      show(3, "nose", "鼻の先に、ぴとっ。", "鼻の先に、ぴとっ。横顔に切り替わります。");
+
+      // 12700ms (+2180ms): 03 end
+      if (!(await waitPausable(2180, mySeq))) return;
+      enterEndState(mySeq, true);
+    }
+
+    async function runSecret() {
+      if (destroyed || playing || currentStep !== "end") return;
+      const mySeq = seqId;
+      show(3, "secret", "「よーい……」", "「よーい……」");
+
+      if (!(await waitPausable(950, mySeq))) return;
+      show(3, "reply", "「けろっ！」", "のどがふくらんで、「けろっ！」");
+
+      if (!(await waitPausable(850, mySeq))) return;
+      show(3, "retort", "「まだ、どんって\n　言ってないよ！」", "「まだ、どんって言ってないよ！」");
+
+      if (!(await waitPausable(2450, mySeq))) return;
+      enterEndState(mySeq, false, "「……あしたは、よこに並んでね。うえは、だめだよ」");
+    }
+
+    function reset(focusGlint) {
+      if (destroyed) return;
+      clearPending();
+      playing = false;
+      showNotice("");
+      pageEl.dataset.repeat = "yes";
+      delete glintBtn.dataset.hint;
+      show(
+        1,
+        "start",
+        INITIAL_VERSE,
+        "星空の丘の上。フードの後ろから小さな緑色が少しだけのぞいています。「きょうこそ、朝日にいちばんのり！」"
+      );
+      if (typeof onReset === "function") onReset(id);
+      if (focusGlint) glintBtn.focus({ preventScroll: true });
+    }
+
+    const onS1Load = () => {
+      if (!destroyed) preloadActiveOrientation();
+    };
+    const onS1Err = () => {
+      if (!destroyed) {
+        showNotice("絵を読み込めませんでした。下の全文はそのまま読めます。");
+        announce("絵を読み込めませんでした。下の全文はそのままお読みいただけます。");
+      }
+    };
+    if (s1Img) {
+      if (s1Img.complete && s1Img.naturalWidth > 0) onS1Load();
+      else {
+        s1Img.addEventListener("load", onS1Load, { once: true });
+        s1Img.addEventListener("error", onS1Err, { once: true });
+      }
+    }
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const e = entries[0];
+        shown = e.isIntersecting && e.intersectionRatio >= 0.35;
+        syncWaiters();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    const onVisChange = () => syncWaiters();
+    const onPageHide = () => pauseAllWaiters();
+    const onPageShow = () => syncWaiters();
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+
+    const onOrientationChange = () => {
+      if (destroyed) return;
+      preloadActiveOrientation();
+    };
+    if (typeof portraitMQ.addEventListener === "function") {
+      portraitMQ.addEventListener("change", onOrientationChange);
+    }
+
+    const unbindGlint = bindSafeTap(glintBtn, () => runStorySequence());
+    const unbindGuest = bindSafeTap(guestBtn, () => runSecret());
+
+    const onResetClick = () => reset(true);
+    resetBtn.addEventListener("click", onResetClick);
+
+    const onToBookClick = () => {
+      if (typeof onScrollToBook === "function") onScrollToBook();
+    };
+    toBookBtn.addEventListener("click", onToBookClick);
+
+    show(
+      1,
+      "start",
+      INITIAL_VERSE,
+      "星空の丘の上。左の山の端に細い光が瞬いています。「きょうこそ、朝日にいちばんのり！」"
+    );
+    scheduleOneTimeHint();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v7.1",
+        page: currentPage,
+        step: currentStep,
+        pose: guestBtn.dataset.pose,
+        playing,
+        shown,
+        repeat: pageEl.dataset.repeat === "yes",
+        finishedFired
+      }),
+      triggerGlint() {
+        runStorySequence();
+      },
+      triggerGuest() {
+        runSecret();
+      },
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        clearPending();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        if (typeof portraitMQ.removeEventListener === "function") {
+          portraitMQ.removeEventListener("change", onOrientationChange);
+        }
+        unbindGlint();
+        unbindGuest();
+        resetBtn.removeEventListener("click", onResetClick);
+        toBookBtn.removeEventListener("click", onToBookClick);
+        if (s1Img) {
+          s1Img.removeEventListener("load", onS1Load);
+          s1Img.removeEventListener("error", onS1Err);
+        }
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -2974,7 +3559,10 @@
       return mountMinawaV6(hostEl, opts);
     }
 
-    // Route Frosh to v7 edition when enabled; flip STORY_BOOK_ENABLED.frosh to "v4" or false to roll back
+    // Route Frosh to v7.1 (tree frog) or v7 (snail) edition; flip STORY_BOOK_ENABLED.frosh to "v7", "v4" or false to roll back
+    if (id === "frosh" && getMode(id) === "v7.1") {
+      return mountFroshV7_1(hostEl, opts);
+    }
     if (id === "frosh" && getMode(id) === "v7") {
       return mountFroshV7(hostEl, opts);
     }
