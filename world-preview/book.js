@@ -2052,6 +2052,88 @@
         return;
       }
 
+      if (mode === "v8") {
+        const leftCol = c.paragraphs.slice(0, 4).map(p => "<p>" + p + "</p>").join("");
+        const rightCol = c.paragraphs.slice(4).map(p => "<p>" + p + "</p>").join("");
+
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v8" data-story-ended="false">' +
+            '<section class="tsuyu8-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="tsuyu8-bridge">' +
+              '<span class="tsuyu8-bridge-cue" aria-hidden="true"><span>↓</span><span>お話と' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<article class="short-story-below tsuyu8-book" id="tsuyu8-book" tabindex="-1">' +
+                '<span class="kicker">' + c.name + (c.reading ? "（" + c.reading + "）" : "") + "のお話</span>" +
+                "<h2>" + c.title + "</h2>" +
+                '<div class="tsuyu8-fold">' +
+                  "<div>" + leftCol + "</div>" +
+                  "<div>" + rightCol + "</div>" +
+                "</div>" +
+                '<div class="tsuyu8-book-back">' +
+                  '<button type="button" class="replay-quiet" id="tsuyu8-back-stage">絵本へ戻る ↑</button>' +
+                "</div>" +
+              "</article>" +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="tsuyu8-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const bookEl = document.getElementById("tsuyu8-book");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            // Completion event is guarded to fire strictly once inside mountTsuyuV8.
+          },
+          onScrollToBook() {
+            if (bookEl && typeof bookEl.scrollIntoView === "function") {
+              bookEl.scrollIntoView({ behavior: motion.matches ? "auto" : "smooth", block: "start" });
+            }
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const backStageBtn = document.getElementById("tsuyu8-back-stage");
+        if (backStageBtn) {
+          backStageBtn.onclick = () => {
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+
+        const bottomReplay = document.getElementById("tsuyu8-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
       if (mode) {
         app.innerHTML =
           '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +

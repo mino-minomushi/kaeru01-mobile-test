@@ -13,13 +13,16 @@
                "v7"   = v7 portrait/landscape edition ("わたしが、いちばん？" / かたつむり)
                "v4"   = legacy v4 edition ("いちばんいい場所")
                false  = conventional short-story fallback
-     - Other three residents remain on their unchanged v4 implementation.
+     - tsuyu:  "v8"   = v8 portrait/landscape edition ("雨がやんだのは、どこ？")
+               "v4"   = legacy v4 edition ("ぽん、ぽん。")
+               false  = conventional short-story fallback
+     - Other two residents (azuri, riu) remain on their unchanged v4 implementation.
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
     amane: "v5",
     minawa: "v6",
     frosh: "v7.1",
-    tsuyu: true,
+    tsuyu: "v8",
     azuri: true,
     riu: true
   };
@@ -66,6 +69,16 @@
       "「えっ。いつから、そこにいたの？」",
       "かたつむりが、ゆっくり、ゆっくり、\nフードの上から、フロッシュの鼻の先まで、おりてきました。",
       "「……あしたは、ここからいっしょにスタートだからね」"
+    ])
+  });
+
+  /* Preserved v4 Tsuyu manuscript for instant one-flag rollback (tsuyu: "v4") */
+  const TSUYU_V4_LEGACY = Object.freeze({
+    title: "ぽん、ぽん。",
+    paragraphs: Object.freeze([
+      "大きな雨粒が、葉っぱをぽん、ぽん。\n梅雨は目を閉じて、その音を聞いています。\nそばにいると、ジウまでのんびりしてしまいます。",
+      "雨脚が弱まって、「ぽん」から次の「ぽん」までがずいぶん長くなりました。",
+      "待ちきれずにジウが小声で「ぽん」。\n梅雨の肩が、くすくす揺れました。"
     ])
   });
 
@@ -331,6 +344,7 @@
     if (id === "minawa" && v === "v6") return "v6";
     if (id === "frosh" && v === "v7.1") return "v7.1";
     if (id === "frosh" && v === "v7") return "v7";
+    if (id === "tsuyu" && v === "v8") return "v8";
     return STORY_BEATS[id] ? "v4" : false;
   }
 
@@ -362,6 +376,12 @@
       return Object.assign({}, person, {
         title: FROSH_V4_LEGACY.title,
         paragraphs: FROSH_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "tsuyu" && (STORY_BOOK_ENABLED.tsuyu === "v4" || STORY_BOOK_ENABLED.tsuyu === true)) {
+      return Object.assign({}, person, {
+        title: TSUYU_V4_LEGACY.title,
+        paragraphs: TSUYU_V4_LEGACY.paragraphs
       });
     }
     return person;
@@ -3538,6 +3558,808 @@
     };
   }
 
+  /* ==========================================================================
+     Tsuyu v8 Full-Stage Portrait/Landscape Picture Book ("雨がやんだのは、どこ？")
+     Canonical spec: v8_spec/Muse_Jiu_World_v8/02_IMPLEMENTATION.md, source/cues.json & preview/index.html
+     ========================================================================== */
+  function mountTsuyuV8(hostEl, opts) {
+    const {
+      id = "tsuyu",
+      person,
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onScrollToBook,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl || !person) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const tall = matchMedia("(max-aspect-ratio: 1/1)");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const BASE = "stories/tsuyu_v8/";
+    const VERSION_TAG = "v=8";
+    const withVersion = url => (typeof url === "string" && !/^data:/i.test(url))
+      ? url + (url.includes("?") ? "&" : "?") + VERSION_TAG
+      : url;
+    const t8Src = name => withVersion(resolveAsset(BASE + name));
+
+    function picMarkup(pageNum, hFile, vFile, alt, extraImgAttrs) {
+      const attrs = extraImgAttrs ? " " + extraImgAttrs : "";
+      const defer = pageNum > 1;
+      const srcsetAttr = defer ? "data-srcset" : "srcset";
+      const srcAttr = defer ? "data-src" : "src";
+      return (
+        '<picture class="tsuyu8-pic" data-t8="pic-' + pageNum + '" aria-hidden="' + (pageNum === 1 ? "false" : "true") + '">' +
+          '<source media="(max-aspect-ratio:1/1)" ' + srcsetAttr + '="' + t8Src(vFile) + '">' +
+          '<img ' + srcAttr + '="' + t8Src(hFile) + '" alt="' + escapeHtml(alt) + '" draggable="false"' + attrs + ">" +
+        "</picture>"
+      );
+    }
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    const dropletSvg =
+      '<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false">' +
+        '<defs><linearGradient id="tsuyu8-water-grad" x2=".35" y2="1">' +
+          '<stop stop-color="#fff9d3"/>' +
+          '<stop offset=".56" stop-color="#78c0c8"/>' +
+          '<stop offset=".8" stop-color="#c7e6e1"/>' +
+          '<stop offset="1" stop-color="#fff5c8"/>' +
+        "</linearGradient></defs>" +
+        '<path fill="url(#tsuyu8-water-grad)" stroke="#fffeee" stroke-width="1.5" d="M20 1C18 13 2 23 2 35a18 18 0 0 0 36 0C38 23 22 13 20 1Z"/>' +
+        '<path d="M9 35Q9 30 15 24" stroke="#fffefa" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+        '<circle cx="28" cy="43" r="3" fill="white"/>' +
+      "</svg>";
+
+    const INITIAL_VERSE = "梅雨が歌うのは、\nどしゃぶりの日だけ。";
+    const BOAT_END_LABEL = "紙舟にふれて、四番をもう一度きく";
+
+    // Canonical cues from v8_spec/Muse_Jiu_World_v8/source/cues.json
+    const SCRIPT = [
+      [0, 1, "roof", "葉っぱの屋根に、ざああああ。\nこれなら、だいじょうぶ。"],
+      [3300, 1, "breath", "すうっ。"],
+      [5100, 2, "row", "一番は、舟をこぐ歌。"],
+      [7500, 2, "sea", "二番は、舟で、\n海へ出る歌。"],
+      [10200, 2, "crest", "三番の、大きな波を、\nぐうんとこえたところで。"],
+      [13600, 2, "drop", "ぱた。"],
+      [15100, 2, "voice", "青い空に、梅雨の声が、\nひとりで、ながあく。"],
+      [18300, 3, "blush", "「……歌のどこから、\n　雨、やんでたの？」"],
+      [22100, 3, "again", "もう一度、すうっと\n息をすって。"],
+      [24800, 4, "home", "四番は、舟で、\nおうちへ帰る歌。"],
+      [28400, 4, "end", "四番は、舟で、\nおうちへ帰る歌。"]
+    ];
+
+    const FOURTH = [
+      [0, 76, 520],
+      [520, 74, 510],
+      [1040, 71, 520],
+      [1560, 69, 420],
+      [1980, 67, 1480]
+    ];
+    const SONG = [
+      [5100, 67, 550],
+      [5670, 69, 490],
+      [6170, 71, 1120],
+      [7500, 71, 580],
+      [8100, 74, 520],
+      [8640, 76, 1230],
+      [10200, 74, 550],
+      [10750, 76, 570],
+      [11320, 79, 800],
+      [12120, 81, 650],
+      [12770, 79, 4300],
+      [13600, 91, 260, 0.038],
+      ...FOURTH.map(([a, b, c]) => [24800 + a, b, c])
+    ];
+
+    hostEl.innerHTML =
+      '<div class="tsuyu8-root" data-tsuyu-v8="true">' +
+        '<section class="tsuyu8-stage" data-t8="stage" aria-label="梅雨の触れる絵本　雨がやんだのは、どこ？">' +
+          '<nav class="tsuyu8-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="tsuyu8-nav-right">' +
+              '<button type="button" data-t8="sound" aria-pressed="false">音 オフ</button>' +
+              '<button type="button" data-t8="reset" hidden>もう一度</button>' +
+              '<button type="button" data-t8="to-book">全文を読む ↓</button>' +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="tsuyu8-page" data-t8="page" data-page="1" data-step="start">' +
+            picMarkup(1, "tsuyu-01.webp", "tsuyu-01-v.webp", "大きな葉の屋根の下。金色のふち飾りをつけた梅雨が、胸に両手を寄せて空をうかがっています。", 'fetchpriority="high" decoding="async" data-t8-img="s1"') +
+            picMarkup(2, "tsuyu-02.webp", "tsuyu-02-v.webp", "目を閉じて、波を越える舟の歌を歌う梅雨。", 'loading="lazy" decoding="async" data-t8-img="s2"') +
+            picMarkup(3, "tsuyu-03.webp", "tsuyu-03-v.webp", "青空の下、梅雨は目をまるくして、赤くなったほっぺに両手を当てます。", 'loading="lazy" decoding="async" data-t8-img="s3"') +
+            picMarkup(4, "tsuyu-04.webp", "tsuyu-04-v.webp", "梅雨は晴れた空に向かって、もう一度、歌い出しました。", 'loading="lazy" decoding="async" data-t8-img="s4"') +
+            '<canvas class="tsuyu8-canvas" data-t8="canvas" aria-hidden="true"></canvas>' +
+            '<div class="tsuyu8-poem">' +
+              '<h1 class="tsuyu8-title" data-t8="title">雨がやんだのは、<br>どこ？</h1>' +
+              '<p class="tsuyu8-lines" data-t8="lines" aria-live="polite" aria-atomic="true">' + INITIAL_VERSE + "</p>" +
+            "</div>" +
+            '<button type="button" class="tsuyu8-tip" data-t8="tip" aria-label="葉のしずくにふれて、お話をはじめる">' +
+              dropletSvg +
+              '<span class="tsuyu8-hint">ここから</span>' +
+            "</button>" +
+            '<button type="button" class="tsuyu8-boat" data-t8="boat" hidden disabled aria-hidden="true">' +
+              '<img src="' + t8Src("boat.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-t8-img="boat">' +
+            "</button>" +
+            '<div class="tsuyu8-notice" data-t8="notice" hidden></div>' +
+          "</div>" +
+        "</section>" +
+      "</div>";
+
+    const q = k => hostEl.querySelector('[data-t8="' + k + '"]');
+    const stageEl = q("stage");
+    const pageEl = q("page");
+    const pictures = [q("pic-1"), q("pic-2"), q("pic-3"), q("pic-4")];
+    const canvas = q("canvas");
+    const ctx = canvas.getContext("2d");
+    const titleEl = q("title");
+    const verseEl = q("lines");
+    const tipBtn = q("tip");
+    const boatBtn = q("boat");
+    const resetBtn = q("reset");
+    const soundBtn = q("sound");
+    const toBookBtn = q("to-book");
+    const noticeEl = q("notice");
+    const s1Img = hostEl.querySelector('[data-t8-img="s1"]');
+    const s4Img = hostEl.querySelector('[data-t8-img="s4"]');
+
+    let destroyed = false;
+    let shown = true;
+    let t = -1;
+    let echo = -1;
+    let step = "start";
+    let currentPage = 1;
+    let frame = 0;
+    let previous = null;
+    let lastPaint = -100;
+    let finishedFired = false;
+    let holdForError = false;
+    let boatPlayCount = 0;
+
+    let ac = null;
+    let gain = null;
+    let rain = null;
+    let audible = false;
+
+    let stageObserver = null;
+    let pageResizeObserver = null;
+
+    const urlState = new Map();
+    const decodeCache = new Map();
+
+    const clamp = n => Math.min(1, Math.max(0, n));
+    const mix = (a, b, z) => a + (b - a) * clamp(z);
+    const weather = () => 1 - clamp((t - 7700) / 5100);
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    const rainSeeds = Array.from({ length: 280 }, () => [Math.random(), Math.random(), Math.random()]);
+
+    function showNotice(msg) {
+      if (!noticeEl) return;
+      if (!msg) {
+        noticeEl.textContent = "";
+        noticeEl.hidden = true;
+      } else {
+        noticeEl.textContent = msg;
+        noticeEl.hidden = false;
+      }
+    }
+
+    function urlsForPage(pageNum, portrait) {
+      const suf = portrait ? "-v" : "";
+      const list = [t8Src("tsuyu-0" + pageNum + suf + ".webp")];
+      if (pageNum === 2 || pageNum === 4) {
+        list.push(t8Src("boat.webp"));
+      }
+      return list;
+    }
+
+    function decodeUrlOnce(url) {
+      if (decodeCache.has(url)) return decodeCache.get(url);
+      urlState.set(url, "loading");
+      const p = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          const done = () => {
+            urlState.set(url, "ok");
+            resolve(url);
+          };
+          if (typeof img.decode === "function") {
+            img.decode().then(done, done);
+          } else {
+            done();
+          }
+        };
+        img.onerror = () => {
+          urlState.set(url, "err");
+          decodeCache.delete(url);
+          reject(new Error("Image load failed: " + url));
+        };
+        img.src = url;
+      });
+      decodeCache.set(url, p);
+      return p;
+    }
+
+    function attachPagePicture(pageNum) {
+      const pic = pictures[pageNum - 1];
+      if (!pic) return;
+      const srcEl = pic.querySelector("source[data-srcset]");
+      if (srcEl) {
+        srcEl.setAttribute("srcset", srcEl.getAttribute("data-srcset"));
+        srcEl.removeAttribute("data-srcset");
+      }
+      const imgEl = pic.querySelector("img[data-src]");
+      if (imgEl) {
+        imgEl.setAttribute("src", imgEl.getAttribute("data-src"));
+        imgEl.removeAttribute("data-src");
+      }
+    }
+
+    function pageLoadStatus(pageNum) {
+      attachPagePicture(pageNum);
+      const urls = urlsForPage(pageNum, tall.matches);
+      let anyLoading = false;
+      for (const u of urls) {
+        const st = urlState.get(u);
+        if (st === "err") return "err";
+        if (st !== "ok") {
+          anyLoading = true;
+          if (!decodeCache.has(u)) {
+            decodeUrlOnce(u).catch(() => {});
+          }
+        }
+      }
+      return anyLoading ? "loading" : "ok";
+    }
+
+    let preloadToken = 0;
+    function preloadActiveOrientation() {
+      const myToken = ++preloadToken;
+      const portrait = tall.matches;
+      const order = [2, 3, 4];
+      const stepNext = idx => {
+        if (destroyed || myToken !== preloadToken || idx >= order.length) return;
+        const pageNum = order[idx];
+        attachPagePicture(pageNum);
+        const urls = urlsForPage(pageNum, portrait);
+        Promise.all(urls.map(u => (urlState.get(u) === "ok" ? Promise.resolve(u) : decodeUrlOnce(u).catch(() => null))))
+          .then(() => stepNext(idx + 1));
+      };
+      stepNext(0);
+    }
+
+    function initSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) throw new Error("No AudioContext");
+      ac = new AudioCtx();
+      gain = ac.createGain();
+      gain.gain.value = 0;
+      gain.connect(ac.destination);
+      const buffer = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource();
+      const filter = ac.createBiquadFilter();
+      src.buffer = buffer;
+      src.loop = true;
+      filter.type = "lowpass";
+      filter.frequency.value = 2250;
+      rain = ac.createGain();
+      rain.gain.value = 0.13 * weather();
+      src.connect(filter).connect(rain).connect(gain);
+      src.start();
+    }
+
+    function closeSound() {
+      if (!ac) return;
+      const prev = ac;
+      ac = null;
+      gain = null;
+      rain = null;
+      try {
+        prev.close().catch(() => {});
+      } catch {}
+    }
+
+    function note(midi, ms, vol = 0.076) {
+      if (!audible || !ac || !gain || destroyed || !isActiveView()) return;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      const now = ac.currentTime;
+      const len = ms / 1000;
+      o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+      g.gain.setValueAtTime(0.00001, now);
+      g.gain.exponentialRampToValueAtTime(vol, now + 0.055);
+      g.gain.exponentialRampToValueAtTime(vol * 0.63, now + len * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.00001, now + len);
+      o.connect(g).connect(gain);
+      o.start();
+      o.stop(now + len + 0.01);
+    }
+
+    function playBetween(score, a, b) {
+      for (const [time, m, d, v] of score) {
+        if (a < time && time <= b && b - time < d) {
+          note(m, Math.max(110, d - (b - time)), v);
+        }
+      }
+    }
+
+    function ripple(x, y, z, w) {
+      if (z < 0 || z > 1 || !ctx) return;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,254,226," + (1 - z) + ")";
+      ctx.lineWidth = Math.max(1, w * 0.017);
+      ctx.beginPath();
+      ctx.ellipse(x, y, (0.15 + z) * w, (0.15 + z) * w * 0.18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function paint(now) {
+      if (destroyed || !ctx) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const v = tall.matches;
+      const still = reduce.matches;
+      const time = still ? 0 : now;
+      if (!w || !h) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Rain (outside leaf shelter only; fades from 7.7s to 12.8s, gone at 12.8s+)
+      const density = weather();
+      if (density > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h * 0.95);
+        ctx.clip();
+        const tint = ctx.createLinearGradient(0, 0, w * 0.8, 0);
+        tint.addColorStop(0, "rgba(75,130,156," + (0.15 * density) + ")");
+        tint.addColorStop(1, "rgba(60,92,118,0)");
+        ctx.fillStyle = tint;
+        ctx.fillRect(0, 0, w, h);
+        for (const [a, b, c] of rainSeeds) {
+          const y = (b + time * (0.0007 + c * 0.00055)) % 1;
+          const x = (a - y * 0.19 + 1) % 1;
+          if (v ? (x > 0.22 && y > 0.36 && y < 0.86) : (x > 0.31 && y < 0.86)) continue;
+          const length = (0.016 + c * 0.033) * h;
+          ctx.strokeStyle = "rgba(255,255,249," + (density * (0.32 + c * 0.49)) + ")";
+          ctx.lineWidth = Math.max(1, 0.0011 * w);
+          ctx.beginPath();
+          ctx.moveTo(x * w, y * h);
+          ctx.lineTo(x * w - length * 0.27, y * h + length);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2. Voice ribbon from Tsuyu's mouth (02: 5.1s - 18.3s; landscape 66.2/41.4, portrait 53.9/66)
+      if (t >= 5100 && t < 18300) {
+        ctx.save();
+        const u = clamp((t - 5100) / 7100);
+        const length = still ? 1 : 0.06 + 0.94 * u;
+        ctx.beginPath();
+        ctx.moveTo(w * (v ? 0.539 : 0.662), h * (v ? 0.66 : 0.414));
+        if (v) {
+          ctx.bezierCurveTo(0.35 * w, 0.67 * h, 0.24 * w, 0.56 * h, 0.01 * w, 0.605 * h);
+        } else {
+          ctx.bezierCurveTo(0.5 * w, 0.355 * h, 0.4 * w, 0.73 * h, 0.012 * w, 0.53 * h);
+        }
+        ctx.setLineDash([length * w * 1.1, w * 2]);
+        ctx.lineCap = "round";
+        ctx.shadowColor = "#9c612073";
+        ctx.shadowBlur = 1;
+        ctx.shadowOffsetY = 2;
+        ctx.strokeStyle = "#ffdf98";
+        ctx.lineWidth = w * (v ? 0.007 : 0.0038);
+        ctx.stroke();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "#fffde9";
+        ctx.lineWidth = w * (v ? 0.004 : 0.002);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Single last droplet from leaf tip (02: falls 13.08s - 13.6s, ripple 13.6s - 15.0s)
+      if (t >= 5100 && t < 15000) {
+        const s = clamp((t - 13080) / 520);
+        const x = v ? 0.0478 : 0.301;
+        const y = v ? 0.6945 : 0.46;
+        const target = v ? 0.931 : 0.901;
+        if (t < 13600 && !still) {
+          tipBtn.style.top = (100 * mix(y, target - (v ? 0.041 : 0.051), s * s)) + "%";
+        } else {
+          tipBtn.style.top = "";
+        }
+        if (t >= 13600) {
+          ripple(x * w, target * h, still ? 0.48 : (t - 13600) / 1400, w * (v ? 0.14 : 0.096));
+        }
+      } else {
+        tipBtn.style.top = "";
+      }
+
+      // 4. Paper boat (02 outbound over wave crest; 04 reversed return to shore; 4 ripples on post-end press)
+      if (!boatBtn.hidden) {
+        const home = t >= 24800;
+        const progress = home ? clamp((t - 24800) / 3600) : clamp((t - 5100) / 8100);
+        const z = still ? (home ? 1 : (t < 10200 ? 0.19 : 0.52)) : progress;
+        const crest = (home || still) ? 0 : Math.pow(Math.sin(clamp((z - 0.6) / 0.4) * Math.PI), 2);
+        let x = home ? mix(v ? 0.11 : 0.065, v ? 0.18 : 0.29, z) : mix(v ? 0.39 : 0.322, v ? 0.117 : 0.08, z / 0.8);
+        if (!home && z > 0.8) x = mix(x, v ? -0.09 : -0.045, (z - 0.8) / 0.2);
+        let y = home ? (v ? 0.867 : 0.889) : mix(v ? 0.931 : 0.907, v ? 0.895 : 0.864, z) - crest * (v ? 0.124 : 0.18);
+        const a = still ? 0 : Math.sin(time / 310);
+        y += a * 0.0022;
+        boatBtn.style.left = (x * 100) + "%";
+        boatBtn.style.top = (y * 100) + "%";
+        boatBtn.style.setProperty("--tilt", (a * 2 + crest * (0.815 - z) * 150) + "deg");
+        if (echo >= 0) {
+          for (let i = 0; i < 4; i++) {
+            ripple(w * x, h * y, still ? 0.47 : (echo - i * 550) / 1860, w * (v ? 0.158 : 0.105));
+          }
+        }
+      }
+    }
+
+    function resize() {
+      if (destroyed) return;
+      const cw = pageEl.clientWidth;
+      const ch = pageEl.clientHeight;
+      if (!cw || !ch) return;
+      const scale = Math.min(window.devicePixelRatio || 1, 2, 1900 / Math.max(cw, ch));
+      canvas.width = Math.round(cw * scale);
+      canvas.height = Math.round(ch * scale);
+      paint(performance.now());
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || step !== "end" || !isActiveView()) return;
+      const s4Ready = (s4Img && s4Img.complete && s4Img.naturalWidth > 0) || pageLoadStatus(4) === "ok";
+      if (!s4Ready) return;
+      finishedFired = true;
+      pageEl.dataset.finished = "true";
+      // Fire existing site completion strictly once; do NOT also dispatch tsuyu:complete (02_IMPLEMENTATION.md).
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function show(n, key, words) {
+      attachPagePicture(n);
+      const changed = step !== key;
+      step = key;
+      currentPage = n;
+      pageEl.dataset.page = String(n);
+      pageEl.dataset.step = key;
+      pictures.forEach((p, i) => p.setAttribute("aria-hidden", String(i + 1 !== n)));
+      titleEl.hidden = key !== "start";
+
+      tipBtn.disabled = key !== "start";
+      tipBtn.setAttribute("aria-hidden", String(tipBtn.disabled));
+      tipBtn.hidden = n > 2 || t >= 13600;
+
+      boatBtn.hidden = n !== 2 && n !== 4;
+      boatBtn.disabled = key !== "end";
+      boatBtn.setAttribute("aria-hidden", String(boatBtn.disabled));
+      // Hide the 4th-verse interactive action name from screen readers until the very end (02_IMPLEMENTATION.md)
+      if (key === "end") {
+        boatBtn.setAttribute("aria-label", BOAT_END_LABEL);
+      } else {
+        boatBtn.removeAttribute("aria-label");
+      }
+
+      resetBtn.hidden = key !== "end" && !holdForError;
+      if (verseEl.textContent !== words) verseEl.textContent = words;
+
+      if (changed && key === "end") {
+        confirmFinishedOnce();
+      }
+    }
+
+    function animate(now) {
+      frame = 0;
+      if (destroyed || !isActiveView()) {
+        previous = null;
+        return;
+      }
+
+      const rawDt = previous === null ? 0 : Math.max(0, now - previous);
+      const dt = Math.min(rawDt, 100);
+      previous = now;
+
+      if (t >= 0 && step !== "end" && !holdForError) {
+        const old = t;
+        let nextT = t + dt;
+
+        // Gate scene transitions on active-orientation image decode (smooth Slow 3G & error hold)
+        let blocked = false;
+        let gateBoundary = 0;
+        let targetPage = 0;
+        if (old < 5100 && nextT >= 5100) {
+          gateBoundary = 5100;
+          targetPage = 2;
+        } else if (old < 18300 && nextT >= 18300) {
+          gateBoundary = 18300;
+          targetPage = 3;
+        } else if (old < 24800 && nextT >= 24800) {
+          gateBoundary = 24800;
+          targetPage = 4;
+        }
+
+        if (targetPage) {
+          const st = pageLoadStatus(targetPage);
+          if (st === "err") {
+            holdForError = true;
+            blocked = true;
+            nextT = gateBoundary - 1;
+            resetBtn.hidden = false;
+            showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
+            if (ac && rain) rain.gain.setTargetAtTime(0, ac.currentTime, 0.08);
+          } else if (st !== "ok") {
+            blocked = true;
+            nextT = gateBoundary - 1;
+          }
+        }
+
+        t = nextT;
+        if (!blocked) {
+          playBetween(SONG, old, t);
+          let activeCue = SCRIPT[0];
+          for (const c of SCRIPT) {
+            if (c[0] <= t) activeCue = c;
+          }
+          const [, n, key, words] = activeCue;
+          if (step !== key) show(n, key, words);
+          else if (key === "end" && !finishedFired) confirmFinishedOnce();
+          if (ac && rain) rain.gain.setTargetAtTime(weather() * 0.13, ac.currentTime, 0.06);
+        }
+      }
+
+      if (echo >= 0) {
+        const oldEcho = echo;
+        echo += dt;
+        playBetween(FOURTH, oldEcho, echo);
+        if (echo >= 3600) echo = -1;
+      }
+
+      if (now - lastPaint >= 32 || step === "end") {
+        paint(now);
+        lastPaint = now;
+      }
+
+      const needsLoop = !holdForError && (
+        (t >= 0 && step !== "end") ||
+        echo >= 0 ||
+        (!reduce.matches && step === "start")
+      );
+      if (needsLoop) {
+        frame = window.setTimeout(() => animate(performance.now()), 33);
+      } else {
+        paint(now);
+        previous = null;
+      }
+    }
+
+    function sync() {
+      if (destroyed) return;
+      if (frame) {
+        window.clearTimeout(frame);
+        frame = 0;
+      }
+      if (!isActiveView()) {
+        previous = null;
+        if (ac) ac.suspend().catch(() => {});
+        return;
+      }
+      if (audible) {
+        if (!ac) {
+          try {
+            initSound();
+            gain.gain.setTargetAtTime(1, ac.currentTime, 0.03);
+          } catch {}
+        }
+        if (ac) ac.resume().catch(() => {});
+      }
+      if (step === "end" && !finishedFired) {
+        confirmFinishedOnce();
+      }
+      previous = performance.now();
+      frame = window.setTimeout(() => animate(performance.now()), 33);
+    }
+
+    async function onSoundClick() {
+      if (destroyed) return;
+      try {
+        if (!ac) initSound();
+        audible = !audible;
+        gain.gain.setTargetAtTime(audible ? 1 : 0, ac.currentTime, 0.025);
+        soundBtn.setAttribute("aria-pressed", String(audible));
+        soundBtn.textContent = audible ? "音 オン" : "音 オフ";
+        if (audible && isActiveView()) {
+          await ac.resume();
+        }
+      } catch {
+        audible = false;
+        soundBtn.setAttribute("aria-pressed", "false");
+        soundBtn.hidden = true;
+      }
+    }
+
+    function startStory() {
+      if (destroyed || step !== "start") return;
+      holdForError = false;
+      showNotice("");
+      preloadActiveOrientation();
+      t = 0;
+      show(SCRIPT[0][1], SCRIPT[0][2], SCRIPT[0][3]);
+      sync();
+    }
+
+    function triggerBoat() {
+      if (destroyed || step !== "end" || echo >= 0) return;
+      boatPlayCount++;
+      echo = 0;
+      note(76, 520);
+      sync();
+    }
+
+    function reset(focusTip) {
+      if (destroyed) return;
+      if (frame) {
+        window.clearTimeout(frame);
+        frame = 0;
+      }
+      t = -1;
+      echo = -1;
+      holdForError = false;
+      previous = null;
+      showNotice("");
+      // Stop any in-progress notes/rain cleanly before restarting (02_IMPLEMENTATION.md)
+      closeSound();
+      if (audible && isActiveView()) {
+        try {
+          initSound();
+          gain.gain.setTargetAtTime(1, ac.currentTime, 0.03);
+        } catch {}
+      }
+      show(1, "start", INITIAL_VERSE);
+      if (typeof onReset === "function") onReset(id);
+      if (focusTip) tipBtn.focus({ preventScroll: true });
+      paint(performance.now());
+      sync();
+    }
+
+    const onS1Load = () => {
+      if (destroyed) return;
+      const u = t8Src("tsuyu-01" + (tall.matches ? "-v" : "") + ".webp");
+      urlState.set(u, "ok");
+      preloadActiveOrientation();
+    };
+    const onS1Err = () => {
+      if (destroyed) return;
+      showNotice("絵を読み込めませんでした。下の全文はそのまま読めます。");
+    };
+    if (s1Img) {
+      if (s1Img.complete && s1Img.naturalWidth > 0) {
+        onS1Load();
+      } else {
+        s1Img.addEventListener("load", onS1Load, { once: true });
+        s1Img.addEventListener("error", onS1Err, { once: true });
+      }
+    }
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const e = entries[0];
+        shown = e.isIntersecting && e.intersectionRatio >= 0.35;
+        sync();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      pageResizeObserver = new ResizeObserver(() => resize());
+      pageResizeObserver.observe(pageEl);
+    }
+
+    const onVisChange = () => sync();
+    const onPageHide = () => { shown = false; sync(); };
+    const onPageShow = () => { shown = true; sync(); };
+    const onResize = () => resize();
+    const onTallChange = () => {
+      if (destroyed) return;
+      preloadActiveOrientation();
+      resize();
+    };
+    const onReduceChange = () => sync();
+
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof tall.addEventListener === "function") tall.addEventListener("change", onTallChange);
+    if (typeof reduce.addEventListener === "function") reduce.addEventListener("change", onReduceChange);
+
+    const unbindTip = bindSafeTap(tipBtn, () => startStory());
+    const unbindBoat = bindSafeTap(boatBtn, () => triggerBoat());
+    const onResetClick = () => reset(true);
+    const onToBookClick = () => {
+      if (typeof onScrollToBook === "function") onScrollToBook();
+    };
+
+    soundBtn.addEventListener("click", onSoundClick);
+    resetBtn.addEventListener("click", onResetClick);
+    toBookBtn.addEventListener("click", onToBookClick);
+
+    show(1, "start", INITIAL_VERSE);
+    resize();
+    sync();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v8",
+        page: currentPage,
+        step,
+        t,
+        echo,
+        weather: weather(),
+        audible,
+        hasAudioContext: Boolean(ac),
+        audioState: ac ? ac.state : "none",
+        shown,
+        finishedFired,
+        boatPlayCount,
+        holdForError
+      }),
+      startStory,
+      triggerBoat,
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        if (frame) {
+          window.clearTimeout(frame);
+          frame = 0;
+        }
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (pageResizeObserver) {
+          pageResizeObserver.disconnect();
+          pageResizeObserver = null;
+        }
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof tall.removeEventListener === "function") tall.removeEventListener("change", onTallChange);
+        if (typeof reduce.removeEventListener === "function") reduce.removeEventListener("change", onReduceChange);
+        unbindTip();
+        unbindBoat();
+        soundBtn.removeEventListener("click", onSoundClick);
+        resetBtn.removeEventListener("click", onResetClick);
+        toBookBtn.removeEventListener("click", onToBookClick);
+        if (s1Img) {
+          s1Img.removeEventListener("load", onS1Load);
+          s1Img.removeEventListener("error", onS1Err);
+        }
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -3565,6 +4387,11 @@
     }
     if (id === "frosh" && getMode(id) === "v7") {
       return mountFroshV7(hostEl, opts);
+    }
+
+    // Route Tsuyu to v8 edition when enabled; flip STORY_BOOK_ENABLED.tsuyu to "v4" or false to roll back
+    if (id === "tsuyu" && getMode(id) === "v8") {
+      return mountTsuyuV8(hostEl, opts);
     }
 
     const beats = STORY_BEATS[id];
