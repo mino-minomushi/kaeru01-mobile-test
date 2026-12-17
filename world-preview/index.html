@@ -682,6 +682,7 @@ dialog .row button{min-width:44px}
  .story h2{margin:7px 0 10px;font-size:20px}
  .story p{font-size:14px}
  .profile-lead-body{order:3;padding:8px 23px 16px;font-size:14px;text-align:center;margin:0}
+ .volume.profile-only .line{order:5;margin:10px 23px 20px}
  .short-story-stage{padding:6px 17px 26px}
  .short-story-card{grid-template-columns:1fr;padding:20px 20px 24px;gap:14px}
  .short-story-art img{height:clamp(180px,28svh,260px)}
@@ -715,10 +716,24 @@ dialog .row button{min-width:44px}
 }
 </style>
 <link rel="stylesheet" href="spring-extras.css">
+<link rel="stylesheet" href="story-books.css">
 </head>
 <body>
-<main id="app"></main>
+<main id="app">
+<noscript>
+<div class="page">
+  <div class="head"><h1>雨の泉　ジウと仲間たち</h1></div>
+  <section class="short-story-below"><h2>ジウ「ねえ、見て。」</h2><p>雨の泉のほとりで、カエルたちと暮らしている女の子です。</p><p>雨が降りはじめると、水面を覗きこんで。雨がやむころには、今度は空を見上げて。</p><p>今日は、どんな子に会えるかな。今日は、虹が見られるかな。</p><p>いいものを見つけたとき、ジウが次に探すのは、一緒に見てくれる誰かです。</p></section>
+  <section class="short-story-below"><h2>雨音「ふたりだけの合図」</h2><p>昼間は、なんだかいつも眠そうな雨音。けれど、日が暮れて最初のカエルが鳴いたとき、いちばん先に顔を上げるのは、この子です。</p><p>ジウの膝を、指先でとん、とん。目だけで、あじさいのほうをちらり。ジウも葉っぱの間に光る目をふたつ見つけて、雨音の膝に、とん、とん。</p></section>
+  <section class="short-story-below"><h2>水沫「しずくのゆくえ」</h2><p>葉っぱの先で、今にも落ちそうな雨のしずく。「見て」とジウが指さすと、水沫はその下に、そっと両手を差し出します。となりでジウも、いつのまにか同じ格好。</p><p>ぽとん。ふたりの手のすきまを抜けて、泉の中へ。</p><p>「あ、まあるくなった」</p><p>広がっていく輪っかを、ふたりで見送ります。</p></section>
+  <section class="short-story-below"><h2>フロッシュ「いちばんいい場所」</h2><p>この葉っぱの上は、フロッシュのお気に入り。「やった、わたしが一番乗り！」両手を腰に当てて、今日も得意げです。</p><p>でも、ジウが来ると、ちょっとだけ端に寄ってくれます。</p><p>たまにジウが先に着いて、おんなじように端に寄って待っていると、向こうから「明日は負けないからねーっ！」</p></section>
+  <section class="short-story-below"><h2>梅雨「ぽん、ぽん。」</h2><p>大きな雨粒が、葉っぱをぽん、ぽん。梅雨は目を閉じて、その音を聞いています。そばにいると、ジウまでのんびりしてしまいます。</p><p>雨脚が弱まって、「ぽん」から次の「ぽん」までがずいぶん長くなりました。</p><p>待ちきれずにジウが小声で「ぽん」。梅雨の肩が、くすくす揺れました。</p></section>
+  <section class="short-story-below"><h2>アズリ「昨日のあの子」</h2><p>よく似たカエルが、葉っぱの上に二匹。「この子、昨日もここにいたかしら？」アズリが首をかしげると、ジウも一緒に覗きこみます。</p><p>背中に小さな点が三つ、三角に並んでいるのが昨日の子。「じゃあ、こっちは？」</p><p>ふたりで点をつないでみたら、今度は小さなひしゃく星が見つかりました。</p></section>
+  <section class="short-story-below"><h2>リーウ「よーい、どん！」</h2><p>雨が降ってきた！　水たまりができた！リーウはもう、端っこに立って準備万端。ジウが追いつくころには、次の遊びを見つけています。</p><p>「ねえ、ジウもこっちに来て！」</p><p>水たまりを跳びこすつもりで走ってきたジウ。今度はリーウと手をつないで、せーので、ど真ん中へ！</p></section>
+</div>
+</noscript>
+</main>
 <dialog id="light" aria-label="作品を見る"></dialog>
-<script src="catalog.js"></script><script src="spring-extras.js"></script><script src="book.js"></script>
+<script src="catalog.js"></script><script src="spring-extras.js"></script><script src="story-books.js"></script><script src="book.js"></script>
 </body>
 </html>

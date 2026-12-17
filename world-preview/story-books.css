@@ -1,0 +1,745 @@
+/* ==========================================================================
+   Scoped Six-Resident Picture-Book Styles (.pb-root)
+   All selectors are strictly scoped inside .pb-root so site CSS is untouched.
+   ========================================================================== */
+
+.pb-root {
+  --pb-paper: #fffaf0;
+  --pb-paper-edge: #e9dec4;
+  --pb-ink: #274c3f;
+  --pb-ink-soft: #4e695b;
+  --pb-accent: #355e52;
+  --pb-accent-hover: #24483e;
+  --pb-line: #c7c4a9;
+  --pb-accent-char: #f88373;
+  position: relative;
+  width: 100%;
+  padding: 6px 22px 28px;
+  background: linear-gradient(180deg, #f8ebd8 0%, #fcf4e4 78%, #fcf5e6 100%);
+  color: var(--pb-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+  letter-spacing: 0.05em;
+}
+
+.pb-root .pb-card {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(270px, 1fr);
+  background: var(--pb-paper);
+  border: 1px solid #dfd3b8;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    0 3px 0 #eadec5,
+    0 5px 0 #fff9ec,
+    0 8px 0 #3f604e,
+    0 16px 34px rgba(84, 58, 28, 0.14);
+}
+
+/* 3:2 stage container: coordinates strictly match the illustration rectangle */
+.pb-root .pb-stage-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ede4cf;
+}
+
+.pb-root .pb-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #efe7d5;
+}
+
+.pb-root .pb-art,
+.pb-root .pb-fx,
+.pb-root .pb-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pb-root .pb-art { z-index: 1; }
+.pb-root .pb-fx { z-index: 2; }
+.pb-root .pb-marks { z-index: 4; }
+
+.pb-root .pb-base,
+.pb-root .pb-full-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+.pb-root .pb-full-layer {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.pb-root .pb-full-layer.is-on {
+  opacity: 1;
+}
+
+.pb-root .pb-patch {
+  position: absolute;
+  display: block;
+  max-width: none;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: opacity 160ms ease;
+}
+
+.pb-root .pb-patch.is-on {
+  opacity: 1;
+}
+
+.pb-root .pb-patch.pb-instant {
+  transition: none;
+}
+
+/* Foreground hydrangea leaf for Amane */
+.pb-root .pb-leaf-fg {
+  position: absolute;
+  left: 69.5%;
+  top: 46.25%;
+  width: 18.6667%;
+  height: 20.75%;
+  z-index: 3;
+  transform-origin: 90% 24%;
+  transition: transform 520ms cubic-bezier(0.24, 0.82, 0.32, 1);
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.pb-root .pb-stage[data-story="amane"][data-beat="1"] .pb-leaf-fg {
+  animation: pb-leaf-beckon 2.8s ease-in-out infinite;
+}
+
+.pb-root .pb-stage[data-story="amane"][data-leaf-open="true"] .pb-leaf-fg {
+  animation: none;
+  transform: rotate(9deg) translate(1.2%, -3.8%);
+}
+
+@keyframes pb-leaf-beckon {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(2.6deg); }
+  70% { transform: rotate(-1.2deg); }
+}
+
+/* Subtle natural water shimmer cue (NO glowing demo circle!) */
+.pb-root .pb-shimmer {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.pb-root .pb-shimmer.is-on {
+  opacity: 1;
+}
+
+.pb-root .pb-water-glint {
+  left: 66%;
+  top: 48%;
+  width: 16%;
+  height: 7%;
+  transform: translate(-50%, -50%);
+}
+
+.pb-root .pb-water-glint i {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 42%;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, rgba(255, 245, 212, 0.85), transparent);
+  animation: pb-glint-slide 3.2s ease-in-out infinite;
+}
+
+.pb-root .pb-water-glint i:nth-child(2) {
+  left: 24%;
+  right: 22%;
+  top: 66%;
+  animation-delay: -1.6s;
+}
+
+@keyframes pb-glint-slide {
+  0%, 100% { opacity: 0.2; transform: scaleX(0.75); }
+  50% { opacity: 0.9; transform: scaleX(1.1); }
+}
+
+/* Subtle knee cue on Amane beat 2/3 — gentle breath ripple, not a neon circle */
+.pb-root .pb-knee-hint {
+  left: 25.5%;
+  top: 65.5%;
+  width: 9%;
+  aspect-ratio: 1.5;
+  transform: translate(-50%, -50%);
+}
+
+.pb-root .pb-knee-hint i {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 250, 232, 0.72);
+  box-shadow: 0 0 8px rgba(248, 214, 152, 0.45);
+  animation: pb-knee-pulse 2.4s ease-out infinite;
+}
+
+@keyframes pb-knee-pulse {
+  0% { opacity: 0; transform: scale(0.55); }
+  25% { opacity: 0.75; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+/* Water ripple ring when touching twilight water */
+.pb-root .pb-ripple-fx {
+  position: absolute;
+  left: 66%;
+  top: 48%;
+  width: 18%;
+  aspect-ratio: 3.1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pb-root .pb-ripple-fx i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 249, 226, 0.88);
+  opacity: 0;
+}
+
+.pb-root .pb-ripple-fx.is-playing i {
+  animation: pb-ripple-out 1.15s cubic-bezier(0.18, 0.62, 0.36, 1) forwards;
+}
+
+.pb-root .pb-ripple-fx.is-playing i:nth-child(2) {
+  animation-delay: 0.22s;
+}
+
+@keyframes pb-ripple-out {
+  0% { opacity: 0; transform: scale(0.15); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+/* Amane frog eyes peeking in dark hollow behind foreground leaf */
+.pb-root .pb-frog-eyes {
+  position: absolute;
+  left: 81.4%;
+  top: 58.6%;
+  width: 5.8%;
+  height: 3.5%;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+  pointer-events: none;
+}
+
+.pb-root .pb-frog-eyes.is-on {
+  opacity: 1;
+}
+
+.pb-root .pb-frog-eyes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pb-root .pb-frog-lid {
+  transform-box: fill-box;
+  transform-origin: center top;
+  transform: scaleY(0);
+}
+
+/* Interactive hotspot: >= 48x48px, visually unobtrusive (no demo glowing circle) */
+.pb-root .pb-hot {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  width: max(14%, 52px);
+  height: max(18%, 52px);
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 220ms ease;
+}
+
+.pb-root .pb-hot[hidden] {
+  display: none;
+}
+
+@media (hover: hover) {
+  .pb-root .pb-hot:hover {
+    background: radial-gradient(circle, rgba(255, 250, 224, 0.22) 0%, transparent 72%);
+  }
+}
+
+.pb-root .pb-hot:focus-visible {
+  outline: 3px solid #2b5d4d;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255, 249, 232, 0.85);
+}
+
+/* Easter egg button over frog eyes in Amane final state */
+.pb-root .pb-egg {
+  position: absolute;
+  z-index: 6;
+  left: 83.2%;
+  top: 59.6%;
+  width: max(11%, 48px);
+  height: max(14%, 48px);
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pb-root .pb-egg[hidden] {
+  display: none;
+}
+
+.pb-root .pb-egg:focus-visible {
+  outline: 2px solid #2b5d4d;
+  box-shadow: 0 0 0 4px rgba(255, 249, 232, 0.85);
+}
+
+/* Sound/effect words inside stage */
+.pb-root .pb-mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+  font-size: clamp(13px, 3.1cqw, 30px);
+  font-weight: 700;
+  color: #4f372e;
+  text-shadow: 0 0 4px #ffffff, 0 0 9px #fffdf5, 0 1px 12px #fffaf0;
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.pb-root .pb-mark-echo {
+  animation: pb-echo-rise 1.05s ease-out both;
+}
+
+.pb-root .pb-mark-second {
+  animation-delay: 0.55s;
+}
+
+.pb-root .pb-mark-soft {
+  animation: pb-soft-in 0.42s ease-out both;
+}
+
+@keyframes pb-echo-rise {
+  0% { opacity: 0; transform: translate(-50%, 8%); }
+  18%, 62% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -88%); }
+}
+
+@keyframes pb-soft-in {
+  0% { opacity: 0; transform: translate(-50%, -28%); }
+  100% { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+/* SVG overlays (water droplets, ripples, stars, splashes) */
+.pb-root .pb-fx-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Right / lower reading panel */
+.pb-root .pb-panel {
+  position: relative;
+  padding: clamp(20px, 2.5vw, 34px) clamp(18px, 2.4vw, 32px);
+  box-shadow: inset 12px 0 18px -14px rgba(96, 74, 38, 0.34);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  background: linear-gradient(180deg, #fffdf7 0%, #fbf3e1 100%);
+}
+
+.pb-root .pb-panel::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 44px;
+  background: var(--pb-accent-char);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  right: 22px;
+  top: 0;
+  pointer-events: none;
+}
+
+.pb-root .pb-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  padding-right: 30px;
+  border-bottom: 1px dotted #b7b398;
+  font-size: 13px;
+  color: var(--pb-ink-soft);
+  letter-spacing: 0.1em;
+}
+
+.pb-root .pb-title {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+  margin: 0.7em 0 0.55em;
+  color: var(--pb-ink);
+}
+
+.pb-root .pb-passage {
+  font-size: clamp(15px, 1.15vw, 17.5px);
+  line-height: 1.95;
+  white-space: pre-line;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  margin: 0 0 22px;
+  min-height: 4.5em;
+}
+
+.pb-root .pb-controls {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pb-root .pb-advance {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--pb-accent);
+  color: #fffcf0;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms ease;
+}
+
+.pb-root .pb-advance:hover {
+  background: var(--pb-accent-hover);
+}
+
+.pb-root .pb-advance:focus-visible,
+.pb-root .pb-reset:focus-visible {
+  outline: 3px solid #2b5d4d;
+  outline-offset: 2px;
+}
+
+.pb-root .pb-reset {
+  align-self: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--pb-ink-soft);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pb-root .pb-reset:hover {
+  color: #956337;
+}
+
+.pb-root .pb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page-turn wipe for Frosh morning transition */
+.pb-root .pb-turn-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 250, 238, 0.96), rgba(246, 232, 206, 0.92));
+  transform-origin: left center;
+}
+
+/* Azuri separated cardboard figures that tilt synchronously */
+.pb-root .pb-cutout {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transform-origin: 50% 82%;
+  transition: transform 520ms cubic-bezier(0.24, 0.84, 0.32, 1);
+}
+
+.pb-root .pb-stage[data-story="azuri"][data-tilt="true"] .pb-cutout {
+  transform: rotate(5.2deg);
+}
+
+/* Minawa gentle droplet shimmer & wide ripple */
+.pb-root .pb-drop-cue {
+  left: 50%;
+  top: 24%;
+  width: 7%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.pb-root .pb-drop-cue i {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 245, 0.85), transparent 70%);
+  animation: pb-glint-slide 2.6s ease-in-out infinite;
+}
+
+/* Frosh subtle seat / sun shimmer */
+.pb-root .pb-soft-glow {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.pb-root .pb-soft-glow.is-on {
+  opacity: 1;
+}
+
+.pb-root .pb-soft-glow i {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 252, 224, 0.72);
+  animation: pb-knee-pulse 2.6s ease-out infinite;
+}
+
+/* Tsuyu gentle overhead leaf shimmer & rain streaks */
+.pb-root .pb-rain-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: repeating-linear-gradient(
+    96deg,
+    transparent 0 46px,
+    rgba(255, 255, 255, 0.22) 46px 47.5px,
+    transparent 47.5px 96px
+  );
+  transition: opacity 420ms ease;
+}
+
+.pb-root .pb-stage[data-story="tsuyu"][data-rain="quiet"] .pb-rain-sheen {
+  opacity: 0.08;
+}
+
+/* Story continuation reveal & full-text disclosure */
+.pb-continuation[hidden] {
+  display: none;
+}
+
+.pb-bridge {
+  text-align: center;
+  padding: 14px 20px 2px;
+  color: #526956;
+  font-size: 13px;
+  letter-spacing: 0.15em;
+}
+
+.pb-full-details {
+  margin: 0 0 26px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #fffdf7, #faf1dc);
+  border: 1px solid #dfd3b8;
+  border-radius: 8px;
+}
+
+.pb-full-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14.5px;
+  color: #355143;
+  letter-spacing: 0.08em;
+}
+
+.pb-full-body {
+  padding-top: 10px;
+  border-top: 1px dashed #c7c4a9;
+  margin-top: 8px;
+}
+
+.pb-full-body p {
+  font-size: 15px;
+  line-height: 2;
+  white-space: pre-line;
+  margin-bottom: 12px;
+}
+
+.pb-full-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* Portrait / mobile stack: image full-width 3:2 on top, text + controls underneath */
+@media (max-width: 920px) {
+  .pb-root {
+    padding: 4px 12px 20px;
+  }
+
+  .pb-root .pb-card {
+    grid-template-columns: 1fr;
+    border-radius: 8px;
+  }
+
+  .pb-root .pb-panel {
+    padding: 16px 18px 14px;
+    box-shadow: none;
+    border-top: 1px solid #e6dbc2;
+  }
+
+  .pb-root .pb-panel::before {
+    width: 16px;
+    height: 34px;
+    right: 16px;
+  }
+
+  .pb-root .pb-title {
+    font-size: clamp(19px, 5vw, 24px);
+    margin: 0.5em 0 0.45em;
+  }
+
+  .pb-root .pb-passage {
+    font-size: 15px;
+    line-height: 1.85;
+    min-height: 3.6em;
+    margin-bottom: 16px;
+  }
+
+  .pb-root .pb-controls {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pb-root .pb-advance {
+    flex: 1 1 auto;
+    font-size: 14.5px;
+    padding: 10px 12px;
+  }
+
+  .pb-root .pb-reset {
+    flex-shrink: 0;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Compact phone landscape: keep full 3:2 stage visible beside text without clipping */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pb-root {
+    padding: 4px 12px 14px;
+  }
+
+  .pb-root .pb-card {
+    grid-template-columns: minmax(0, 1.55fr) minmax(220px, 1fr);
+    align-items: stretch;
+  }
+
+  .pb-root .pb-stage {
+    width: min(100%, calc((100dvh - 72px) * 1.5));
+    max-height: calc(100dvh - 72px);
+    margin: 0 auto;
+  }
+
+  .pb-root .pb-panel {
+    padding: 12px 16px;
+    border-top: 0;
+  }
+
+  .pb-root .pb-title {
+    font-size: 17px;
+    margin: 0.35em 0 0.3em;
+  }
+
+  .pb-root .pb-passage {
+    font-size: 13.5px;
+    line-height: 1.65;
+    min-height: 0;
+    margin-bottom: 10px;
+  }
+
+  .pb-root .pb-controls {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pb-root .pb-advance {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pb-root {
+    padding: 2px 8px 16px;
+  }
+
+  .pb-root .pb-panel {
+    padding: 14px 14px 12px;
+  }
+}
+
+/* Respect prefers-reduced-motion: no animations, keep final static results clear */
+@media (prefers-reduced-motion: reduce) {
+  .pb-root *,
+  .pb-root *::before,
+  .pb-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -108,6 +108,7 @@
 
   let onMapResize = null;
   let ep1Instance = null;
+  let storyBookInstance = null;
   let routeToken = 0;
   let ep1TransitionInFlight = false;
   let lastRenderedHash = null;
@@ -215,6 +216,10 @@
     if (ep1Instance) {
       try { ep1Instance.destroy(); } catch {}
       ep1Instance = null;
+    }
+    if (storyBookInstance) {
+      try { storyBookInstance.destroy(); } catch {}
+      storyBookInstance = null;
     }
     if (onMapResize) {
       window.removeEventListener("resize", onMapResize);
@@ -1768,36 +1773,99 @@
       "</article>";
   }
 
+  function renderShortStoryFallback(k) {
+    galleries = {};
+    const c = people[k];
+    const paragraphsHtml = c.paragraphs.map(p => "<p>" + p + "</p>").join("");
+    app.innerHTML =
+      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+      '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-fallback="true">' +
+        '<section class="short-story-stage" style="--color:' + c.color + '">' +
+          '<div class="short-story-card">' +
+            '<div class="short-story-art">' + art(c.art, c.name) + "</div>" +
+            '<div class="short-story-text">' +
+              '<span class="kicker">' + c.name + (c.reading ? "　" + c.reading : "") + "</span>" +
+              "<h1>" + c.title + "</h1>" +
+              paragraphsHtml +
+            "</div>" +
+          "</div>" +
+        "</section>" +
+        '<div class="page page-below">' +
+          '<section class="resident-profile">' +
+            '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+            renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+          "</section>" +
+          renderWorksSection(k) +
+          renderGameSection(k) +
+          renderTurnNav(k, "story") +
+        "</div>" +
+      "</article>";
+  }
+
   function renderShortResident(k, startMode) {
     galleries = {};
     const c = people[k];
     const paragraphsHtml = c.paragraphs.map(p => "<p>" + p + "</p>").join("");
 
     if (startMode === "story") {
-      // Entered from Spring or Stories: Short story FIRST, Profile BELOW (no duplicate body)
-      app.innerHTML =
-        '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">' + icon("book") + " 目次</a></div>" +
-        '<article class="resident-article" data-resident="' + k + '" data-mode="story">' +
-          '<section class="short-story-stage" style="--color:' + c.color + '">' +
-            '<div class="short-story-card">' +
-              '<div class="short-story-art">' + art(c.art, c.name) + "</div>" +
-              '<div class="short-story-text">' +
-                '<span class="kicker">' + c.name + (c.reading ? "　" + c.reading : "") + "</span>" +
-                "<h1>" + c.title + "</h1>" +
-                paragraphsHtml +
+      if (window.__storyBooks && typeof window.__storyBooks.isEnabled === "function" && window.__storyBooks.isEnabled(k)) {
+        app.innerHTML =
+          '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-ended="false">' +
+            '<section class="pb-host" id="pb-host" aria-label="' + c.name + 'の小さな絵本"></section>' +
+            '<div class="pb-continuation" id="pb-continuation" hidden>' +
+              '<div class="pb-bridge" aria-hidden="true">↓　' + c.name + "のこと</div>" +
+              '<div class="page page-below">' +
+                '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                  '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                  renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+                "</section>" +
+                '<details class="pb-full-details" id="pb-full-details"><summary>お話を通して読む</summary><div class="pb-full-body">' + paragraphsHtml + "</div></details>" +
+                renderWorksSection(k) +
+                renderGameSection(k) +
+                renderTurnNav(k, "story") +
               "</div>" +
             "</div>" +
-          "</section>" +
-          '<div class="page page-below">' +
-            '<section class="resident-profile">' +
-              '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
-              renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
-            "</section>" +
-            renderWorksSection(k) +
-            renderGameSection(k) +
-            renderTurnNav(k, "story") +
-          "</div>" +
-        "</article>";
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const contEl = document.getElementById("pb-continuation");
+        const detailsEl = document.getElementById("pb-full-details");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+            if (contEl) contEl.hidden = false;
+          },
+          onReset() {
+            if (articleEl) articleEl.dataset.storyEnded = "false";
+            if (contEl) contEl.hidden = true;
+            if (detailsEl) detailsEl.open = false;
+          },
+          onScrollToProfile() {
+            if (contEl) contEl.hidden = false;
+            const prof = document.getElementById("resident-profile-" + k);
+            if (prof && typeof prof.scrollIntoView === "function") {
+              prof.scrollIntoView({ behavior: motion.matches ? "auto" : "smooth", block: "start" });
+            }
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+        return;
+      }
+
+      // Conventional short story fallback (for disabled/in-progress residents)
+      renderShortStoryFallback(k);
       return;
     }
 
