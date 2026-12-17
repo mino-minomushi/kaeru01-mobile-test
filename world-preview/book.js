@@ -1957,6 +1957,93 @@
         return;
       }
 
+      if (mode === "v7") {
+        const p0 = c.paragraphs[0] ? "<p>" + c.paragraphs[0] + "</p>" : "";
+        const leftRest = c.paragraphs.slice(1, 3).map(p => "<p>" + p + "</p>").join("");
+        const rightCol = c.paragraphs.slice(3).map(p => "<p>" + p + "</p>").join("");
+        const hillHtml =
+          '<figure class="frosh7-hill-fig">' +
+            '<img loading="lazy" decoding="async" src="' + asset("stories/frosh_v7/hill.webp") + '" alt="三日月の下、星がまだ光るころ、フロッシュが岩をひとつ、よじのぼります。草の上には細い銀色の筋。">' +
+          "</figure>";
+
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v7" data-story-ended="false">' +
+            '<section class="frosh7-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="frosh7-bridge">' +
+              '<span class="frosh7-bridge-cue" aria-hidden="true"><span>↓</span><span>お話と' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<article class="short-story-below frosh7-book" id="frosh7-book" tabindex="-1">' +
+                '<span class="kicker">' + c.name + " の お話</span>" +
+                "<h2>" + c.title + "</h2>" +
+                '<div class="frosh7-fold">' +
+                  "<div>" + p0 + hillHtml + leftRest + "</div>" +
+                  "<div>" + rightCol + "</div>" +
+                "</div>" +
+                '<div class="frosh7-book-back">' +
+                  '<button type="button" class="replay-quiet" id="frosh7-back-stage">絵本へ戻る ↑</button>' +
+                "</div>" +
+              "</article>" +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="frosh7-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const bookEl = document.getElementById("frosh7-book");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            // Completion event is guarded to fire strictly once inside mountFroshV7.
+          },
+          onScrollToBook() {
+            if (bookEl && typeof bookEl.scrollIntoView === "function") {
+              bookEl.scrollIntoView({ behavior: motion.matches ? "auto" : "smooth", block: "start" });
+            }
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const backStageBtn = document.getElementById("frosh7-back-stage");
+        if (backStageBtn) {
+          backStageBtn.onclick = () => {
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+
+        const bottomReplay = document.getElementById("frosh7-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
       if (mode) {
         app.innerHTML =
           '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
