@@ -39,6 +39,20 @@
   const asset = f => images[f] || "https://img.ru-amayadori.com/world_preview/" + f;
   const art = (src, alt = "", attrs = "") =>
     '<img draggable="false" src="' + asset(src) + '" alt="' + alt + '"' + attrs + ">";
+  function springPicture(alt = "", attrs = "") {
+    const forceOriginal = new URLSearchParams(location.search).has("original");
+    const webpSrc = asset("spring.webp");
+    const pngSrc = images["spring.png"] || (images["spring.webp"] ? images["spring.webp"] : asset("spring.png"));
+    if (forceOriginal) {
+      return '<img draggable="false" src="' + pngSrc + '" alt="' + alt + '"' + attrs + ">";
+    }
+    return (
+      '<picture class="print-art">' +
+        '<source srcset="' + webpSrc + '" type="image/webp">' +
+        '<img draggable="false" src="' + pngSrc + '" alt="' + alt + '"' + attrs + ">" +
+      "</picture>"
+    );
+  }
 
   const EP1_BASE = (typeof window.EP1_ASSET_BASE === "string" && window.EP1_ASSET_BASE)
     ? window.EP1_ASSET_BASE
@@ -66,7 +80,11 @@
   ];
   const menus = nav.map(([k, n, i]) => '<a href="#' + k + '">' + icon(i) + n + "</a>").join("");
   const ext = ' target="_blank" rel="noopener"';
-  const jump = "https://jumper.ru-amayadori.com/";
+  const GAME_URLS = Object.freeze({
+    jumper: people.amane.game,
+    kaerudama: people.jiu.game
+  });
+  window.__springGames = GAME_URLS;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
   const POS_KEY = "jiu_spring_pos";
@@ -530,8 +548,8 @@
                 '<li><a href="#songs">うたと動画</a></li>' +
                 '<li><a href="' + storyHash("amane") + '">つぎのお話　雨音</a></li>' +
                 '<li class="toc-divider" aria-hidden="true"></li>' +
-                '<li><a href="' + people.jiu.game + '"' + ext + ">ジウちゃんのカエル玉</a></li>" +
-                '<li><a href="' + jump + '"' + ext + ">かえるジャンパー</a></li>" +
+                '<li><a href="' + GAME_URLS.kaerudama + '"' + ext + ">ジウちゃんのカエル玉</a></li>" +
+                '<li><a href="' + GAME_URLS.jumper + '"' + ext + ">かえるジャンパー</a></li>" +
                 '<li class="toc-divider" aria-hidden="true"></li>' +
                 '<li><a href="https://ru-amayadori.com/"' + ext + ">Ama Yadori へ</a></li>" +
               "</ul>" +
@@ -1927,7 +1945,7 @@
         '<div class="map">' +
           '<div class="pan">' +
             '<div class="print ' + (labels ? "labeled" : "") + '">' +
-              art("spring.png", "七人が雨の泉を囲む飛び出す絵本", ' width="1672" height="941"') +
+              springPicture("七人が雨の泉を囲む飛び出す絵本", ' width="1672" height="941" fetchpriority="high"') +
               '<div class="leaf-focus-veil" aria-hidden="true"></div>' +
               '<div class="title"><h1>雨の泉</h1><p>雨が降ったら、会いにおいで。</p></div>' +
               spots +
@@ -1984,6 +2002,10 @@
           slide(pos, true);
         }
       }
+    }
+
+    if (typeof window.mountSpringExtras === "function") {
+      window.mountSpringExtras(app.querySelector("#front .map"), { games: GAME_URLS });
     }
 
     // Ensure vertical scroll is top BEFORE restoring horizontal pan & focus
@@ -2188,8 +2210,8 @@
       out = heading("うたと動画") + photos(movies, true, "movies");
     } else if (k === "games") {
       out = heading("あそびば") + [
-        [people.jiu.game, "jiu_face_frogs_t.webp", "ジウちゃんのカエル玉", "カエル玉を重ねてあそぼう。"],
-        [jump, "world_trio_jump_t.webp", "かえるジャンパー", "蓮の葉から、つぎの葉へ。"]
+        [GAME_URLS.kaerudama, "jiu_face_frogs_t.webp", "ジウちゃんのカエル玉", "カエル玉を重ねてあそぼう。"],
+        [GAME_URLS.jumper, "world_trio_jump_t.webp", "かえるジャンパー", "蓮の葉から、つぎの葉へ。"]
       ].map(([url, file, title, lead]) =>
         '<a class="feature" href="' + url + '"' + ext + ">" +
           art(file) +

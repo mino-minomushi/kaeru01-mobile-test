@@ -28,7 +28,8 @@ h1,h2,h3,p,figure{margin:0;font-weight:400}
 .pan{scrollbar-width:none;overflow-x:auto;overscroll-behavior-x:contain}
 .pan::-webkit-scrollbar{display:none}
 .print{position:relative;isolation:isolate}
-.print>img{width:100%;height:auto;aspect-ratio:1672/941;user-select:none;-webkit-user-drag:none}
+.print>picture{display:block;width:100%}
+.print>img,.print>picture>img{width:100%;height:auto;aspect-ratio:1672/941;user-select:none;-webkit-user-drag:none}
 .title{position:absolute;top:3.8%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;pointer-events:none;z-index:2}
 .title h1{font-size:clamp(22px,min(4.15vw,7svh),68px);letter-spacing:.23em;line-height:1.35;text-indent:.23em}
 .title p{font-size:clamp(12px,1.05vw,17px);letter-spacing:.18em;margin-top:4px}
@@ -485,22 +486,19 @@ dialog .row button{min-width:44px}
 .ep1-root .face-part{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;pointer-events:none}
 .ep1-root .face-part img{display:block;width:100%;height:100%;object-fit:fill;max-width:none}
 .ep1-root .fx-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:12}
-.ep1-root .svg-guide-text{font-family:var(--ep1-font-ja);font-size:21px;fill:var(--ep1-ink);letter-spacing:.12em;opacity:.9}
-.ep1-root .drop-btn,.ep1-root .guide-btn{
+.ep1-root .drop-btn{
   position:absolute;z-index:22;appearance:none;background:transparent;border:0;padding:0;cursor:pointer;
   transform:translate(-50%,-50%);border-radius:999px;touch-action:manipulation;
   transition:box-shadow .24s ease,background-color .24s ease;
+  width:56px;height:56px;min-width:48px;min-height:48px;
 }
-.ep1-root .drop-btn{width:56px;height:56px;min-width:48px;min-height:48px}
 .ep1-root .drop-btn:hover{background:radial-gradient(circle,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 70%)}
 .ep1-root .drop-btn:focus-visible{
   outline:2px solid var(--ep1-focus-ring);outline-offset:2px;
   box-shadow:0 0 0 6px rgba(216,215,151,.78);
   background:radial-gradient(circle,rgba(255,255,255,.34) 0%,rgba(216,215,151,.12) 72%);
 }
-.ep1-root .guide-btn{width:148px;height:48px;min-width:96px;min-height:48px;border-radius:24px}
-.ep1-root .guide-btn:hover{background:radial-gradient(ellipse,rgba(255,250,240,.24) 0%,transparent 72%)}
-.ep1-root .drop-btn:disabled,.ep1-root .guide-btn:disabled{pointer-events:none;cursor:default}
+.ep1-root .drop-btn:disabled{pointer-events:none;cursor:default}
 .ep1-root .story-copy{position:absolute;z-index:18;left:3.65%;top:29.5%;pointer-events:none;color:var(--ep1-ink)}
 .ep1-root .story-title{
   margin:0 0 .32em 0;font-family:var(--ep1-font-ja);font-weight:400;
@@ -601,7 +599,6 @@ dialog .row button{min-width:44px}
     -webkit-mask-image:radial-gradient(ellipse 50% 50% at 52% 54%,#000 76%,transparent 99%);
     mask-image:radial-gradient(ellipse 50% 50% at 52% 54%,#000 76%,transparent 99%);
   }
-  .ep1-root .svg-guide-text{font-size:36px;letter-spacing:.08em}
   .ep1-root .story-copy{
     left:5.8%;top:2.2%;display:flex;flex-direction:column;align-items:flex-start;
     padding:8px 14px 16px 8px;margin:-8px 0 0 -8px;
@@ -717,10 +714,11 @@ dialog .row button{min-width:44px}
  .leaf-focus-veil,.page-turn-veil{display:none!important}
 }
 </style>
+<link rel="stylesheet" href="spring-extras.css">
 </head>
 <body>
 <main id="app"></main>
 <dialog id="light" aria-label="作品を見る"></dialog>
-<script src="catalog.js"></script><script src="book.js"></script>
+<script src="catalog.js"></script><script src="spring-extras.js"></script><script src="book.js"></script>
 </body>
 </html>
