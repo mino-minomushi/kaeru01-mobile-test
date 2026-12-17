@@ -2,46 +2,87 @@
   'use strict';
 
   /* ==========================================================================
-     Single-Source Layout & Artwork Anchor Configuration
-     Measured directly on art/wide_before.png (1672x941) & art/tall_before.png (966x1628)
+     Single-Source Layout & Artwork Anchor Configuration (v2 Artwork)
+     Measured directly on art/wide_before_v2.png (1672x941) & art/tall_before_v2.png (966x1628)
      ========================================================================== */
   const LAYOUTS = {
     wide: {
       vbW: 1672,
       vbH: 941,
-      tip: { x: 579, y: 664 },
-      land: { x: 579, y: 795 },
-      dropScale: 1.12,
-      rainbow: { rx: 248, ry: 40 },
-      guideTextPath: 'M 352,612 Q 462,556 564,588',
-      guideLinePath: 'M 526,608 Q 558,624 572,652',
-      guideBtn: { x: 462, y: 584 },
-      maskLilypad: { cx: 436, cy: 796, rx: 134, ry: 29 },
-      maskFrog: '374,798 388,756 436,738 474,716 508,714 528,730 512,770 502,804 510,836 410,840',
+      tip: { x: 669, y: 670 },
+      land: { x: 669, y: 772 },
+      dropScale: 1.48,
+      rainbow: { rx: 215, ry: 36 },
+      preRipples: [
+        { rx: 42, ry: 7.0, sw: 1.4 },
+        { rx: 74, ry: 12.2, sw: 1.15 },
+        { rx: 106, ry: 17.5, sw: 0.95 },
+      ],
+      rippleWidths: [1.65, 1.25, 1.55, 0.95],
+      guideTextPath: 'M 438,604 Q 550,552 646,584',
+      guideLinePath: 'M 608,596 Q 642,616 658,652',
+      guideBtn: { x: 544, y: 582 },
+      maskLilypad: { cx: 296, cy: 795, rx: 133, ry: 27 },
+      maskFrog: '236,792 254,744 292,718 332,682 385,692 385,704 362,744 372,796 280,800',
+      rainbowGrad: 'url(#rainbow-foil-wide)',
+      rainbowAuraWidth: 11,
+      rainbowAuraOpacity: 0.44,
+      rainbowRingWidth: 4.8,
+      rainbowRingOpacity: 0.94,
+      rainbowVar1Width: 6.4,
+      rainbowVar1Opacity: 0.48,
+      rainbowVar2Width: 1.85,
+      rainbowVar2Opacity: 0.78,
+      rainbowGroupMaxOpacity: 1.0,
+      glintScale: 1.38,
     },
     tall: {
       vbW: 966,
       vbH: 1628,
-      tip: { x: 333, y: 969 },
-      land: { x: 333, y: 1254 },
-      dropScale: 1.24,
-      rainbow: { rx: 274, ry: 82 },
-      guideTextPath: 'M 72,898 Q 198,832 320,874',
-      guideLinePath: 'M 274,894 Q 308,914 325,954',
-      guideBtn: { x: 202, y: 864 },
-      maskLilypad: { cx: 106, cy: 1120, rx: 150, ry: 38 },
-      maskFrog: '44,1126 52,1072 108,1012 162,972 204,978 214,1010 194,1084 206,1124 80,1138',
+      tip: { x: 445, y: 964 },
+      land: { x: 445, y: 1221 },
+      dropScale: 1.64,
+      rainbow: { rx: 256, ry: 72 },
+      preRipples: [
+        { rx: 58, ry: 16.5, sw: 2.2 },
+        { rx: 100, ry: 28.5, sw: 1.8 },
+        { rx: 142, ry: 40.5, sw: 1.4 },
+      ],
+      rippleWidths: [2.2, 1.65, 2.1, 1.3],
+      guideTextPath: 'M 48,826 Q 202,750 356,812',
+      guideLinePath: 'M 342,830 Q 396,872 428,944',
+      guideBtn: { x: 204, y: 792 },
+      maskLilypad: { cx: 108, cy: 1112, rx: 146, ry: 37 },
+      maskFrog: '44,1112 52,1076 92,1022 146,984 176,974 208,982 212,1004 190,1046 184,1084 208,1110 120,1124',
+      rainbowGrad: 'url(#rainbow-foil-tall)',
+      rainbowAuraWidth: 13,
+      rainbowAuraOpacity: 0.34,
+      rainbowRingWidth: 5.4,
+      rainbowRingOpacity: 0.88,
+      rainbowVar1Width: 7.4,
+      rainbowVar1Opacity: 0.38,
+      rainbowVar2Width: 2.0,
+      rainbowVar2Opacity: 0.70,
+      rainbowGroupMaxOpacity: 0.94,
+      glintScale: 1.62,
     },
   };
 
-  /* Choreography Timeline (01_DIRECTION.md: 0 - 2600 ms) */
+  /* Choreography Timeline (0 - 2600 ms)
+     Face gaze uses hard cel cuts (no crossfade overlap => zero double outlines!):
+       0..159ms       : base (looking at droplet on leaf tip)
+       160..1739ms    : down (follows falling drop & watches water/rainbow emerge)
+       1740..1889ms   : blink (brief natural blink; gaze switches behind closed eyelids)
+       1890..2600ms   : viewer (opens looking directly at reader with gentle smile)
+  */
   const TIMELINE = {
     NECK_END: 160,
     SPLASH_AT: 480,
     SPLASH_END: 950,
     RAINBOW_START: 950,
     RAINBOW_END: 1600,
-    GAZE_START: 1600,
+    BLINK_START: 1740,
+    BLINK_END: 1890,
     GAZE_END: 2100,
     LINE_START: 2100,
     TOTAL: 2600,
@@ -52,8 +93,11 @@
      ========================================================================== */
   const stageEl = document.getElementById('stage');
   const artFrameEl = document.getElementById('art-frame');
-  const artAfterEl = document.getElementById('art-after');
   const fxSvg = document.getElementById('fx-svg');
+
+  const faceDownEl = document.getElementById('face-down');
+  const faceBlinkEl = document.getElementById('face-blink');
+  const faceViewerEl = document.getElementById('face-viewer');
 
   const dropBtn = document.getElementById('drop-btn');
   const guideBtn = document.getElementById('guide-btn');
@@ -64,6 +108,7 @@
   const replayBtn = document.getElementById('replay-btn');
   const nextLink = document.getElementById('next-link');
 
+  const storyTitleEl = document.getElementById('story-title');
   const dialogueBeforeEl = document.getElementById('dialogue-before');
   const dialogueAfterEl = document.getElementById('dialogue-after');
   const dialogueLiveEl = document.getElementById('dialogue-live');
@@ -85,6 +130,14 @@
   const dropletShapeEl = document.getElementById('droplet-shape');
   const dropletGlintEl = document.getElementById('droplet-glint');
 
+  const preRipplesEl = document.getElementById('pre-ripples');
+  const preReflectLineEl = document.getElementById('pre-reflect-line');
+  const preRippleEls = [
+    document.getElementById('pre-ripple-1'),
+    document.getElementById('pre-ripple-2'),
+    document.getElementById('pre-ripple-3'),
+  ];
+
   const splashBloomEl = document.getElementById('splash-bloom');
   const splashCoreEl = document.getElementById('splash-core');
   const splashBeadL = document.getElementById('splash-bead-l');
@@ -93,10 +146,21 @@
 
   const ripple1El = document.getElementById('ripple-1');
   const ripple2El = document.getElementById('ripple-2');
+  const ripple3El = document.getElementById('ripple-3');
+  const ripple4El = document.getElementById('ripple-4');
+
   const rainbowGroupEl = document.getElementById('rainbow-group');
   const rainbowAuraEl = document.getElementById('rainbow-aura');
   const rainbowRingEl = document.getElementById('rainbow-ring');
-  const rainbowRimEl = document.getElementById('rainbow-rim');
+  const rainbowVar1El = document.getElementById('rainbow-var-1');
+  const rainbowVar2El = document.getElementById('rainbow-var-2');
+  const rainbowGlintsEl = document.getElementById('rainbow-glints');
+  const glintYellowEl = document.getElementById('glint-yellow');
+  const glintCyanEl = document.getElementById('glint-cyan');
+  const glintPinkEl = document.getElementById('glint-pink');
+  const glintDot1El = document.getElementById('glint-dot-1');
+  const glintDot2El = document.getElementById('glint-dot-2');
+  const glintDot3El = document.getElementById('glint-dot-3');
 
   /* ==========================================================================
      Single State Machine & Runtime Flags
@@ -105,6 +169,7 @@
     phase: 'idle',        // 'idle' | 'falling' | 'splash' | 'discovery' | 'afterglow'
     playTimeMs: 0,        // Single canonical playback clock (0..2600)
     layout: 'wide',       // 'wide' | 'tall'
+    activeFace: 'base',   // 'base' | 'down' | 'blink' | 'viewer'
     audioEnabled: false,
     tocOpen: false,
     tabHidden: document.hidden,
@@ -233,7 +298,7 @@
         osc2.start(now + 0.018);
         osc2.stop(now + 0.18);
 
-        // 3. Very subtle micro surface impact transient (filtered noise)
+        // 3. Subtle micro surface impact transient (filtered noise)
         const noiseLen = Math.floor(ctx.sampleRate * 0.03);
         const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
         const data = noiseBuf.getChannelData(0);
@@ -275,9 +340,28 @@
   const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 
   function ellipseCircumference(rx, ry) {
-    // Ramanujan approximation for accurate stroke-dasharray reveal
     const h = Math.pow(rx - ry, 2) / Math.pow(rx + ry, 2);
     return Math.PI * (rx + ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+  }
+
+  function ellipsePoint(cx, cy, rx, ry, deg) {
+    const rad = (deg * Math.PI) / 180;
+    return {
+      x: cx + rx * Math.cos(rad),
+      y: cy + ry * Math.sin(rad),
+    };
+  }
+
+  /* ==========================================================================
+     Hard Cel Face Switcher (Zero Partial-Opacity Overlap => Zero Double Outlines)
+     ========================================================================== */
+  function setFacePart(mode) {
+    if (state.activeFace === mode) return;
+    state.activeFace = mode;
+    stageEl.dataset.face = mode;
+    faceDownEl.style.opacity = mode === 'down' ? '1' : '0';
+    faceBlinkEl.style.opacity = mode === 'blink' ? '1' : '0';
+    faceViewerEl.style.opacity = mode === 'viewer' ? '1' : '0';
   }
 
   /* ==========================================================================
@@ -306,7 +390,7 @@
     stageEl.classList.toggle('has-vertical-space', hasVerticalSpace);
 
     // Measure rendered frame vs viewport to apply subtle edge feathering / plate shadow
-    const projectedTallW = Math.min(vw, (vh - 132) * artAspect);
+    const projectedTallW = Math.min(vw, (vh - 170) * artAspect);
     const hasHorizontalMargins = nextLayout === 'tall' && vw - projectedTallW > 36;
 
     artFrameEl.classList.toggle('feather-top', hasVerticalSpace);
@@ -329,26 +413,76 @@
     tipResidueEl.setAttribute('cx', String(cfg.tip.x));
     tipResidueEl.setAttribute('cy', String(cfg.tip.y));
 
-    // Set rainbow ellipse center & radii from the exact landing point
-    const isTall = nextLayout === 'tall';
-    rainbowAuraEl.setAttribute('stroke-width', isTall ? '22' : '18');
-    rainbowRingEl.setAttribute('stroke-width', isTall ? '6.4' : '5.2');
-    rainbowRimEl.setAttribute('stroke-width', isTall ? '2.2' : '1.8');
-    [rainbowAuraEl, rainbowRingEl, rainbowRimEl].forEach((el) => {
+    // Position idle premonition ripples directly below the droplet at landing point
+    const dropBottomY = cfg.tip.y + 46 * cfg.dropScale;
+    preReflectLineEl.setAttribute('x1', String(cfg.land.x));
+    preReflectLineEl.setAttribute('x2', String(cfg.land.x));
+    preReflectLineEl.setAttribute('y1', (dropBottomY + 4).toFixed(1));
+    preReflectLineEl.setAttribute('y2', (cfg.land.y - 2).toFixed(1));
+
+    preRippleEls.forEach((el, idx) => {
+      const pr = cfg.preRipples[idx];
+      el.setAttribute('cx', String(cfg.land.x));
+      el.setAttribute('cy', String(cfg.land.y));
+      el.setAttribute('rx', String(pr.rx));
+      el.setAttribute('ry', String(pr.ry));
+      el.setAttribute('stroke-width', String(pr.sw));
+    });
+
+    // Set rainbow ellipse center, radii, and layout-calibrated paper-foil appearance
+    rainbowAuraEl.setAttribute('stroke', cfg.rainbowGrad);
+    rainbowAuraEl.setAttribute('stroke-width', String(cfg.rainbowAuraWidth));
+    rainbowAuraEl.setAttribute('opacity', String(cfg.rainbowAuraOpacity));
+
+    rainbowRingEl.setAttribute('stroke', cfg.rainbowGrad);
+    rainbowRingEl.setAttribute('stroke-width', String(cfg.rainbowRingWidth));
+    rainbowRingEl.setAttribute('opacity', String(cfg.rainbowRingOpacity));
+
+    rainbowVar1El.setAttribute('stroke', cfg.rainbowGrad);
+    rainbowVar1El.setAttribute('stroke-width', String(cfg.rainbowVar1Width));
+    rainbowVar1El.setAttribute('opacity', String(cfg.rainbowVar1Opacity));
+
+    rainbowVar2El.setAttribute('stroke-width', String(cfg.rainbowVar2Width));
+    rainbowVar2El.setAttribute('opacity', String(cfg.rainbowVar2Opacity));
+
+    [rainbowAuraEl, rainbowRingEl, rainbowVar1El, rainbowVar2El].forEach((el) => {
       el.setAttribute('cx', String(cfg.land.x));
       el.setAttribute('cy', String(cfg.land.y));
       el.setAttribute('rx', String(cfg.rainbow.rx));
       el.setAttribute('ry', String(cfg.rainbow.ry));
     });
+
     const exactLen = typeof rainbowRingEl.getTotalLength === 'function'
       ? rainbowRingEl.getTotalLength()
       : ellipseCircumference(cfg.rainbow.rx, cfg.rainbow.ry);
     state.rainbowCircumference = exactLen > 10 ? exactLen : ellipseCircumference(cfg.rainbow.rx, cfg.rainbow.ry);
 
-    [ripple1El, ripple2El, splashCoreEl].forEach((el) => {
+    // Position micro specular foil glints on yellow (~248°), cyan-green (~300°), and peach-pink (~168°)
+    const gs = cfg.glintScale;
+    const pYellow = ellipsePoint(cfg.land.x, cfg.land.y, cfg.rainbow.rx, cfg.rainbow.ry, 246);
+    const pCyan = ellipsePoint(cfg.land.x, cfg.land.y, cfg.rainbow.rx, cfg.rainbow.ry, 302);
+    const pPink = ellipsePoint(cfg.land.x, cfg.land.y, cfg.rainbow.rx, cfg.rainbow.ry, 166);
+    glintYellowEl.setAttribute('transform', `translate(${pYellow.x.toFixed(1)}, ${pYellow.y.toFixed(1)}) scale(${gs})`);
+    glintCyanEl.setAttribute('transform', `translate(${pCyan.x.toFixed(1)}, ${pCyan.y.toFixed(1)}) scale(${gs})`);
+    glintPinkEl.setAttribute('transform', `translate(${pPink.x.toFixed(1)}, ${pPink.y.toFixed(1)}) scale(${gs})`);
+
+    const pDot1 = ellipsePoint(cfg.land.x, cfg.land.y, cfg.rainbow.rx, cfg.rainbow.ry, 224);
+    const pDot2 = ellipsePoint(cfg.land.x, cfg.land.y, cfg.rainbow.rx, cfg.rainbow.ry, 336);
+    const pDot3 = ellipsePoint(cfg.land.x, cfg.land.y, cfg.rainbow.rx, cfg.rainbow.ry, 20);
+    glintDot1El.setAttribute('cx', pDot1.x.toFixed(1));
+    glintDot1El.setAttribute('cy', pDot1.y.toFixed(1));
+    glintDot2El.setAttribute('cx', pDot2.x.toFixed(1));
+    glintDot2El.setAttribute('cy', pDot2.y.toFixed(1));
+    glintDot3El.setAttribute('cx', pDot3.x.toFixed(1));
+    glintDot3El.setAttribute('cy', pDot3.y.toFixed(1));
+
+    [ripple1El, ripple2El, ripple3El, ripple4El].forEach((el, idx) => {
       el.setAttribute('cx', String(cfg.land.x));
       el.setAttribute('cy', String(cfg.land.y));
+      el.setAttribute('stroke-width', String(cfg.rippleWidths[idx]));
     });
+    splashCoreEl.setAttribute('cx', String(cfg.land.x));
+    splashCoreEl.setAttribute('cy', String(cfg.land.y));
 
     // Position interactive DOM buttons directly from the SAME leaf-tip anchor
     const dropCenterY = cfg.tip.y + 24 * cfg.dropScale;
@@ -389,6 +523,16 @@
     const guideAlpha = t <= 0 ? 1 : 1 - easeOutQuad(clamp(t / TIMELINE.NECK_END, 0, 1));
     guideGroupEl.setAttribute('opacity', guideAlpha.toFixed(3));
 
+    /* 1b. Idle premonition ripples below the hanging droplet (fade out gently as drop falls 0..480ms) */
+    if (t <= 0) {
+      preRipplesEl.setAttribute('opacity', '1');
+    } else if (t < TIMELINE.SPLASH_AT) {
+      const preFade = 1 - easeOutQuad(clamp(t / TIMELINE.SPLASH_AT, 0, 1));
+      preRipplesEl.setAttribute('opacity', preFade.toFixed(3));
+    } else {
+      preRipplesEl.setAttribute('opacity', '0');
+    }
+
     /* 2. Droplet position, stretch, filament, and tip residue */
     const baseScale = cfg.dropScale;
     if (t <= 0) {
@@ -401,7 +545,7 @@
       // 0..160ms: surface tension stretches the neck slightly before release
       const p = easeInOutSine(t / TIMELINE.NECK_END);
       const sx = baseScale * (1 - 0.14 * p);
-      const sy = baseScale * (1 + 0.30 * p);
+      const sy = baseScale * (1 + 0.28 * p);
       dropletGroupEl.setAttribute('opacity', '1');
       dropletGroupEl.setAttribute('transform', `translate(${cfg.tip.x}, ${cfg.tip.y})`);
       dropletShapeEl.setAttribute('transform', `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`);
@@ -412,7 +556,7 @@
       const p = (t - TIMELINE.NECK_END) / (TIMELINE.SPLASH_AT - TIMELINE.NECK_END);
       const fallY = cfg.tip.y + (cfg.land.y - cfg.tip.y - 16 * baseScale) * Math.pow(p, 2.05);
       const sx = baseScale * (0.86 - 0.08 * p);
-      const sy = baseScale * (1.26 + 0.16 * p);
+      const sy = baseScale * (1.24 + 0.16 * p);
       const fadeEnd = p > 0.88 ? 1 - (p - 0.88) / 0.12 : 1;
 
       dropletGroupEl.setAttribute('opacity', clamp(fadeEnd, 0, 1).toFixed(3));
@@ -426,13 +570,13 @@
         dropFilamentEl.setAttribute('y1', String(cfg.tip.y));
         dropFilamentEl.setAttribute('x2', String(cfg.tip.x));
         dropFilamentEl.setAttribute('y2', (cfg.tip.y + (fallY - cfg.tip.y) * 0.72).toFixed(1));
-        dropFilamentEl.setAttribute('opacity', ((1 - fp) * 0.72).toFixed(3));
+        dropFilamentEl.setAttribute('opacity', ((1 - fp) * 0.70).toFixed(3));
       } else {
         dropFilamentEl.setAttribute('opacity', '0');
       }
 
       // Tiny residual dew bead fades softly on leaf tip
-      const resAlpha = p < 0.65 ? (1 - p / 0.65) * 0.68 : 0;
+      const resAlpha = p < 0.65 ? (1 - p / 0.65) * 0.66 : 0;
       tipResidueEl.setAttribute('opacity', resAlpha.toFixed(3));
     } else {
       dropletGroupEl.setAttribute('opacity', '0');
@@ -446,12 +590,12 @@
       const sp = (t - TIMELINE.SPLASH_AT) / (740 - TIMELINE.SPLASH_AT);
       const arch = Math.sin(sp * Math.PI);
       const spread = easeOutQuad(sp);
-      splashBloomEl.setAttribute('opacity', (arch * 0.92).toFixed(3));
+      splashBloomEl.setAttribute('opacity', (arch * 0.90).toFixed(3));
       splashCoreEl.setAttribute('rx', (8 + 20 * spread).toFixed(1));
       splashCoreEl.setAttribute('ry', (2.5 + 4.5 * arch).toFixed(1));
 
-      const lift = 18 * baseScale * arch;
-      const dx = 16 * baseScale * spread;
+      const lift = 16 * baseScale * arch;
+      const dx = 14 * baseScale * spread;
       splashBeadL.setAttribute('cx', (cfg.land.x - dx).toFixed(1));
       splashBeadL.setAttribute('cy', (cfg.land.y - lift * 0.78).toFixed(1));
       splashBeadC.setAttribute('cx', String(cfg.land.x));
@@ -462,69 +606,126 @@
       splashBloomEl.setAttribute('opacity', '0');
     }
 
-    /* 4. Two Concentric Elliptical Ripples (480ms & 600ms) */
-    // Ripple 1 (inner calm ring)
+    /* 4. Concentric Elliptical White Ripples (varied opacity & spacing around the rainbow) */
+    // Ripple 1: innermost calm ring
     if (t >= TIMELINE.SPLASH_AT) {
-      const rp1 = clamp((t - TIMELINE.SPLASH_AT) / 960, 0, 1);
-      const e1 = easeOutCubic(rp1);
-      const r1x = 10 + (cfg.rainbow.rx * 0.66 - 10) * e1;
-      const r1y = 3 + (cfg.rainbow.ry * 0.66 - 3) * e1;
-      // Rises quickly, then softens into serene persistent pond ring
-      const op1 = rp1 < 0.2 ? (rp1 / 0.2) * 0.82 : 0.82 - 0.36 * easeInOutSine((rp1 - 0.2) / 0.8);
-      ripple1El.setAttribute('rx', r1x.toFixed(1));
-      ripple1El.setAttribute('ry', r1y.toFixed(1));
-      ripple1El.setAttribute('opacity', op1.toFixed(3));
+      const rp = clamp((t - TIMELINE.SPLASH_AT) / 920, 0, 1);
+      const e = easeOutCubic(rp);
+      const rx = 10 + (cfg.rainbow.rx * 0.50 - 10) * e;
+      const ry = 3 + (cfg.rainbow.ry * 0.50 - 3) * e;
+      const op = rp < 0.18 ? (rp / 0.18) * 0.78 : 0.78 - 0.24 * easeInOutSine((rp - 0.18) / 0.82);
+      ripple1El.setAttribute('rx', rx.toFixed(1));
+      ripple1El.setAttribute('ry', ry.toFixed(1));
+      ripple1El.setAttribute('opacity', op.toFixed(3));
     } else {
       ripple1El.setAttribute('opacity', '0');
     }
 
-    // Ripple 2 (outer framing ring)
-    if (t >= 600) {
-      const rp2 = clamp((t - 600) / 1080, 0, 1);
-      const e2 = easeOutCubic(rp2);
-      const r2x = 12 + (cfg.rainbow.rx * 1.16 - 12) * e2;
-      const r2y = 3.5 + (cfg.rainbow.ry * 1.16 - 3.5) * e2;
-      const op2 = rp2 < 0.2 ? (rp2 / 0.2) * 0.74 : 0.74 - 0.36 * easeInOutSine((rp2 - 0.2) / 0.8);
-      ripple2El.setAttribute('rx', r2x.toFixed(1));
-      ripple2El.setAttribute('ry', r2y.toFixed(1));
-      ripple2El.setAttribute('opacity', op2.toFixed(3));
+    // Ripple 2: delicate mid-inner ring
+    if (t >= 560) {
+      const rp = clamp((t - 560) / 1000, 0, 1);
+      const e = easeOutCubic(rp);
+      const rx = 12 + (cfg.rainbow.rx * 0.78 - 12) * e;
+      const ry = 3.5 + (cfg.rainbow.ry * 0.78 - 3.5) * e;
+      const op = rp < 0.20 ? (rp / 0.20) * 0.60 : 0.60 - 0.18 * easeInOutSine((rp - 0.20) / 0.80);
+      ripple2El.setAttribute('rx', rx.toFixed(1));
+      ripple2El.setAttribute('ry', ry.toFixed(1));
+      ripple2El.setAttribute('opacity', op.toFixed(3));
     } else {
       ripple2El.setAttribute('opacity', '0');
     }
 
-    /* 5. Seven-Color Iridescent Foil Rainbow Ring (950..1600ms, held softly after) */
+    // Ripple 3: outer framing white ripple
+    if (t >= 640) {
+      const rp = clamp((t - 640) / 1100, 0, 1);
+      const e = easeOutCubic(rp);
+      const rx = 14 + (cfg.rainbow.rx * 1.17 - 14) * e;
+      const ry = 4 + (cfg.rainbow.ry * 1.17 - 4) * e;
+      const op = rp < 0.20 ? (rp / 0.20) * 0.72 : 0.72 - 0.16 * easeInOutSine((rp - 0.20) / 0.80);
+      ripple3El.setAttribute('rx', rx.toFixed(1));
+      ripple3El.setAttribute('ry', ry.toFixed(1));
+      ripple3El.setAttribute('opacity', op.toFixed(3));
+    } else {
+      ripple3El.setAttribute('opacity', '0');
+    }
+
+    // Ripple 4: softest outermost whisper ring
+    if (t >= 760) {
+      const rp = clamp((t - 760) / 1220, 0, 1);
+      const e = easeOutCubic(rp);
+      const rx = 18 + (cfg.rainbow.rx * 1.32 - 18) * e;
+      const ry = 5 + (cfg.rainbow.ry * 1.32 - 5) * e;
+      const op = rp < 0.22 ? (rp / 0.22) * 0.36 : 0.36 - 0.10 * easeInOutSine((rp - 0.22) / 0.78);
+      ripple4El.setAttribute('rx', rx.toFixed(1));
+      ripple4El.setAttribute('ry', ry.toFixed(1));
+      ripple4El.setAttribute('opacity', op.toFixed(3));
+    } else {
+      ripple4El.setAttribute('opacity', '0');
+    }
+
+    /* 5. Seven-Color Paper-Foil Rainbow Ring (950..1600ms, organic irregularity + glints) */
     if (t >= TIMELINE.RAINBOW_START) {
       const rbP = clamp((t - TIMELINE.RAINBOW_START) / (TIMELINE.RAINBOW_END - TIMELINE.RAINBOW_START), 0, 1);
       const eased = easeInOutSine(rbP);
       const C = state.rainbowCircumference;
 
       if (rbP >= 0.999) {
-        // Fully closed seamless luminous oval
-        [rainbowRingEl, rainbowAuraEl, rainbowRimEl].forEach((el) => {
+        // Fully revealed ring + organic irregular foil thickness/opacity segments
+        [rainbowRingEl, rainbowAuraEl].forEach((el) => {
           el.removeAttribute('stroke-dasharray');
           el.removeAttribute('stroke-dashoffset');
         });
+        // Irregular organic dash accents so line width & opacity subtly vary around the ring
+        rainbowVar1El.setAttribute('stroke-dasharray', `${(C * 0.16).toFixed(1)} ${(C * 0.09).toFixed(1)} ${(C * 0.11).toFixed(1)} ${(C * 0.14).toFixed(1)} ${(C * 0.22).toFixed(1)} ${(C * 0.28).toFixed(1)}`);
+        rainbowVar1El.setAttribute('stroke-dashoffset', `${(C * 0.12).toFixed(1)}`);
+
+        rainbowVar2El.setAttribute('stroke-dasharray', `${(C * 0.19).toFixed(1)} ${(C * 0.13).toFixed(1)} ${(C * 0.14).toFixed(1)} ${(C * 0.22).toFixed(1)} ${(C * 0.08).toFixed(1)} ${(C * 0.24).toFixed(1)}`);
+        rainbowVar2El.setAttribute('stroke-dashoffset', `${(C * 0.31).toFixed(1)}`);
       } else {
-        // Progressive sweep around the ring ("外側の一輪に淡い七色が順に差す")
+        // Progressive sweep around the ring
         const offset = C * (1 - eased);
-        [rainbowRingEl, rainbowAuraEl, rainbowRimEl].forEach((el) => {
+        [rainbowRingEl, rainbowAuraEl, rainbowVar1El, rainbowVar2El].forEach((el) => {
           el.setAttribute('stroke-dasharray', `${C.toFixed(1)}`);
           el.setAttribute('stroke-dashoffset', `${offset.toFixed(1)}`);
         });
       }
 
-      rainbowGroupEl.setAttribute('opacity', (0.96 * easeOutQuad(rbP)).toFixed(3));
+      rainbowGroupEl.setAttribute('opacity', (cfg.rainbowGroupMaxOpacity * easeOutQuad(rbP)).toFixed(3));
+
+      // Micro near-white foil reflections bloom softly near the end of the rainbow reveal
+      const glintP = clamp((rbP - 0.52) / 0.48, 0, 1);
+      rainbowGlintsEl.setAttribute('opacity', easeOutCubic(glintP).toFixed(3));
     } else {
       rainbowGroupEl.setAttribute('opacity', '0');
+      rainbowGlintsEl.setAttribute('opacity', '0');
     }
 
-    /* 6. Jiu's Gaze & Smile Crossfade (1600..2100ms — AFTER rainbow appears!) */
-    const gazeP = clamp((t - TIMELINE.GAZE_START) / (TIMELINE.GAZE_END - TIMELINE.GAZE_START), 0, 1);
-    artAfterEl.style.opacity = easeInOutSine(gazeP).toFixed(4);
+    /* 6. Jiu's Gaze & Expression via Hard Cel Face-Part Switching (Zero Double Outlines!)
+          - Idle (t = 0): base (with optional brief idle blink handled by idle clock)
+          - 0..159ms: base (still watching drop stretch at leaf tip)
+          - 160..1739ms: down (follows falling drop & watches rainbow bloom on water)
+          - 1740..1889ms: blink (brief closed-eyelid blink; gaze shifts behind closed lid)
+          - 1890..2600ms: viewer (opens looking directly at reader + warmer smile)
+    */
+    if (t <= 0) {
+      // Idle face (base unless mid idle-blink handled in renderIdleClock)
+      if (!isIdleBlinkActive(state.idleClockMs)) {
+        setFacePart('base');
+      }
+    } else if (t < TIMELINE.NECK_END) {
+      setFacePart('base');
+    } else if (t < TIMELINE.BLINK_START) {
+      setFacePart('down');
+    } else if (t < TIMELINE.BLINK_END) {
+      setFacePart('blink');
+    } else {
+      setFacePart('viewer');
+    }
 
-    /* 7. Dialogue Swap & Action Controls (2100..2600ms) */
+    /* 7. Dialogue Swap, Portrait Title Fade, & Action Controls (2100..2600ms) */
     const isPortrait = state.layout === 'tall';
     if (t < TIMELINE.LINE_START) {
+      storyTitleEl.style.opacity = '1';
       dialogueBeforeEl.style.opacity = '1';
       dialogueBeforeEl.style.transform = 'none';
       dialogueBeforeEl.setAttribute('aria-hidden', 'false');
@@ -539,12 +740,15 @@
       replayBtn.style.opacity = '0';
       nextLink.style.opacity = '0';
     } else {
-      // Fade out "ねえ、見て。" (2100..2280ms)
+      // Fade out "ねえ、見て。" (2100..2280ms); on portrait, also visually hide small "雨の泉" subtitle
       const outP = clamp((t - TIMELINE.LINE_START) / 180, 0, 1);
-      dialogueBeforeEl.style.opacity = (1 - easeOutQuad(outP)).toFixed(3);
+      const outAlpha = (1 - easeOutQuad(outP)).toFixed(3);
+      dialogueBeforeEl.style.opacity = outAlpha;
       dialogueBeforeEl.style.transform = isPortrait
         ? `translateX(${(4 * outP).toFixed(1)}px)`
         : `translateY(${(-4 * outP).toFixed(1)}px)`;
+
+      storyTitleEl.style.opacity = isPortrait ? outAlpha : '1';
 
       // Fade in "ほら、にじ。" (2240..2540ms)
       const inP = clamp((t - 2240) / 300, 0, 1);
@@ -563,7 +767,7 @@
         }
       }
 
-      // Reveal "もういちど" and "つぎのお話 →" (2220..2600ms)
+      // Reveal "つぎのお話 →" (primary) and quiet "もういちど" (2220..2600ms)
       if (t >= 2220) {
         stageEl.dataset.controls = 'post';
         replayBtn.hidden = false;
@@ -571,10 +775,11 @@
         const ctrlP = clamp((t - 2220) / 380, 0, 1);
         const ctrlEase = easeOutCubic(ctrlP);
         const ty = (4 * (1 - ctrlEase)).toFixed(1);
-        replayBtn.style.opacity = ctrlEase.toFixed(3);
-        replayBtn.style.transform = `translateY(${ty}px)`;
         nextLink.style.opacity = ctrlEase.toFixed(3);
         nextLink.style.transform = `translateY(${ty}px)`;
+        // Keep "もういちど" softly restrained yet cleanly legible
+        replayBtn.style.opacity = (ctrlEase * 0.84).toFixed(3);
+        replayBtn.style.transform = `translateY(${ty}px)`;
       } else {
         stageEl.dataset.controls = 'pre';
         replayBtn.hidden = true;
@@ -584,9 +789,17 @@
   }
 
   /* ==========================================================================
-     Idle Subtle Droplet Glint (Calm, restrained, once every ~5.6s)
+     Idle Subtle Droplet Glint & Calm Natural Blink (restrained, non-competing)
      ========================================================================== */
-  function renderIdleGlint(clockMs) {
+  function isIdleBlinkActive(clockMs) {
+    if (state.phase !== 'idle' || state.reducedMotion) return false;
+    // Brief 130ms natural blink once every 5.6s (at 3900..4030ms, well offset from glint at 1200..1880ms)
+    const cycle = 5600;
+    const pos = clockMs % cycle;
+    return pos >= 3900 && pos < 4030;
+  }
+
+  function renderIdleClock(clockMs) {
     if (state.phase !== 'idle' || state.reducedMotion) {
       dropletGlintEl.setAttribute('opacity', '0');
       return;
@@ -594,16 +807,20 @@
     const cycle = 5600;
     const sweepDuration = 680;
     const pos = clockMs % cycle;
-    // Glint runs once gently between 1200ms and 1880ms of each calm cycle
+
+    // Gentle droplet glint once per cycle (1200..1880ms)
     if (pos >= 1200 && pos <= 1200 + sweepDuration) {
       const p = (pos - 1200) / sweepDuration;
       const x = -34 + 68 * easeInOutSine(p);
-      const alpha = Math.sin(p * Math.PI) * 0.72;
+      const alpha = Math.sin(p * Math.PI) * 0.68;
       dropletGlintEl.setAttribute('x', x.toFixed(1));
       dropletGlintEl.setAttribute('opacity', alpha.toFixed(3));
     } else {
       dropletGlintEl.setAttribute('opacity', '0');
     }
+
+    // Natural brief blink once per cycle (3900..4030ms), hard cel swap
+    setFacePart(isIdleBlinkActive(clockMs) ? 'blink' : 'base');
   }
 
   /* ==========================================================================
@@ -642,7 +859,7 @@
 
     if (state.phase === 'idle') {
       state.idleClockMs += dt;
-      renderIdleGlint(state.idleClockMs);
+      renderIdleClock(state.idleClockMs);
     } else if (state.phase !== 'afterglow') {
       state.playTimeMs = Math.min(state.playTimeMs + dt, TIMELINE.TOTAL);
 
@@ -667,13 +884,12 @@
     // Strictly ignore input if not idle or if TOC modal is open (spam-click safe)
     if (state.phase !== 'idle' || state.tocOpen) return;
 
-    // Ensure WebAudio context is ready if user enabled sound
     if (state.audioEnabled) {
       audioEngine.resumeIfAllowed();
     }
 
     if (state.reducedMotion) {
-      // Reduced motion: skip drop motion/sway; immediately present serene rainbow & smile
+      // Reduced motion: skip drop motion; immediately present serene rainbow, viewer gaze & line
       stopLoop();
       state.playTimeMs = TIMELINE.TOTAL;
       state.splashSoundPlayed = true;
@@ -700,8 +916,9 @@
     state.dialogueAnnounced = false;
     dialogueLiveEl.textContent = '';
 
+    setFacePart('base');
     renderAtTime(0);
-    renderIdleGlint(0);
+    renderIdleClock(0);
     startLoop();
 
     if (moveFocusToDrop) {
@@ -739,7 +956,7 @@
     state.tocOpen = true;
     state.lastFocusedBeforeToc = triggerEl || document.activeElement;
 
-    // Pause animation & sound while TOC is open (03_BUILD.md)
+    // Pause animation & sound while TOC is open
     stopLoop();
     audioEngine.suspend();
 
@@ -747,7 +964,6 @@
     tocBtn.setAttribute('aria-expanded', 'true');
 
     tocBackdrop.hidden = false;
-    // Trigger CSS open transition on next frame
     requestAnimationFrame(() => {
       tocBackdrop.classList.add('is-open');
     });
@@ -774,13 +990,11 @@
       window.setTimeout(finishClose, 220);
     }
 
-    // Restore focus to the button that opened the drawer
     if (state.lastFocusedBeforeToc && typeof state.lastFocusedBeforeToc.focus === 'function') {
       state.lastFocusedBeforeToc.focus();
     }
     state.lastFocusedBeforeToc = null;
 
-    // Resume playback seamlessly from paused timestamp
     audioEngine.resumeIfAllowed();
     startLoop();
   }
@@ -815,7 +1029,6 @@
   audioBtn.addEventListener('click', toggleAudio);
 
   replayBtn.addEventListener('click', (e) => {
-    // Move focus back to the droplet when triggered via keyboard (detail === 0)
     resetToIdle(e.detail === 0);
   });
 
@@ -847,7 +1060,10 @@
     state.reducedMotion = e.matches;
     if (state.reducedMotion) {
       dropletGlintEl.setAttribute('opacity', '0');
-      if (state.phase === 'idle') stopLoop();
+      if (state.phase === 'idle') {
+        setFacePart('base');
+        stopLoop();
+      }
     } else {
       startLoop();
     }

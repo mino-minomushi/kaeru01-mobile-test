@@ -1,17 +1,16 @@
 /* ==========================================================================
    Ama Yadori — ジウ第一話「ねえ、見て。」
-   Standalone Picture-Book Preview Stylesheet
+   Standalone Picture-Book Preview Stylesheet (Round 2 Revision)
    ========================================================================== */
 
 :root {
-  /* Paper & Ink Palette (01_DIRECTION.md) */
-  --paper-bg: #fae4cc;
-  --paper-light: #fcebd7;
-  --paper-warm: #f4d3b3;
-  --paper-footer: #f9e1c7;
+  /* Paper & Ink Palette */
+  --paper-bg: #f8e2cb;
+  --paper-light: #fcebd8;
+  --paper-warm: #f2d1af;
   --ink: #2c4534;
   --ink-soft: #486250;
-  --ink-muted: #5f7565;
+  --ink-muted: #667b6c;
   --wakaba: #d8d797;
   --focus-ring: #2e5d3e;
 
@@ -85,7 +84,7 @@ html.no-js .js-only {
 }
 
 /* ==========================================================================
-   Main Picture-Book Stage
+   Main Picture-Book Stage — Continuous Textured Watercolor Paper
    ========================================================================== */
 
 .stage {
@@ -98,21 +97,41 @@ html.no-js .js-only {
   justify-content: center;
   align-items: center;
   overflow-x: clip;
-  /* Warm watercolor paper backdrop matching the exact edges of the artwork */
+  /* Organic mottled warm watercolor paper extending seamlessly to all viewport edges */
   background:
-    radial-gradient(ellipse 85% 65% at 12% 8%, rgba(244, 206, 168, 0.58) 0%, rgba(252, 234, 212, 0.25) 48%, transparent 78%),
-    linear-gradient(180deg, #fce8d3 0%, #fae3ca 52%, #f8dfc4 100%);
+    radial-gradient(ellipse 68% 44% at 8% 4%, rgba(235, 195, 152, 0.54) 0%, rgba(246, 219, 188, 0.24) 48%, transparent 78%),
+    radial-gradient(ellipse 52% 38% at 88% 12%, rgba(255, 241, 224, 0.62) 0%, transparent 70%),
+    radial-gradient(ellipse 75% 42% at 22% 96%, rgba(241, 209, 176, 0.44) 0%, rgba(250, 226, 200, 0.16) 52%, transparent 80%),
+    radial-gradient(ellipse 62% 36% at 82% 94%, rgba(252, 234, 213, 0.52) 0%, transparent 74%),
+    linear-gradient(178deg, #f9e4ce 0%, #f8e0c7 46%, #f9e1c7 82%, #f6dcc0 100%);
 }
 
-/* Subtle warm paper grain overlay on stage */
+/* Continuous watercolor paper fiber texture across the entire stage (above & below art) */
 .stage::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  z-index: 1;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.38 0 0 0 0.62  0 0.32 0 0 0.56  0 0 0.26 0 0.48  0 0 0 0.72 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+/* Subtle paper mottling layer above stage edges for seamless book-paper continuity */
+.stage::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+  opacity: 0.04;
+  mix-blend-mode: multiply;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0.25'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23m)'/%3E%3C/svg%3E");
+  background-size: 320px 320px;
 }
 
 /* ==========================================================================
@@ -168,7 +187,7 @@ html.no-js .js-only {
   border: 0;
   color: var(--ink);
   font-family: var(--font-ja);
-  font-size: clamp(13px, 1.25vw, 16px);
+  font-size: clamp(13.5px, 1.25vw, 16px);
   letter-spacing: 0.14em;
   line-height: 1.2;
   cursor: pointer;
@@ -185,7 +204,7 @@ html.no-js .js-only {
 
 .text-btn:hover,
 .icon-btn:hover {
-  background-color: rgba(255, 249, 240, 0.48);
+  background-color: rgba(255, 249, 240, 0.44);
 }
 
 .text-btn:active,
@@ -258,16 +277,16 @@ button:focus-visible {
   -webkit-user-select: none;
 }
 
-/* Soft top feathering when art sits below extended sky paper */
+/* Soft top feathering when wide art sits at bottom below extended sky paper (1440x900) */
 .art-frame.feather-top .art-picture {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24px, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 24px, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 34px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 34px, #000 100%);
 }
 
-/* Soft top + bottom feathering for tall portrait mode */
+/* Soft top + bottom feathering for tall portrait mode so cream paper edges blend seamlessly */
 .art-frame.feather-both .art-picture {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26px, #000 calc(100% - 10px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 26px, #000 calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 30px, #000 calc(100% - 14px), transparent 100%);
 }
 
 /* Refined picture-book plate shadow only when portrait tablet has side paper margins */
@@ -296,9 +315,40 @@ button:focus-visible {
   object-fit: fill;
 }
 
-.art-after {
+/* ==========================================================================
+   Face-Part Overlay (README_PARTS.md exact rect, soft feathered border, hard cel swap)
+   ========================================================================== */
+
+.face-stage {
+  position: absolute;
+  /* Wide default: (830, 180, 470, 380) in 1672x941 */
+  left: 49.641148%;
+  top: 19.128587%;
+  width: 28.110048%;
+  height: 40.382572%;
+  z-index: 6;
+  pointer-events: none;
+  /* Soft elliptical feather mask: 100% opaque across eyes+mouth, smoothly feathered to 0 at edges */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, #000 76%, transparent 99%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, #000 76%, transparent 99%);
+}
+
+.face-part {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   opacity: 0;
-  will-change: opacity;
+  /* Zero opacity transition: crisp cel switching guarantees zero double outlines */
+  pointer-events: none;
+}
+
+.face-part img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
 }
 
 /* SVG Effects Layer */
@@ -314,10 +364,10 @@ button:focus-visible {
 
 .svg-guide-text {
   font-family: var(--font-ja);
-  font-size: 20px;
+  font-size: 21px;
   fill: var(--ink);
-  letter-spacing: 0.1em;
-  opacity: 0.92;
+  letter-spacing: 0.12em;
+  opacity: 0.90;
 }
 
 /* ==========================================================================
@@ -348,7 +398,7 @@ button:focus-visible {
 }
 
 .drop-btn:hover {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
 }
 
 .drop-btn:focus-visible {
@@ -359,7 +409,7 @@ button:focus-visible {
 }
 
 .guide-btn {
-  width: 132px;
+  width: 148px;
   height: 48px;
   min-width: 96px;
   min-height: 48px;
@@ -367,7 +417,7 @@ button:focus-visible {
 }
 
 .guide-btn:hover {
-  background: radial-gradient(ellipse, rgba(255, 250, 240, 0.26) 0%, transparent 72%);
+  background: radial-gradient(ellipse, rgba(255, 250, 240, 0.24) 0%, transparent 72%);
 }
 
 .drop-btn:disabled,
@@ -377,28 +427,28 @@ button:focus-visible {
 }
 
 /* ==========================================================================
-   Title & Dialogue Overlay
+   Title & Dialogue Overlay (PC Wide: enlarged book title ~88px at 1440px, left ~52px)
    ========================================================================== */
 
 .story-copy {
   position: absolute;
   z-index: 18;
-  /* Wide default: open left sky margin matching ref 01 */
-  left: 4.8%;
-  top: 31%;
+  left: 3.65%;
+  top: 29.5%;
   pointer-events: none;
   color: var(--ink);
 }
 
 .story-title {
-  margin: 0 0 0.42em 0;
+  margin: 0 0 0.32em 0;
   font-family: var(--font-ja);
   font-weight: 400;
-  font-size: clamp(32px, 4.7vw, 68px);
-  letter-spacing: 0.2em;
-  line-height: 1.15;
+  font-size: clamp(44px, 6.1vw, 92px);
+  letter-spacing: 0.22em;
+  line-height: 1.12;
   color: var(--ink);
-  text-shadow: 0 1px 10px rgba(252, 236, 216, 0.75);
+  text-shadow: 0 1px 12px rgba(252, 236, 216, 0.72);
+  will-change: opacity;
 }
 
 .dialogue-slot {
@@ -410,12 +460,12 @@ button:focus-visible {
   margin: 0;
   font-family: var(--font-ja);
   font-weight: 400;
-  font-size: clamp(16px, 1.75vw, 25px);
-  letter-spacing: 0.24em;
+  font-size: clamp(19px, 2.05vw, 30px);
+  letter-spacing: 0.30em;
   line-height: 1.5;
   color: var(--ink);
   white-space: nowrap;
-  text-shadow: 0 1px 8px rgba(252, 236, 216, 0.82);
+  text-shadow: 0 1px 10px rgba(252, 236, 216, 0.80);
   will-change: opacity, transform;
 }
 
@@ -427,7 +477,7 @@ button:focus-visible {
 }
 
 /* ==========================================================================
-   Bottom Bar
+   Bottom Bar — Overlaid on Right Cream Paper on PC, Continuous Paper on Mobile
    ========================================================================== */
 
 .bottom-bar {
@@ -436,7 +486,7 @@ button:focus-visible {
   right: 0;
   bottom: 0;
   z-index: 30;
-  padding: 10px calc(28px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(28px + var(--safe-left));
+  padding: 8px calc(32px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(32px + var(--safe-left));
   pointer-events: none;
 }
 
@@ -444,7 +494,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 20px;
+  gap: 22px;
   width: 100%;
 }
 
@@ -453,25 +503,51 @@ button:focus-visible {
   pointer-events: auto;
 }
 
-/* On full-bleed tight-height wide (e.g. 1366x768), place controls cleanly on bright open right book page without boxy pills */
+/* PC wide: overlay cleanly on the bright open right cream page ABOVE the page-edge lines (見本01) */
+.stage[data-layout="wide"] .bottom-bar {
+  padding: 6px calc(36px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(36px + var(--safe-left));
+}
+
+.stage[data-layout="wide"] .bottom-inner {
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 24px;
+}
+
 .stage[data-layout="wide"] .bottom-inner .text-btn {
   background: transparent;
   padding: 6px 10px;
-  text-shadow: 0 0 12px rgba(252, 242, 228, 0.96), 0 1px 4px rgba(252, 242, 228, 0.92);
+  text-shadow:
+    0 0 16px rgba(252, 241, 226, 0.98),
+    0 1px 5px rgba(252, 241, 226, 0.94);
 }
 
 .stage[data-layout="wide"] .bottom-inner .text-btn:hover {
   background: rgba(255, 249, 240, 0.56);
 }
 
-.stage[data-layout="wide"]:not(.has-vertical-space) .bottom-inner {
-  justify-content: flex-end;
-  gap: 24px;
+/* Visual hierarchy on PC post-touch: quiet "もういちど" first, then "目次", then primary "つぎのお話 →" */
+.stage[data-layout="wide"] .replay-btn {
+  order: 1;
+  font-size: clamp(12.5px, 0.95vw, 13.5px);
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+  gap: 5px;
+  padding: 6px 8px;
+  margin-right: 4px;
+  opacity: 0;
 }
 
-.stage[data-layout="wide"].has-vertical-space[data-controls="post"] .bottom-inner,
-.stage[data-layout="tall"][data-controls="post"] .bottom-inner {
-  justify-content: space-between;
+.stage[data-layout="wide"] .toc-btn {
+  order: 2;
+  font-size: clamp(14.5px, 1.15vw, 16.5px);
+}
+
+.stage[data-layout="wide"] .next-link {
+  order: 3;
+  font-size: clamp(15.5px, 1.3vw, 18.5px);
+  letter-spacing: 0.16em;
+  opacity: 0;
 }
 
 .replay-btn,
@@ -500,24 +576,19 @@ button:focus-visible {
    Responsive Layout Modes
    ========================================================================== */
 
-/* --- Wide with extra vertical margin (e.g., 1440x900) --- */
+/* --- Wide with extra vertical height (e.g., 1440x900): dock book to bottom, seamless sky paper on top --- */
 .stage[data-layout="wide"].has-vertical-space {
-  justify-content: flex-start;
-  padding-top: 38px;
-  padding-bottom: 48px;
+  justify-content: flex-end;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.stage[data-layout="wide"].has-vertical-space .scene-wrap {
+  align-items: flex-end;
 }
 
 .stage[data-layout="wide"].has-vertical-space .art-frame {
-  width: min(100vw, calc((100dvh - 86px) * 1672 / 941));
-}
-
-.stage[data-layout="wide"].has-vertical-space .bottom-bar {
-  padding-top: 6px;
-  padding-bottom: calc(10px + var(--safe-bottom));
-}
-
-.stage[data-layout="wide"].has-vertical-space .bottom-inner .text-btn {
-  text-shadow: none;
+  width: min(100vw, calc(100dvh * 1672 / 941));
 }
 
 /* --- Short landscape mobile (e.g., 844x390): allow calm vertical scroll --- */
@@ -537,6 +608,7 @@ button:focus-visible {
   .scene-wrap {
     flex: 0 0 auto;
     width: 100%;
+    align-items: flex-start;
   }
 
   .art-frame {
@@ -545,34 +617,29 @@ button:focus-visible {
   }
 
   .story-copy {
-    left: 4.5%;
-    top: 26%;
+    left: 3.8%;
+    top: 25%;
   }
 
   .story-title {
-    font-size: clamp(24px, 4.2vw, 38px);
-    margin-bottom: 0.3em;
+    font-size: clamp(28px, 4.8vw, 44px);
+    margin-bottom: 0.26em;
   }
 
   .dialogue-line {
-    font-size: clamp(13px, 1.8vw, 18px);
+    font-size: clamp(14px, 2.0vw, 20px);
+    letter-spacing: 0.24em;
   }
 
-  .bottom-bar {
+  .stage[data-layout="wide"] .bottom-bar {
     position: relative;
     width: 100%;
-    padding: 8px calc(22px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(22px + var(--safe-left));
-    background: var(--paper-footer);
-    border-top: 1px solid rgba(120, 96, 68, 0.12);
+    padding: 6px calc(22px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(22px + var(--safe-left));
   }
 
-  .stage[data-layout="wide"]:not(.has-vertical-space) .bottom-inner {
+  .stage[data-layout="wide"] .bottom-inner {
     justify-content: flex-end;
-    gap: 20px;
-  }
-
-  .stage[data-layout="wide"]:not(.has-vertical-space)[data-controls="post"] .bottom-inner {
-    justify-content: space-between;
+    gap: 18px;
   }
 
   .stage[data-layout="wide"] .bottom-inner .text-btn {
@@ -583,9 +650,9 @@ button:focus-visible {
 /* --- Portrait / Tall Mode (aspect-ratio <= 1/1: 768x1024, 390x844, 360x800) --- */
 @media (max-aspect-ratio: 1/1) {
   .stage {
-    justify-content: space-between;
-    padding-top: calc(56px + var(--safe-top));
-    padding-bottom: calc(68px + var(--safe-bottom));
+    justify-content: flex-start;
+    padding-top: calc(74px + var(--safe-top));
+    padding-bottom: calc(96px + var(--safe-bottom));
   }
 
   .top-bar {
@@ -598,124 +665,201 @@ button:focus-visible {
 
   .scene-wrap {
     width: 100%;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
   }
 
   .art-frame {
     aspect-ratio: 966 / 1628;
-    width: min(100vw, calc((100dvh - 132px) * 966 / 1628));
+    /* Keep hood top at ~10-13% of viewport height on 390x844 / 360x800 / 768x1024 */
+    width: min(100vw, calc((100dvh - 170px) * 966 / 1628));
   }
 
+  /* Portrait face-part crop rect: (350, 300, 570, 460) in 966x1628 */
+  .face-stage {
+    left: 36.231884%;
+    top: 18.427518%;
+    width: 59.006211%;
+    height: 28.255528%;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 52% 54%, #000 76%, transparent 99%);
+    mask-image: radial-gradient(ellipse 50% 50% at 52% 54%, #000 76%, transparent 99%);
+  }
+
+  /* ~14.5px effective CSS size at 390px viewport (36 * 390 / 966 = 14.53px) */
   .svg-guide-text {
-    font-size: 24px;
+    font-size: 36px;
     letter-spacing: 0.08em;
   }
 
-  /* Portrait typography: small horizontal title top-left + vertical single-column dialogue (01_DIRECTION.md) */
+  /* Portrait typography: small horizontal title + large vertical dialogue (~30px), soft cream veil over foliage */
   .story-copy {
-    left: 6.2%;
-    top: 3.5%;
+    left: 5.8%;
+    top: 2.2%;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    padding: 8px 14px 16px 8px;
+    margin: -8px 0 0 -8px;
+    /* Softly lighten dappled foliage behind the vertical text without any visible box */
+    background: radial-gradient(ellipse 92% 84% at 44% 46%, rgba(251, 234, 214, 0.72) 0%, rgba(251, 234, 214, 0.34) 56%, transparent 100%);
   }
 
   .story-title {
     margin: 0 0 10px 0;
-    font-size: clamp(13px, 3.5vw, 17px);
+    font-size: clamp(13px, 3.4vw, 16px);
     letter-spacing: 0.24em;
     color: var(--ink-soft);
     line-height: 1.3;
+    text-shadow: 0 1px 8px rgba(252, 236, 216, 0.85);
   }
 
   .dialogue-slot {
     position: relative;
-    min-height: 180px;
-    min-width: 1.8em;
+    min-height: 230px;
+    min-width: 2.1em;
   }
 
   .dialogue-line {
     writing-mode: vertical-rl;
     text-orientation: upright;
-    font-size: clamp(22px, 6.2vw, 31px);
-    letter-spacing: 0.22em;
-    line-height: 1.35;
+    font-size: clamp(28px, 7.8vw, 33px);
+    letter-spacing: 0.11em;
+    line-height: 1.28;
+    font-feature-settings: "vhal" 1, "halt" 1;
+    text-shadow: 0 1px 10px rgba(252, 236, 216, 0.90);
   }
 
+  /* Tighten punctuation gaps so "ねえ、見て。" and "ほら、にじ。" read in one calm breath */
+  .dialogue-line .punct {
+    display: inline-block;
+    margin-top: -0.20em;
+    margin-bottom: -0.18em;
+  }
+
+  /* In afterglow on portrait, "雨の泉" hides visually and "ほら、にじ。" rises cleanly into the upper-left space */
   .dialogue-after {
-    top: 0;
-    left: 0;
+    top: -18px;
+    left: 2px;
   }
 
-  /* Portrait bottom bar sits cleanly on warm cream paper below the book edge */
+  /* Portrait bottom controls: continuous paper, primary row (目次 left / つぎのお話 → right), quiet もういちど stepped below */
   .bottom-bar {
-    padding: 8px calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    padding: 4px calc(20px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(20px + var(--safe-left));
   }
 
   .bottom-inner {
-    justify-content: flex-start;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    row-gap: 4px;
+    column-gap: 12px;
   }
 
-  .stage[data-controls="post"] .bottom-inner {
-    justify-content: space-between;
-  }
-
-  .bottom-bar .text-btn {
-    font-size: clamp(12.5px, 3.5vw, 15.5px);
-    letter-spacing: 0.08em;
+  .toc-btn {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    font-size: clamp(14.5px, 3.9vw, 16px);
+    letter-spacing: 0.12em;
     padding: 6px 8px;
+    margin-left: -8px;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .next-link {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    font-size: clamp(17px, 4.6vw, 19px);
+    letter-spacing: 0.12em;
+    padding: 6px 8px;
+    margin-right: -8px;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .replay-btn {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+    padding: 4px 14px;
+    min-height: 44px;
+    margin-top: 0;
     gap: 5px;
     white-space: nowrap;
   }
 
   .book-icon {
-    width: 20px;
-    height: 15px;
+    width: 22px;
+    height: 16px;
   }
 
   .ctrl-icon {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
   }
 }
 
-/* Portrait tablet (768x1024): refined typography scale */
+/* Portrait tablet (768x1024): refined scale keeping hood at ~10-12% */
 @media (max-aspect-ratio: 1/1) and (min-width: 600px) {
+  .stage {
+    padding-top: calc(76px + var(--safe-top));
+    padding-bottom: calc(100px + var(--safe-bottom));
+  }
+
   .top-bar {
     padding: calc(18px + var(--safe-top)) 32px 10px 32px;
   }
 
+  .art-frame {
+    width: min(100vw, calc((100dvh - 180px) * 966 / 1628));
+  }
+
   .story-copy {
-    left: 6.5%;
-    top: 4.5%;
+    left: 6.2%;
+    top: 3.0%;
   }
 
   .story-title {
     font-size: 16px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .dialogue-line {
-    font-size: 29px;
+    font-size: 32px;
   }
 
   .bottom-bar {
-    padding: 10px 32px calc(18px + var(--safe-bottom)) 32px;
+    padding: 6px 36px calc(12px + var(--safe-bottom)) 36px;
   }
 
-  .bottom-bar .text-btn {
-    font-size: 15.5px;
-    padding: 6px 12px;
-    gap: 8px;
+  .toc-btn {
+    font-size: 16px;
+  }
+
+  .next-link {
+    font-size: 19px;
+  }
+
+  .replay-btn {
+    font-size: 13px;
   }
 }
 
-/* Narrow phone (360px): ensure zero overlap between もういちど / 目次 / つぎのお話 → */
+/* Narrow phone (360px): generous spacing, zero overlap */
 @media (max-width: 380px) {
+  .stage {
+    padding-top: calc(68px + var(--safe-top));
+    padding-bottom: calc(92px + var(--safe-bottom));
+  }
+
   .top-bar {
     padding-left: 16px;
     padding-right: 16px;
@@ -726,19 +870,16 @@ button:focus-visible {
   }
 
   .bottom-bar {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
 
-  .bottom-inner {
-    gap: 4px;
+  .toc-btn {
+    font-size: 14px;
   }
 
-  .bottom-bar .text-btn {
-    font-size: 12.5px;
-    letter-spacing: 0.04em;
-    padding: 6px 6px;
-    gap: 4px;
+  .next-link {
+    font-size: 17px;
   }
 }
 

@@ -11,7 +11,7 @@
 <body>
   <a class="skip-link" href="#story-controls">操作へ移動</a>
 
-  <main id="stage" class="stage" data-state="idle" data-layout="wide">
+  <main id="stage" class="stage" data-state="idle" data-layout="wide" data-face="base" data-controls="pre">
     <!-- Top bar -->
     <header class="top-bar">
       <a class="brand-link" href="https://ru-amayadori.com/" rel="noopener">Ama Yadori</a>
@@ -45,12 +45,12 @@
     <!-- Picture-book art stage -->
     <section class="scene-wrap" aria-label="ジウ第一話「雨の泉」の場面">
       <div class="art-frame" id="art-frame">
-        <!-- Base artwork (Before: Jiu looking at leaf tip) -->
-        <picture class="art-picture art-before" id="art-before">
-          <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_before.webp" type="image/webp">
-          <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_before.webp" type="image/webp">
+        <!-- Single base artwork (v2 Before only — no full-scene crossfade) -->
+        <picture class="art-picture art-base" id="art-base">
+          <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_before_v2.webp" type="image/webp">
+          <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_before_v2.webp" type="image/webp">
           <img
-            src="https://img.ru-amayadori.com/jiu_ep1/wide_before.webp"
+            src="https://img.ru-amayadori.com/jiu_ep1/wide_before_v2.webp"
             alt="雨上がりの泉。大きな葉の上でジウが両手をつき、小さなアマガエルと一緒に葉先を見つめている飛び出す絵本"
             width="1672"
             height="941"
@@ -60,20 +60,24 @@
           >
         </picture>
 
-        <!-- After artwork (Jiu looking toward viewer and smiling) -->
-        <picture class="art-picture art-after" id="art-after" aria-hidden="true">
-          <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_after.webp" type="image/webp">
-          <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_after.webp" type="image/webp">
-          <img
-            src="https://img.ru-amayadori.com/jiu_ep1/wide_after.webp"
-            alt=""
-            width="1672"
-            height="941"
-            decoding="async"
-            fetchpriority="low"
-            draggable="false"
-          >
-        </picture>
+        <!-- Face-part overlay (locked to exact README_PARTS.md crop rect, soft feathered edge, hard cel switch) -->
+        <div class="face-stage js-only" id="face-stage" aria-hidden="true">
+          <picture class="face-part" id="face-down">
+            <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_face_down_v2.webp" type="image/webp">
+            <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_face_down.webp" type="image/webp">
+            <img src="https://img.ru-amayadori.com/jiu_ep1/wide_face_down.webp" alt="" decoding="async" draggable="false">
+          </picture>
+          <picture class="face-part" id="face-blink">
+            <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_face_blink_v2.webp" type="image/webp">
+            <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_face_blink.webp" type="image/webp">
+            <img src="https://img.ru-amayadori.com/jiu_ep1/wide_face_blink.webp" alt="" decoding="async" draggable="false">
+          </picture>
+          <picture class="face-part" id="face-viewer">
+            <source media="(max-aspect-ratio: 1/1)" srcset="https://img.ru-amayadori.com/jiu_ep1/tall_face_viewer_v2.webp" type="image/webp">
+            <source srcset="https://img.ru-amayadori.com/jiu_ep1/wide_face_viewer.webp" type="image/webp">
+            <img src="https://img.ru-amayadori.com/jiu_ep1/wide_face_viewer.webp" alt="" decoding="async" draggable="false">
+          </picture>
+        </div>
 
         <!-- SVG Effects Layer (locked 1:1 to artwork pixel coordinates) -->
         <svg
@@ -85,133 +89,207 @@
           focusable="false"
         >
           <defs>
-            <!-- Water droplet shading -->
-            <radialGradient id="drop-body-grad" cx="38%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
-              <stop offset="28%" stop-color="#e3f4f7" stop-opacity="0.72"/>
-              <stop offset="68%" stop-color="#96cbd6" stop-opacity="0.58"/>
-              <stop offset="88%" stop-color="#e5c9a8" stop-opacity="0.52"/>
-              <stop offset="100%" stop-color="#608f9b" stop-opacity="0.62"/>
+            <!-- Transparent refractive water droplet shading (paper-coherent, warm lower caustic) -->
+            <radialGradient id="drop-body-grad" cx="42%" cy="32%" r="68%" fx="34%" fy="26%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+              <stop offset="32%" stop-color="#eef7f9" stop-opacity="0.14"/>
+              <stop offset="58%" stop-color="#b4d9e2" stop-opacity="0.26"/>
+              <stop offset="78%" stop-color="#f6dec0" stop-opacity="0.54"/>
+              <stop offset="93%" stop-color="#e8c39b" stop-opacity="0.62"/>
+              <stop offset="100%" stop-color="#7c8f7d" stop-opacity="0.48"/>
             </radialGradient>
 
-            <linearGradient id="drop-prism-grad" x1="15%" y1="20%" x2="85%" y2="85%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
-              <stop offset="40%" stop-color="#b4e4ec" stop-opacity="0.32"/>
-              <stop offset="72%" stop-color="#f7d5b4" stop-opacity="0.48"/>
-              <stop offset="100%" stop-color="#c9b8eb" stop-opacity="0.38"/>
+            <linearGradient id="drop-upper-refract" x1="18%" y1="8%" x2="82%" y2="72%">
+              <stop offset="0%" stop-color="#699da8" stop-opacity="0.42"/>
+              <stop offset="36%" stop-color="#a6d2dc" stop-opacity="0.22"/>
+              <stop offset="62%" stop-color="#ffffff" stop-opacity="0.04"/>
+              <stop offset="86%" stop-color="#f4c58e" stop-opacity="0.46"/>
+              <stop offset="100%" stop-color="#c49a76" stop-opacity="0.34"/>
+            </linearGradient>
+
+            <radialGradient id="drop-warm-belly" cx="52%" cy="84%" r="44%">
+              <stop offset="0%" stop-color="#fff8e3" stop-opacity="0.88"/>
+              <stop offset="46%" stop-color="#f9d8a9" stop-opacity="0.64"/>
+              <stop offset="82%" stop-color="#d5e9ef" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+
+            <linearGradient id="drop-rim-stroke" x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stop-color="#5d7854" stop-opacity="0.52"/>
+              <stop offset="35%" stop-color="#5a7f86" stop-opacity="0.44"/>
+              <stop offset="72%" stop-color="#8b7a5e" stop-opacity="0.54"/>
+              <stop offset="100%" stop-color="#6b8075" stop-opacity="0.42"/>
             </linearGradient>
 
             <linearGradient id="drop-glint-grad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-              <stop offset="45%" stop-color="#ffffff" stop-opacity="0.95"/>
-              <stop offset="55%" stop-color="#fffdf4" stop-opacity="0.95"/>
+              <stop offset="44%" stop-color="#ffffff" stop-opacity="0.88"/>
+              <stop offset="56%" stop-color="#fffdf4" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+
+            <linearGradient id="pre-reflect-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.58"/>
+              <stop offset="55%" stop-color="#fff9eb" stop-opacity="0.30"/>
               <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
             </linearGradient>
 
             <clipPath id="drop-clip">
-              <path d="M 0,-2 C 1,-1 7,12 13,22 C 17,29 16,39 10,44 C 4,48 -4,48 -10,44 C -16,39 -17,29 -13,22 C -7,12 -1,-1 0,-2 Z"/>
+              <path d="M 0,-2 C 1.4,0.5 7.4,12.5 12.8,22.2 C 16.4,28.8 15.6,38.4 9.8,43.2 C 4.2,47.4 -4.2,47.4 -9.8,43.2 C -15.6,38.4 -16.4,28.8 -12.8,22.2 C -7.4,12.5 -1.4,0.5 0,-2 Z"/>
             </clipPath>
 
-            <!-- Soft foil rainbow gradient across the ring -->
-            <linearGradient id="rainbow-foil-grad" x1="0%" y1="35%" x2="100%" y2="65%">
-              <stop offset="0%" stop-color="#ff9ab6" stop-opacity="0.92"/>
-              <stop offset="16%" stop-color="#ffc68a" stop-opacity="0.95"/>
-              <stop offset="33%" stop-color="#fff094" stop-opacity="0.98"/>
-              <stop offset="50%" stop-color="#92f0ca" stop-opacity="0.96"/>
-              <stop offset="67%" stop-color="#85d5ff" stop-opacity="0.95"/>
-              <stop offset="84%" stop-color="#bda6ff" stop-opacity="0.92"/>
-              <stop offset="100%" stop-color="#ffa2ce" stop-opacity="0.90"/>
+            <!-- Delicate paper-foil seven-color rainbow gradient (tall/mobile balanced, pearlescent foil) -->
+            <linearGradient id="rainbow-foil-tall" x1="2%" y1="44%" x2="98%" y2="56%">
+              <stop offset="0%" stop-color="#f8aac2" stop-opacity="0.72"/>
+              <stop offset="15%" stop-color="#ffd09b" stop-opacity="0.86"/>
+              <stop offset="32%" stop-color="#fff6ae" stop-opacity="0.96"/>
+              <stop offset="50%" stop-color="#9cf2d2" stop-opacity="0.92"/>
+              <stop offset="68%" stop-color="#96daff" stop-opacity="0.86"/>
+              <stop offset="84%" stop-color="#c8b6f8" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="#f6aecb" stop-opacity="0.70"/>
             </linearGradient>
 
-            <!-- Pearlescent rim highlight along upper arc -->
-            <linearGradient id="rainbow-rim-grad" x1="8%" y1="0%" x2="92%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
-              <stop offset="34%" stop-color="#fffef6" stop-opacity="0.92"/>
-              <stop offset="54%" stop-color="#ffffff" stop-opacity="0.98"/>
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.22"/>
+            <!-- Brighter paper-foil rainbow gradient for PC (+25% crisp luminance, soft pearlescent tips) -->
+            <linearGradient id="rainbow-foil-wide" x1="2%" y1="42%" x2="98%" y2="58%">
+              <stop offset="0%" stop-color="#faa8c4" stop-opacity="0.86"/>
+              <stop offset="15%" stop-color="#ffd396" stop-opacity="0.95"/>
+              <stop offset="32%" stop-color="#fff9b8" stop-opacity="1.0"/>
+              <stop offset="50%" stop-color="#9ff8d8" stop-opacity="0.98"/>
+              <stop offset="68%" stop-color="#9ce2ff" stop-opacity="0.94"/>
+              <stop offset="84%" stop-color="#ccbaf9" stop-opacity="0.88"/>
+              <stop offset="100%" stop-color="#f8b0d0" stop-opacity="0.84"/>
             </linearGradient>
 
-            <!-- Subtle filters for watercolor/foil softness -->
-            <filter id="rainbow-aura-blur" x="-30%" y="-60%" width="160%" height="220%">
-              <feGaussianBlur stdDeviation="6.5"/>
+            <!-- Subtle broken white-gold pearlescent glint along upper foil edge -->
+            <linearGradient id="rainbow-rim-grad" x1="6%" y1="10%" x2="94%" y2="90%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+              <stop offset="22%" stop-color="#fffdf2" stop-opacity="0.82"/>
+              <stop offset="42%" stop-color="#ffffff" stop-opacity="0.92"/>
+              <stop offset="62%" stop-color="#f2fffb" stop-opacity="0.76"/>
+              <stop offset="84%" stop-color="#fff5fa" stop-opacity="0.54"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.10"/>
+            </linearGradient>
+
+            <!-- Restrained soft sheen (no heavy neon halo; paper texture stays visible) -->
+            <filter id="rainbow-sheen-blur" x="-20%" y="-50%" width="140%" height="200%">
+              <feGaussianBlur stdDeviation="2.6"/>
             </filter>
-            <filter id="rainbow-crisp-blur" x="-20%" y="-40%" width="140%" height="180%">
-              <feGaussianBlur stdDeviation="1.0"/>
+
+            <!-- Subtle paper-grain edge modulation so foil feels stamped on textured paper -->
+            <filter id="rainbow-paper-grain" x="-15%" y="-35%" width="130%" height="170%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.085" numOctaves="2" seed="7" result="grain"/>
+              <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.0" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+              <feGaussianBlur in="warped" stdDeviation="0.45"/>
             </filter>
+
+            <filter id="glint-soft" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="1.1"/>
+            </filter>
+
             <filter id="drop-shadow" x="-50%" y="-30%" width="200%" height="200%">
-              <feDropShadow dx="1.5" dy="3.5" stdDeviation="2.5" flood-color="#3c5e63" flood-opacity="0.26"/>
+              <feDropShadow dx="1.2" dy="3.2" stdDeviation="2.2" flood-color="#48635f" flood-opacity="0.18"/>
             </filter>
 
-            <!-- Occlusion mask so water ripples/rainbow tuck naturally behind frog & floating leaf -->
+            <!-- Occlusion mask so water ripples & rainbow tuck naturally behind frog & floating leaf -->
             <mask id="water-occlude-mask" maskUnits="userSpaceOnUse">
               <rect id="mask-bg" x="0" y="0" width="1672" height="941" fill="#ffffff"/>
-              <ellipse id="mask-lilypad" cx="436" cy="796" rx="134" ry="29" fill="#000000"/>
-              <polygon id="mask-frog" points="374,798 388,756 436,738 474,716 508,714 528,730 512,770 502,804 510,836 410,840" fill="#000000"/>
+              <ellipse id="mask-lilypad" cx="296" cy="795" rx="133" ry="27" fill="#000000"/>
+              <polygon id="mask-frog" points="236,792 254,744 292,718 332,682 385,692 385,704 362,744 372,796 280,800" fill="#000000"/>
             </mask>
 
-            <!-- Wide-enough curved path so all 7 chars "しずくにふれる" never clip -->
-            <path id="guide-text-path" d="M 352,612 Q 462,556 564,588"/>
+            <!-- Curved guide text path (updated per layout in app.js) -->
+            <path id="guide-text-path" d="M 442,604 Q 552,554 646,584"/>
           </defs>
 
-          <!-- Water reaction group (ripples + splash + rainbow foil ring) -->
+          <!-- Water reaction group (idle premonition ripples + impact + ripples + foil rainbow) -->
           <g id="water-group" mask="url(#water-occlude-mask)">
-            <!-- Subtle calm impact splash bloom -->
-            <g id="splash-bloom" opacity="0">
-              <ellipse id="splash-core" cx="579" cy="795" rx="8" ry="2.5" fill="#ffffff" opacity="0.85"/>
-              <circle id="splash-bead-l" cx="574" cy="788" r="2.6" fill="#f7fdff" opacity="0.82"/>
-              <circle id="splash-bead-c" cx="579" cy="782" r="3.4" fill="#ffffff" opacity="0.88"/>
-              <circle id="splash-bead-r" cx="585" cy="789" r="2.3" fill="#f7fdff" opacity="0.78"/>
+            <!-- Idle delicate white premonition ripples right below the hanging droplet -->
+            <g id="pre-ripples" opacity="1">
+              <line id="pre-reflect-line" x1="669" y1="736" x2="669" y2="770" stroke="url(#pre-reflect-grad)" stroke-width="1.45" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.58"/>
+              <ellipse id="pre-ripple-1" cx="669" cy="772" rx="44" ry="7.2" fill="none" stroke="#fffef9" stroke-width="1.4" opacity="0.78"/>
+              <ellipse id="pre-ripple-2" cx="669" cy="772" rx="76" ry="12.2" fill="none" stroke="#fffef9" stroke-width="1.15" opacity="0.58"/>
+              <ellipse id="pre-ripple-3" cx="669" cy="772" rx="108" ry="17.2" fill="none" stroke="#fffef9" stroke-width="0.95" opacity="0.36"/>
             </g>
 
-            <!-- Ripple 1 (inner ellipse) -->
-            <ellipse
-              id="ripple-1"
-              cx="579" cy="795" rx="12" ry="3.5"
-              fill="none"
-              stroke="#fffdf7"
-              stroke-width="2.1"
-              opacity="0"
-            />
+            <!-- Subtle calm impact splash bloom -->
+            <g id="splash-bloom" opacity="0">
+              <ellipse id="splash-core" cx="669" cy="772" rx="8" ry="2.5" fill="#ffffff" opacity="0.85"/>
+              <circle id="splash-bead-l" cx="664" cy="765" r="2.6" fill="#f7fdff" opacity="0.82"/>
+              <circle id="splash-bead-c" cx="669" cy="759" r="3.4" fill="#ffffff" opacity="0.88"/>
+              <circle id="splash-bead-r" cx="675" cy="766" r="2.3" fill="#f7fdff" opacity="0.78"/>
+            </g>
 
-            <!-- Ripple 2 (outer ellipse) -->
-            <ellipse
-              id="ripple-2"
-              cx="579" cy="795" rx="12" ry="3.5"
-              fill="none"
-              stroke="#fffdf7"
-              stroke-width="1.6"
-              opacity="0"
-            />
+            <!-- Concentric white water ripples of varying opacity around the rainbow -->
+            <ellipse id="ripple-1" cx="669" cy="772" rx="12" ry="3.5" fill="none" stroke="#fffef8" stroke-width="1.65" opacity="0"/>
+            <ellipse id="ripple-2" cx="669" cy="772" rx="12" ry="3.5" fill="none" stroke="#fffef8" stroke-width="1.25" opacity="0"/>
+            <ellipse id="ripple-3" cx="669" cy="772" rx="12" ry="3.5" fill="none" stroke="#fffef8" stroke-width="1.55" opacity="0"/>
+            <ellipse id="ripple-4" cx="669" cy="772" rx="12" ry="3.5" fill="none" stroke="#fffef8" stroke-width="0.95" opacity="0"/>
 
-            <!-- Seven-color iridescent foil rainbow ring -->
+            <!-- Seven-color paper-foil rainbow ring (organic irregularity + fine white-foil glints) -->
             <g id="rainbow-group" opacity="0">
+              <!-- Restrained watercolor sheen (paper grain visible through it) -->
               <ellipse
                 id="rainbow-aura"
-                cx="579" cy="795" rx="242" ry="39"
+                cx="669" cy="772" rx="215" ry="36"
                 fill="none"
-                stroke="url(#rainbow-foil-grad)"
-                stroke-width="18"
-                filter="url(#rainbow-aura-blur)"
-                opacity="0.54"
+                stroke="url(#rainbow-foil-wide)"
+                stroke-width="10"
+                filter="url(#rainbow-sheen-blur)"
+                opacity="0.36"
               />
+              <!-- Primary foil band with subtle paper-grain edge modulation -->
               <ellipse
                 id="rainbow-ring"
-                cx="579" cy="795" rx="242" ry="39"
+                cx="669" cy="772" rx="215" ry="36"
                 fill="none"
-                stroke="url(#rainbow-foil-grad)"
-                stroke-width="5.2"
+                stroke="url(#rainbow-foil-wide)"
+                stroke-width="4.4"
                 stroke-linecap="round"
-                filter="url(#rainbow-crisp-blur)"
-                opacity="0.95"
+                filter="url(#rainbow-paper-grain)"
+                opacity="0.88"
+              />
+              <!-- Irregular broken width & opacity foil highlights -->
+              <ellipse
+                id="rainbow-var-1"
+                cx="669" cy="772" rx="215" ry="36"
+                fill="none"
+                stroke="url(#rainbow-foil-wide)"
+                stroke-width="6.2"
+                stroke-linecap="round"
+                filter="url(#rainbow-paper-grain)"
+                opacity="0.44"
               />
               <ellipse
-                id="rainbow-rim"
-                cx="579" cy="795" rx="242" ry="39"
+                id="rainbow-var-2"
+                cx="669" cy="772" rx="215" ry="36"
                 fill="none"
                 stroke="url(#rainbow-rim-grad)"
-                stroke-width="1.8"
-                opacity="0.82"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                opacity="0.72"
               />
+              <!-- Micro near-white foil reflections on yellow, cyan-green, and peach-pink spots -->
+              <g id="rainbow-glints" opacity="0">
+                <!-- Glint 1: Yellow segment (upper-left/top) -->
+                <g id="glint-yellow">
+                  <ellipse cx="0" cy="0" rx="22" ry="2.6" fill="#fffef4" filter="url(#glint-soft)" opacity="0.88"/>
+                  <path d="M -10,0 L -1.4,-1.1 L 0,-6.8 L 1.4,-1.1 L 10,0 L 1.4,1.1 L 0,6.8 L -1.4,1.1 Z" fill="#ffffff" opacity="0.96"/>
+                </g>
+                <!-- Glint 2: Cyan-green segment (upper-right) -->
+                <g id="glint-cyan">
+                  <ellipse cx="0" cy="0" rx="18" ry="2.2" fill="#f4fffe" filter="url(#glint-soft)" opacity="0.84"/>
+                  <path d="M -8,0 L -1.2,-1.0 L 0,-5.4 L 1.2,-1.0 L 8,0 L 1.2,1.0 L 0,5.4 L -1.2,1.0 Z" fill="#ffffff" opacity="0.94"/>
+                </g>
+                <!-- Glint 3: Peach-pink segment (far-left/outer curve) -->
+                <g id="glint-pink">
+                  <ellipse cx="0" cy="0" rx="13" ry="1.9" fill="#fff7fa" filter="url(#glint-soft)" opacity="0.74"/>
+                  <path d="M -6.2,0 L -0.9,-0.8 L 0,-4.4 L 0.9,-0.8 L 6.2,0 L 0.9,0.8 L 0,4.4 L -0.9,0.8 Z" fill="#fffdf9" opacity="0.88"/>
+                </g>
+                <!-- Subtle extra pinpoint foil flecks -->
+                <circle id="glint-dot-1" cx="0" cy="0" r="1.7" fill="#ffffff" opacity="0.92"/>
+                <circle id="glint-dot-2" cx="0" cy="0" r="1.5" fill="#fffdf4" opacity="0.86"/>
+                <circle id="glint-dot-3" cx="0" cy="0" r="1.4" fill="#f7ffff" opacity="0.82"/>
+              </g>
             </g>
           </g>
 
@@ -222,47 +300,69 @@
             </text>
             <path
               id="guide-line"
-              d="M 526,606 Q 558,622 572,650"
+              d="M 608,596 Q 642,616 658,652"
               fill="none"
-              stroke="#2e4736"
-              stroke-width="1.5"
+              stroke="#2c4534"
+              stroke-width="1.35"
               stroke-linecap="round"
-              opacity="0.76"
+              opacity="0.74"
             />
           </g>
 
           <!-- Tiny residual dewdrop left momentarily on leaf tip after detachment -->
-          <circle id="tip-residue" cx="579" cy="664" r="3.2" fill="#edf9fb" opacity="0"/>
+          <circle id="tip-residue" cx="669" cy="670" r="3.4" fill="#f6fbfa" opacity="0"/>
 
           <!-- Thin filament stretched during initial detachment -->
-          <line id="drop-filament" x1="579" y1="664" x2="579" y2="674" stroke="#e9f6f8" stroke-width="1.8" stroke-linecap="round" opacity="0"/>
+          <line id="drop-filament" x1="669" y1="670" x2="669" y2="682" stroke="#f2f9f9" stroke-width="1.7" stroke-linecap="round" opacity="0"/>
 
-          <!-- Interactive Droplet hanging from leaf tip -->
-          <g id="droplet-group" transform="translate(579, 664)" filter="url(#drop-shadow)">
+          <!-- Interactive Droplet hanging from leaf tip (transparent refraction, warm lower belly, rim reflections) -->
+          <g id="droplet-group" transform="translate(669, 670)" filter="url(#drop-shadow)">
             <g id="droplet-shape">
+              <!-- Base transparent refractive body -->
               <path
-                d="M 0,-2 C 1,-1 7,12 13,22 C 17,29 16,39 10,44 C 4,48 -4,48 -10,44 C -16,39 -17,29 -13,22 C -7,12 -1,-1 0,-2 Z"
+                d="M 0,-2 C 1.4,0.5 7.4,12.5 12.8,22.2 C 16.4,28.8 15.6,38.4 9.8,43.2 C 4.2,47.4 -4.2,47.4 -9.8,43.2 C -15.6,38.4 -16.4,28.8 -12.8,22.2 C -7.4,12.5 -1.4,0.5 0,-2 Z"
                 fill="url(#drop-body-grad)"
-                stroke="#496e75"
-                stroke-opacity="0.34"
-                stroke-width="1.15"
+                stroke="url(#drop-rim-stroke)"
+                stroke-width="1.05"
               />
+              <!-- Subtle internal sky & warm-paper refraction -->
               <path
-                d="M 0,1 C 1,2 6,13 11,22 C 14.5,28 13.5,37 8.5,41 C 3.5,44.5 -3.5,44.5 -8.5,41 C -13.5,37 -14.5,28 -11,22 C -6,13 -1,2 0,1 Z"
-                fill="url(#drop-prism-grad)"
+                d="M 0,1 C 1.2,3 6.2,13.5 11.0,22.2 C 14.2,28 13.4,36.6 8.4,40.8 C 3.4,44.4 -3.4,44.4 -8.4,40.8 C -13.4,36.6 -14.2,28 -11.0,22.2 C -6.2,13.5 -1.2,3 0,1 Z"
+                fill="url(#drop-upper-refract)"
               />
-              <!-- Subtle warm lower refraction crescent -->
+              <!-- Warm golden-cream lower caustic refraction -->
+              <ellipse cx="0.6" cy="36.2" rx="10.2" ry="7.4" fill="url(#drop-warm-belly)"/>
+              <!-- Soft translucent inner rim glow at bottom curve -->
               <path
-                d="M -8,36 C -4,43 6,43 10,35 C 6,39 -3,39 -8,36 Z"
-                fill="#fff5de"
-                opacity="0.65"
+                d="M -9.2,34.5 C -5.5,43.2 5.8,43.4 9.8,34.8 C 6.2,40.2 -5.2,40.2 -9.2,34.5 Z"
+                fill="#fff9e8"
+                opacity="0.78"
               />
-              <!-- Crisp upper-left specular highlight -->
-              <ellipse cx="-5.5" cy="24" rx="3.2" ry="6.2" transform="rotate(18 -5.5 24)" fill="#ffffff" opacity="0.88"/>
-              <circle cx="-3.5" cy="14" r="1.4" fill="#ffffff" opacity="0.72"/>
+              <!-- Subtle pale sky reflection inside left curve -->
+              <path
+                d="M -10.8,24 C -12.4,29.5 -11.2,35.2 -7.4,38.4 C -9.6,34.4 -10.0,29.0 -8.4,24.4 Z"
+                fill="#c7e6ef"
+                opacity="0.48"
+              />
+              <!-- Crisp natural upper-left specular reflection + neck catchlight -->
+              <path
+                d="M -4.2,15.8 C -7.6,20.2 -9.4,25.6 -8.4,29.6 C -7.4,31.2 -5.2,30.2 -4.8,27.6 C -4.2,23.8 -2.8,19.4 -2.4,16.6 C -2.2,15.2 -3.4,14.8 -4.2,15.8 Z"
+                fill="#ffffff"
+                opacity="0.88"
+              />
+              <circle cx="-1.6" cy="10.4" r="1.35" fill="#ffffff" opacity="0.74"/>
+              <!-- Fine bright rim reflection along upper-right edge -->
+              <path
+                d="M 5.6,15.4 C 8.8,20.2 11.4,25.6 11.8,30.6"
+                fill="none"
+                stroke="#fffdf8"
+                stroke-width="1.0"
+                stroke-linecap="round"
+                opacity="0.62"
+              />
               <!-- Sweeping idle glint (clipped to droplet silhouette) -->
               <g clip-path="url(#drop-clip)">
-                <rect id="droplet-glint" x="-36" y="-8" width="16" height="64" transform="rotate(24)" fill="url(#drop-glint-grad)" opacity="0"/>
+                <rect id="droplet-glint" x="-36" y="-8" width="15" height="64" transform="rotate(24)" fill="url(#drop-glint-grad)" opacity="0"/>
               </g>
             </g>
           </g>
@@ -285,10 +385,10 @@
 
         <!-- Story Title & Dialogue Overlay -->
         <div class="story-copy" id="story-copy">
-          <h1 class="story-title">雨の泉</h1>
-          <div class="dialogue-slot">
-            <p class="dialogue-line dialogue-before" id="dialogue-before">ねえ、見て。</p>
-            <p class="dialogue-line dialogue-after" id="dialogue-after" aria-hidden="true">ほら、にじ。</p>
+          <h1 class="story-title" id="story-title">雨の泉</h1>
+          <div class="dialogue-slot" id="dialogue-slot">
+            <p class="dialogue-line dialogue-before" id="dialogue-before">ねえ<span class="punct">、</span>見て<span class="punct">。</span></p>
+            <p class="dialogue-line dialogue-after" id="dialogue-after" aria-hidden="true">ほら<span class="punct">、</span>にじ<span class="punct">。</span></p>
           </div>
           <!-- Screen reader live region (announces dialogue change once) -->
           <p class="sr-only" id="dialogue-live" aria-live="polite" aria-atomic="true"></p>
@@ -299,20 +399,6 @@
     <!-- Bottom Controls -->
     <nav id="story-controls" class="bottom-bar" aria-label="お話の操作と目次">
       <div class="bottom-inner">
-        <button
-          type="button"
-          id="replay-btn"
-          class="text-btn replay-btn js-only"
-          hidden
-          aria-label="もういちど最初から見る"
-        >
-          <svg class="ctrl-icon" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" focusable="false">
-            <path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
-            <path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>もういちど</span>
-        </button>
-
         <button
           type="button"
           id="toc-btn"
@@ -336,6 +422,20 @@
           <span>つぎのお話</span>
           <span class="next-arrow" aria-hidden="true">→</span>
         </a>
+
+        <button
+          type="button"
+          id="replay-btn"
+          class="text-btn replay-btn js-only"
+          hidden
+          aria-label="もういちど最初から見る"
+        >
+          <svg class="ctrl-icon" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" focusable="false">
+            <path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>もういちど</span>
+        </button>
       </div>
     </nav>
 
