@@ -1357,3 +1357,644 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   Scoped Minawa v6 Picture-Book Styles (.minawa6-root)
+   Full-stage responsive portrait/landscape edition ("ひとつぶのお花見").
+   Strictly scoped inside .minawa6-root; Amane v5 and other 4 residents untouched.
+   ========================================================================== */
+
+.minawa6-root {
+  --m6-ink: #344535;
+  --m6-accent: #8c453a;
+  --m6-paper: #faf3e6;
+  --m6-focus: #205951;
+  --m6-safe-top: env(safe-area-inset-top, 0px);
+  --m6-safe-right: env(safe-area-inset-right, 0px);
+  --m6-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --m6-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--m6-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.minawa6-root .minawa6-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: linear-gradient(180deg, #ffe8ce 0%, #fae7cd 55%, #dbc299 100%);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Unobtrusive top navigation (Spring return + Replay after end + Scroll to book + Index) */
+.minawa6-root .minawa6-nav {
+  position: absolute;
+  top: calc(8px + var(--m6-safe-top));
+  left: calc(14px + var(--m6-safe-left));
+  right: calc(14px + var(--m6-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  font-size: clamp(12px, 1.15vw, 15.5px);
+  letter-spacing: 0.1em;
+}
+
+.minawa6-root .minawa6-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.minawa6-root .minawa6-nav a,
+.minawa6-root .minawa6-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 248, 234, 0.86);
+  color: var(--m6-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 0 6px #ffefd7;
+  box-shadow: 0 2px 10px rgba(84, 58, 28, 0.08);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.minawa6-root .minawa6-nav a:hover,
+.minawa6-root .minawa6-nav button:hover {
+  background: rgba(255, 251, 240, 0.97);
+  color: var(--m6-accent);
+}
+
+.minawa6-root .minawa6-nav button[hidden] {
+  display: none;
+}
+
+.minawa6-root a:focus-visible,
+.minawa6-root button:focus-visible {
+  outline: 3px solid var(--m6-focus);
+  outline-offset: 3px;
+}
+
+/* Artwork plate: exact rendered image rectangle (all % coordinates anchor here) */
+.minawa6-root .minawa6-page {
+  position: relative;
+  width: min(100%, 150vh);
+  width: min(100%, 150svh);
+  max-height: 100%;
+  aspect-ratio: 1536 / 1024;
+  container-type: inline-size;
+  box-shadow: 0 16px 54px rgba(102, 63, 36, 0.16);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #fae7cd;
+}
+
+/* Scene sheets (01, 02, 03) */
+.minawa6-root .minawa6-sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.48s ease;
+  z-index: 1;
+}
+
+.minawa6-root .minawa6-page[data-n="0"] .minawa6-sheet[data-m6="sheet-0"],
+.minawa6-root .minawa6-page[data-n="1"] .minawa6-sheet[data-m6="sheet-1"],
+.minawa6-root .minawa6-page[data-n="2"] .minawa6-sheet[data-m6="sheet-2"] {
+  opacity: 1;
+  z-index: 2;
+}
+
+.minawa6-root .minawa6-base-pic,
+.minawa6-root .minawa6-base-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+/* Separated paper-cutout layers (exact measured coordinates against original art) */
+.minawa6-root .minawa6-part {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.minawa6-root .minawa6-part img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+/* Scene 01 sakura branch cutout (H: 1536x1024) */
+.minawa6-root .minawa6-part-branch-01 {
+  left: 40.755208%;
+  top: 0%;
+  width: 59.244792%;
+  height: 27.636719%;
+  transform-origin: 96% 8%;
+  animation: m6-branch-sway 5.6s ease-in-out infinite alternate;
+}
+
+/* Scene 03 sakura branch cutout (H: 1536x1024) */
+.minawa6-root .minawa6-part-branch-03 {
+  left: 40.885417%;
+  top: 0%;
+  width: 59.114583%;
+  height: 27.832031%;
+  transform-origin: 96% 8%;
+  animation: m6-branch-sway 5.6s ease-in-out infinite alternate;
+}
+
+@keyframes m6-branch-sway {
+  from { transform: rotate(-0.48deg); }
+  to { transform: rotate(0.42deg); }
+}
+
+/* Scene 02 water drop cutout (H: 1536x1024) */
+.minawa6-root .minawa6-part-drop-02 {
+  left: 36.718750%;
+  top: 81.152344%;
+  width: 2.669271%;
+  height: 6.542969%;
+  transform-origin: 50% 8%;
+}
+
+/* Scene 02 single subtle water ripple ring at impact center (H: 1536x1024) */
+.minawa6-root .minawa6-drop-ripple {
+  position: absolute;
+  left: 38.086%;
+  top: 90.039%;
+  width: 11%;
+  aspect-ratio: 3.6;
+  transform: translate(-50%, -50%) scale(0.25);
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 252, 240, 0.85);
+  box-shadow: 0 0 6px rgba(255, 250, 232, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+}
+
+/* Floating bubbles layer */
+.minawa6-root .minawa6-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.minawa6-root .minawa6-bubble,
+.minawa6-root .minawa6-float {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+}
+
+/* Interactive bubble button: image + hit area share the exact same parent */
+.minawa6-root .minawa6-bubble {
+  z-index: 12;
+  width: max(56px, 11%);
+  min-width: 44px;
+  min-height: 44px;
+  left: 33%;
+  top: 71%;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: left 0.82s ease-in-out, top 0.82s ease-in-out, width 0.6s ease, opacity 0.4s ease;
+}
+
+.minawa6-root .minawa6-bubble[aria-disabled="true"] {
+  cursor: default;
+  pointer-events: none;
+}
+
+.minawa6-root .minawa6-bubble::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.25px solid #fff8e3;
+  border-radius: 50%;
+  animation: m6-halo 2.6s infinite ease-out;
+  pointer-events: none;
+}
+
+.minawa6-root .minawa6-bubble img,
+.minawa6-root .minawa6-float img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0.08cqw 0.27cqw 0.32cqw rgba(102, 56, 51, 0.18));
+  animation: m6-drift 3.7s ease-in-out infinite alternate;
+}
+
+.minawa6-root .minawa6-bubble:hover img {
+  filter: drop-shadow(0 0 7px #fff);
+}
+
+@keyframes m6-drift {
+  from { transform: translateY(4%) rotate(-4deg); }
+  to { transform: translateY(-6%) rotate(4deg); }
+}
+
+@keyframes m6-halo {
+  0%, 12% { transform: scale(0.86); opacity: 0; }
+  30% { opacity: 0.9; }
+  90%, 100% { transform: scale(1.4); opacity: 0; }
+}
+
+.minawa6-root .minawa6-page[data-step="notice"] .minawa6-bubble {
+  left: 43%;
+  top: 52%;
+}
+
+.minawa6-root .minawa6-page[data-n="1"] .minawa6-bubble {
+  left: 38%;
+  top: 65%;
+  width: max(44px, 9%);
+}
+
+.minawa6-root .minawa6-page[data-step="blow"] .minawa6-bubble {
+  left: 27%;
+  top: 19%;
+  width: 7%;
+  transition-duration: 1.7s;
+}
+
+.minawa6-root .minawa6-page[data-n="2"] .minawa6-bubble {
+  left: 24%;
+  top: 61%;
+  width: max(56px, 11%);
+}
+
+.minawa6-root .minawa6-bubble[aria-disabled="true"]::before,
+.minawa6-root .minawa6-page[data-n="2"] .minawa6-bubble::before {
+  display: none;
+}
+
+/* Floating wind & garden bubbles (prototype coordinates via CSS custom properties) */
+.minawa6-root .minawa6-float {
+  pointer-events: none;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+
+.minawa6-root .minawa6-float img {
+  animation-delay: var(--phase);
+  animation-duration: var(--time);
+}
+
+.minawa6-root .minawa6-page[data-step="blow"] .minawa6-float.wind,
+.minawa6-root .minawa6-page[data-n="2"] .minawa6-float.garden {
+  opacity: 1;
+  transition-delay: var(--wait);
+}
+
+.minawa6-root .minawa6-page[data-step="blow"] .minawa6-float.wind {
+  animation: m6-rise 1.65s ease-out var(--wait) both;
+}
+
+@keyframes m6-rise {
+  0% { opacity: 0; transform: translate(60%, 210%) scale(0.32); }
+  55% { opacity: 0.93; }
+  100% { opacity: 0; transform: translate(-50%, -110%); }
+}
+
+.minawa6-root .minawa6-page[data-n="2"] .minawa6-float.garden {
+  animation: m6-unfold 1.15s var(--wait) both ease-out;
+}
+
+@keyframes m6-unfold {
+  from { transform: translate(-30%, 26%) scale(0.48); opacity: 0; }
+  to { transform: translate(-50%, -50%); opacity: 1; }
+}
+
+/* Poem / short overlay text (strictly presentation, separate from full manuscript) */
+.minawa6-root .minawa6-poem {
+  position: absolute;
+  left: 7%;
+  top: 22%;
+  width: 34%;
+  z-index: 10;
+  pointer-events: none;
+  color: var(--m6-ink);
+  text-shadow: 0 0 9px #fff2df, 0 0 3px #fff8eb;
+}
+
+.minawa6-root .minawa6-title {
+  margin: 0;
+  font-size: 4.55cqw;
+  line-height: 1.32;
+  letter-spacing: 0.115em;
+  font-weight: 500;
+  color: var(--m6-ink);
+}
+
+.minawa6-root .minawa6-title[hidden] {
+  display: none;
+}
+
+.minawa6-root .minawa6-verse {
+  margin: 1.28em 0 0;
+  font-size: clamp(11.5px, 1.63cqw, 26px);
+  white-space: pre-line;
+  line-height: 1.91;
+  letter-spacing: 0.048em;
+  color: var(--m6-ink);
+}
+
+.minawa6-root .minawa6-page:not([data-n="0"]) .minawa6-poem {
+  top: 28%;
+  left: 6%;
+  width: 36%;
+}
+
+.minawa6-root .minawa6-page:not([data-n="0"]) .minawa6-verse {
+  margin: 0;
+  font-size: clamp(13px, 2.32cqw, 34px);
+  line-height: 2;
+}
+
+.minawa6-root .minawa6-page[data-step="blow"] .minawa6-verse {
+  font-size: clamp(16px, 3.2cqw, 46px);
+}
+
+/* Quiet inline network notice if a subsequent scene fails to decode */
+.minawa6-root .minawa6-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.94);
+  color: var(--m6-ink);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 10px rgba(84, 58, 28, 0.14);
+  white-space: nowrap;
+}
+
+.minawa6-root .minawa6-notice[hidden] {
+  display: none;
+}
+
+.minawa6-root .minawa6-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Bridge cue & full manuscript below 100svh stage */
+.minawa6-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #dbc299 0%, #f1e2c8 48%, #fcf5e6 100%);
+  padding: clamp(20px, 3.6svh, 42px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.minawa6-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #526956;
+  opacity: 0.44;
+  transform: translateY(3px);
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.resident-article[data-story-ended="true"] .minawa6-bridge-cue {
+  opacity: 0.94;
+  transform: none;
+}
+
+.minawa6-book {
+  scroll-margin-top: 20px;
+}
+
+.minawa6-book-back {
+  margin-top: 22px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Portrait layout (9:16 equivalent: 941x1672) */
+@media (max-aspect-ratio: 1 / 1) {
+  .minawa6-root .minawa6-nav {
+    top: calc(6px + var(--m6-safe-top));
+    left: calc(10px + var(--m6-safe-left));
+    right: calc(10px + var(--m6-safe-right));
+    font-size: clamp(11.5px, 3.1vw, 14.5px);
+    letter-spacing: 0.04em;
+    gap: 6px;
+  }
+
+  .minawa6-root .minawa6-nav-right {
+    gap: 6px;
+  }
+
+  .minawa6-root .minawa6-nav a,
+  .minawa6-root .minawa6-nav button {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .minawa6-root .minawa6-page {
+    width: min(100%, calc(100vh * 941 / 1672));
+    width: min(100%, calc(100svh * 941 / 1672));
+    aspect-ratio: 941 / 1672;
+  }
+
+  .minawa6-root .minawa6-poem,
+  .minawa6-root .minawa6-page:not([data-n="0"]) .minawa6-poem {
+    top: 10.2%;
+    left: 8%;
+    width: 86%;
+  }
+
+  .minawa6-root .minawa6-title {
+    font-size: 7.9cqw;
+    line-height: 1.23;
+    letter-spacing: 0.065em;
+    white-space: nowrap;
+  }
+
+  .minawa6-root .minawa6-title br {
+    display: none;
+  }
+
+  .minawa6-root .minawa6-verse {
+    font-size: 4.15cqw;
+    line-height: 1.68;
+    letter-spacing: 0.02em;
+    margin-top: 0.65em;
+  }
+
+  .minawa6-root .minawa6-page:not([data-n="0"]) .minawa6-verse {
+    font-size: 5.65cqw;
+    line-height: 1.74;
+  }
+
+  .minawa6-root .minawa6-page[data-step="blow"] .minawa6-verse {
+    font-size: 7cqw;
+  }
+
+  .minawa6-root .minawa6-bubble {
+    width: max(44px, 21%);
+    left: 16%;
+    top: 69%;
+  }
+
+  .minawa6-root .minawa6-page[data-step="notice"] .minawa6-bubble {
+    left: 20%;
+    top: 52%;
+  }
+
+  .minawa6-root .minawa6-page[data-n="1"] .minawa6-bubble {
+    left: 24%;
+    top: 71%;
+    width: max(44px, 17%);
+  }
+
+  .minawa6-root .minawa6-page[data-step="blow"] .minawa6-bubble {
+    left: 19%;
+    top: 35%;
+    width: 15%;
+  }
+
+  .minawa6-root .minawa6-page[data-n="2"] .minawa6-bubble {
+    left: 17%;
+    top: 62%;
+    width: max(44px, 18%);
+  }
+
+  .minawa6-root .minawa6-float {
+    left: var(--vx);
+    top: var(--vy);
+    width: var(--vw);
+  }
+
+  /* Portrait cutout coordinates (941x1672) */
+  .minawa6-root .minawa6-part-branch-01 {
+    left: 15.515409%;
+    top: 25.119617%;
+    width: 84.484591%;
+    height: 20.633971%;
+    transform-origin: 97% 14%;
+  }
+
+  .minawa6-root .minawa6-part-branch-03 {
+    left: 15.409139%;
+    top: 26.614833%;
+    width: 84.590861%;
+    height: 19.437799%;
+    transform-origin: 97% 14%;
+  }
+
+  .minawa6-root .minawa6-part-drop-02 {
+    left: 21.147715%;
+    top: 80.203349%;
+    width: 4.144527%;
+    height: 4.485646%;
+  }
+
+  .minawa6-root .minawa6-drop-ripple {
+    left: 23.167%;
+    top: 87.620%;
+    width: 22%;
+  }
+}
+
+@media (max-width: 400px) {
+  .minawa6-root .minawa6-nav {
+    left: calc(6px + var(--m6-safe-left));
+    right: calc(6px + var(--m6-safe-right));
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    gap: 4px;
+  }
+
+  .minawa6-root .minawa6-nav-right {
+    gap: 4px;
+  }
+
+  .minawa6-root .minawa6-nav a,
+  .minawa6-root .minawa6-nav button {
+    padding: 0 8px;
+  }
+}
+
+/* Reduced motion: stop drift, sway, halo & movement; switch crisp still scenes and text */
+@media (prefers-reduced-motion: reduce) {
+  .minawa6-root *,
+  .minawa6-root *::before,
+  .minawa6-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .minawa6-root .minawa6-bubble::before {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}

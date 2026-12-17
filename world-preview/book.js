@@ -1880,6 +1880,83 @@
         return;
       }
 
+      if (mode === "v6") {
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v6" data-story-ended="false">' +
+            '<section class="minawa6-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="minawa6-bridge">' +
+              '<span class="minawa6-bridge-cue" aria-hidden="true"><span>↓</span><span>お話と' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<article class="short-story-below minawa6-book" id="minawa6-book" tabindex="-1">' +
+                '<span class="kicker"><ruby>水沫<rt>みなわ</rt></ruby> の お話</span>' +
+                "<h2>" + c.title + "</h2>" +
+                paragraphsHtml +
+                '<div class="minawa6-book-back">' +
+                  '<button type="button" class="replay-quiet" id="minawa6-back-stage">絵本へ戻る ↑</button>' +
+                "</div>" +
+              "</article>" +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="minawa6-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const bookEl = document.getElementById("minawa6-book");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            // Preserve finished indicator only if already read? No, keep visual cue aligned cleanly;
+            // completion event itself is guarded to fire once inside mountMinawaV6.
+          },
+          onScrollToBook() {
+            if (bookEl && typeof bookEl.scrollIntoView === "function") {
+              bookEl.scrollIntoView({ behavior: motion.matches ? "auto" : "smooth", block: "start" });
+            }
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const backStageBtn = document.getElementById("minawa6-back-stage");
+        if (backStageBtn) {
+          backStageBtn.onclick = () => {
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+
+        const bottomReplay = document.getElementById("minawa6-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
       if (mode) {
         app.innerHTML =
           '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +

@@ -2,15 +2,18 @@
   "use strict";
 
   /* ==========================================================================
-     Per-resident rollout / rollback switch (03_AMANE.md & 02_INTEGRATION).
-     - amane: "v5" = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
-              "v4" = legacy v4 edition ("ふたりだけの合図")
-              false = conventional short-story fallback
-     - Other five residents remain on their unchanged v4 implementation.
+     Per-resident rollout / rollback switch (03_AMANE.md, 02_MINAWA.md, 02_INTEGRATION).
+     - amane:  "v5" = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
+               "v4" = legacy v4 edition ("ふたりだけの合図")
+               false = conventional short-story fallback
+     - minawa: "v6" = v6 portrait/landscape edition ("ひとつぶのお花見")
+               "v4" = legacy v4 edition ("しずくのゆくえ")
+               false = conventional short-story fallback
+     - Other four residents remain on their unchanged v4 implementation.
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
     amane: "v5",
-    minawa: true,
+    minawa: "v6",
     frosh: true,
     tsuyu: true,
     azuri: true,
@@ -23,6 +26,17 @@
     paragraphs: Object.freeze([
       "昼間は、なんだかいつも眠そうな雨音。\nけれど、日が暮れて最初のカエルが鳴いたとき、いちばん先に顔を上げるのは、この子です。",
       "ジウの膝を、指先でとん、とん。\n目だけで、あじさいのほうをちらり。\nジウも葉っぱの間に光る目をふたつ見つけて、雨音の膝に、とん、とん。"
+    ])
+  });
+
+  /* Preserved v4 Minawa manuscript for instant one-flag rollback (minawa: "v4") */
+  const MINAWA_V4_LEGACY = Object.freeze({
+    title: "しずくのゆくえ",
+    paragraphs: Object.freeze([
+      "葉っぱの先で、今にも落ちそうな雨のしずく。\n「見て」とジウが指さすと、水沫はその下に、そっと両手を差し出します。\nとなりでジウも、いつのまにか同じ格好。",
+      "ぽとん。ふたりの手のすきまを抜けて、泉の中へ。",
+      "「あ、まあるくなった」",
+      "広がっていく輪っかを、ふたりで見送ります。"
     ])
   });
 
@@ -285,6 +299,7 @@
     const v = STORY_BOOK_ENABLED[id];
     if (!v) return false;
     if (id === "amane" && v === "v5") return "v5";
+    if (id === "minawa" && v === "v6") return "v6";
     return STORY_BEATS[id] ? "v4" : false;
   }
 
@@ -298,6 +313,12 @@
       return Object.assign({}, person, {
         title: AMANE_V4_LEGACY.title,
         paragraphs: AMANE_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "minawa" && STORY_BOOK_ENABLED.minawa === "v4") {
+      return Object.assign({}, person, {
+        title: MINAWA_V4_LEGACY.title,
+        paragraphs: MINAWA_V4_LEGACY.paragraphs
       });
     }
     return person;
@@ -1850,6 +1871,543 @@
     };
   }
 
+  /* ==========================================================================
+     Minawa v6 Full-Stage Portrait/Landscape Picture Book ("ひとつぶのお花見")
+     Canonical spec: v6_spec/Muse_Jiu_World_v6/02_MINAWA.md & preview/index.html
+     ========================================================================== */
+  function mountMinawaV6(hostEl, opts) {
+    const {
+      id = "minawa",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onScrollToBook,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const portraitMQ = matchMedia("(max-aspect-ratio: 1/1)");
+    const isPortrait = () => portraitMQ.matches;
+
+    const ASSET_BASE = "stories/minawa_v6/";
+    const srcFor = name => resolveAsset(ASSET_BASE + name);
+
+    function picMarkup(cls, hFile, vFile, alt, extraImgAttrs) {
+      const attrs = extraImgAttrs ? " " + extraImgAttrs : "";
+      return (
+        '<picture class="' + cls + '">' +
+          '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor(vFile) + '">' +
+          '<img src="' + srcFor(hFile) + '" alt="' + escapeHtml(alt) + '" draggable="false"' + attrs + ">" +
+        "</picture>"
+      );
+    }
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    const INITIAL_VERSE = "残ったのは、たった一輪。\n敷物を、半分。もう半分。";
+    const END_VERSE = "敷物を、ひろげよう。\nはしから、はしまで。";
+
+    hostEl.innerHTML =
+      '<div class="minawa6-root" data-minawa-v6="true">' +
+        '<section class="minawa6-stage" aria-label="水沫の絵本　ひとつぶのお花見">' +
+          '<nav class="minawa6-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="minawa6-nav-right">' +
+              '<button type="button" data-m6="again" hidden>もう一度</button>' +
+              '<button type="button" data-m6="to-book">全文を読む ↓</button>' +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="minawa6-page" data-m6="page" data-n="0" data-step="wait">' +
+            '<div class="minawa6-sheet" data-m6="sheet-0" aria-hidden="false">' +
+              picMarkup("minawa6-base-pic", "minawa-01.webp", "minawa-01-v.webp", "たった一輪の桜を見上げる水沫。小さくたたんだ敷物から、おしりがはみ出ている。", 'fetchpriority="high" decoding="async" data-m6-img="s0"') +
+              '<picture class="minawa6-part minawa6-part-branch-01" aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("minawa-01-v-branch.webp") + '">' +
+                '<img src="' + srcFor("minawa-01-branch.webp") + '" alt="" fetchpriority="high" decoding="async" draggable="false" data-m6-img="b0">' +
+              "</picture>" +
+            "</div>" +
+            '<div class="minawa6-sheet" data-m6="sheet-1" aria-hidden="true">' +
+              picMarkup("minawa6-base-pic", "minawa-02.webp", "minawa-02-v.webp", "水沫が泉の水をすくう。手のひらの泡にも一輪の桜。", 'loading="lazy" decoding="async" data-m6-img="s1"') +
+              '<picture class="minawa6-part minawa6-part-drop-02" data-m6="drop-02" aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("minawa-02-v-drop.webp") + '">' +
+                '<img src="' + srcFor("minawa-02-drop.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-m6-img="d1">' +
+              "</picture>" +
+              '<div class="minawa6-drop-ripple" data-m6="drop-ripple" aria-hidden="true"></div>' +
+            "</div>" +
+            '<div class="minawa6-sheet" data-m6="sheet-2" aria-hidden="true">' +
+              picMarkup("minawa6-base-pic", "minawa-03.webp", "minawa-03-v.webp", "大きくひろげた敷物の上で、足を伸ばして笑う水沫。枝に残った一輪が、たくさんの泡に映る。", 'loading="lazy" decoding="async" data-m6-img="s2"') +
+              '<picture class="minawa6-part minawa6-part-branch-03" aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("minawa-03-v-branch.webp") + '">' +
+                '<img src="' + srcFor("minawa-03-branch.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-m6-img="b2">' +
+              "</picture>" +
+            "</div>" +
+            '<div class="minawa6-sky" data-m6="sky" aria-hidden="true"></div>' +
+            '<div class="minawa6-poem">' +
+              '<h1 class="minawa6-title" data-m6="title">ひとつぶの<br>お花見</h1>' +
+              '<p class="minawa6-verse" data-m6="verse" aria-live="polite" aria-atomic="true">' + INITIAL_VERSE + "</p>" +
+            "</div>" +
+            '<button type="button" class="minawa6-bubble" data-m6="bubble" aria-label="桜のうつった泡にふれる">' +
+              '<img src="' + srcFor("bubble.webp") + '" alt="" fetchpriority="high" decoding="async" draggable="false" data-m6-img="bubble">' +
+            "</button>" +
+            '<div class="minawa6-notice" data-m6="notice" role="status" hidden></div>' +
+            '<span class="minawa6-sr" data-m6="sr" role="status" aria-live="polite"></span>' +
+          "</div>" +
+        "</section>" +
+      "</div>";
+
+    const q = k => hostEl.querySelector('[data-m6="' + k + '"]');
+    const pageEl = q("page");
+    const sheets = [q("sheet-0"), q("sheet-1"), q("sheet-2")];
+    const drop02El = q("drop-02");
+    const dropRippleEl = q("drop-ripple");
+    const skyEl = q("sky");
+    const titleEl = q("title");
+    const verseEl = q("verse");
+    const bubbleBtn = q("bubble");
+    const againBtn = q("again");
+    const toBookBtn = q("to-book");
+    const noticeEl = q("notice");
+    const srEl = q("sr");
+
+    // Populate floating wind (3) and garden (12) bubbles using exact preview/index.html coordinates & delays
+    function addBubble(type, coords, i) {
+      const s = document.createElement("span");
+      s.className = "minawa6-float " + type;
+      ["x", "y", "w", "vx", "vy", "vw"].forEach((key, j) => {
+        s.style.setProperty("--" + key, coords[j] + "%");
+      });
+      s.style.setProperty("--wait", (i * (type === "garden" ? 105 : 160)) + "ms");
+      s.style.setProperty("--phase", (-0.65 * i) + "s");
+      s.style.setProperty("--time", (2.6 + (i % 5) * 0.57) + "s");
+      const img = bubbleBtn.firstElementChild.cloneNode();
+      img.removeAttribute("data-m6-img");
+      img.removeAttribute("fetchpriority");
+      s.append(img);
+      skyEl.append(s);
+    }
+
+    [[31, 51, 4, 14, 57, 9], [39, 46, 2.6, 25, 53, 6], [24, 33, 3.4, 12, 43, 8]]
+      .forEach((c, i) => addBubble("wind", c, i));
+
+    [
+      [41, 43, 7.5, 14, 51, 13], [33, 24, 4, 38, 29, 8], [10, 58, 4.8, 9, 31, 8],
+      [52, 18, 3.5, 67, 21, 6], [16, 80, 7, 8, 74, 10], [52, 56, 3.5, 30, 68, 6],
+      [94, 29, 6, 88, 25, 14], [37, 72, 3, 34, 87, 7], [92, 64, 8, 91, 73, 13],
+      [25, 13, 2.5, 55, 31, 4.5], [7, 23, 3.2, 6, 55, 5], [84, 89, 4.2, 81, 87, 8]
+    ].forEach((c, i) => addBubble("garden", c, i));
+
+    let destroyed = false;
+    let running = false;
+    let finishedFired = false;
+    let seqId = 0;
+    let currentScene = 0;
+    let currentStep = "wait";
+    let extraBubble = null;
+    let visibilityWaitCleanup = null;
+
+    const activeTimers = new Set();
+    const activeAnims = new Set();
+    const decodeCache = new Map();
+
+    function clearPending() {
+      seqId++;
+      activeTimers.forEach(t => window.clearTimeout(t));
+      activeTimers.clear();
+      activeAnims.forEach(a => { try { a.cancel(); } catch {} });
+      activeAnims.clear();
+      if (visibilityWaitCleanup) {
+        visibilityWaitCleanup();
+        visibilityWaitCleanup = null;
+      }
+    }
+
+    function waitMs(ms, mySeq) {
+      return new Promise(resolve => {
+        const t = window.setTimeout(() => {
+          activeTimers.delete(t);
+          resolve(!destroyed && mySeq === seqId);
+        }, ms);
+        activeTimers.add(t);
+      });
+    }
+
+    function waitUntilVisible(mySeq) {
+      if (destroyed || mySeq !== seqId) return Promise.resolve(false);
+      if (document.visibilityState !== "hidden") return Promise.resolve(true);
+      return new Promise(resolve => {
+        const onVis = () => {
+          if (document.visibilityState !== "hidden") {
+            document.removeEventListener("visibilitychange", onVis);
+            visibilityWaitCleanup = null;
+            resolve(!destroyed && mySeq === seqId);
+          }
+        };
+        visibilityWaitCleanup = () => {
+          document.removeEventListener("visibilitychange", onVis);
+          resolve(false);
+        };
+        document.addEventListener("visibilitychange", onVis);
+      });
+    }
+
+    // Load AND decode image before displaying a scene; evict rejected entries so retry works when back online
+    function decodeAssetOnce(file) {
+      const url = srcFor(file);
+      if (decodeCache.has(url)) return decodeCache.get(url);
+      const p = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(() => resolve(url), () => resolve(url));
+          } else {
+            resolve(url);
+          }
+        };
+        img.onerror = () => {
+          decodeCache.delete(url);
+          reject(new Error("Image load failed: " + url));
+        };
+        img.src = url;
+      });
+      decodeCache.set(url, p);
+      return p;
+    }
+
+    function filesForScene(sceneIdx, portrait) {
+      const suf = portrait ? "-v" : "";
+      if (sceneIdx === 0) return ["minawa-01" + suf + ".webp", "minawa-01" + suf + "-branch.webp", "bubble.webp"];
+      if (sceneIdx === 1) return ["minawa-02" + suf + ".webp", "minawa-02" + suf + "-drop.webp"];
+      return ["minawa-03" + suf + ".webp", "minawa-03" + suf + "-branch.webp"];
+    }
+
+    function ensureSceneReady(sceneIdx) {
+      const list = filesForScene(sceneIdx, isPortrait());
+      return Promise.all(list.map(f => decodeAssetOnce(f)));
+    }
+
+    function preloadActiveOrientation() {
+      const portrait = isPortrait();
+      [...filesForScene(0, portrait), ...filesForScene(1, portrait), ...filesForScene(2, portrait)]
+        .forEach(f => decodeAssetOnce(f).catch(() => {}));
+    }
+
+    function showNotice(msg) {
+      if (!noticeEl) return;
+      if (!msg) {
+        noticeEl.textContent = "";
+        noticeEl.hidden = true;
+      } else {
+        noticeEl.textContent = msg;
+        noticeEl.hidden = false;
+      }
+    }
+
+    function resetDropVisual() {
+      drop02El.style.opacity = "";
+      drop02El.style.transform = "";
+      dropRippleEl.style.opacity = "";
+      dropRippleEl.style.transform = "";
+    }
+
+    function playScene2DropOnce(mySeq) {
+      resetDropVisual();
+      if (reducedMotion.matches) return;
+      const t = window.setTimeout(() => {
+        activeTimers.delete(t);
+        if (destroyed || mySeq !== seqId || currentScene !== 1) return;
+        const fallY = isPortrait() ? "148%" : "112%";
+        const dropAnim = runAnim(drop02El, [
+          { transform: "translateY(0%) scaleY(1)", opacity: 1 },
+          { transform: "translateY(14%) scaleY(1.12)", opacity: 1, offset: 0.28 },
+          { transform: "translateY(" + fallY + ") scaleY(0.92)", opacity: 0.92, offset: 0.88 },
+          { transform: "translateY(" + fallY + ") scaleY(0.65)", opacity: 0 }
+        ], { duration: 540, easing: "cubic-bezier(0.32, 0.04, 0.72, 0.25)", fill: "forwards" }, activeAnims);
+        dropAnim.then(() => {
+          if (destroyed || mySeq !== seqId || currentScene !== 1) return;
+          runAnim(dropRippleEl, [
+            { opacity: 0, transform: "translate(-50%,-50%) scale(0.28)" },
+            { opacity: 0.9, transform: "translate(-50%,-50%) scale(0.75)", offset: 0.28 },
+            { opacity: 0, transform: "translate(-50%,-50%) scale(1.42)" }
+          ], { duration: 920, easing: "cubic-bezier(0.18, 0.72, 0.3, 1)" }, activeAnims);
+        });
+      }, 340);
+      activeTimers.add(t);
+    }
+
+    function setScene(n, step, words, srText) {
+      currentScene = n;
+      currentStep = step;
+      pageEl.dataset.n = String(n);
+      pageEl.dataset.step = step;
+      sheets.forEach((el, i) => el.setAttribute("aria-hidden", String(i !== n)));
+      titleEl.hidden = n !== 0;
+      verseEl.textContent = words;
+      if (srText) srEl.textContent = srText;
+    }
+
+    function confirmFinishedOnce(mySeq) {
+      if (destroyed || finishedFired || mySeq !== seqId) return;
+      if (currentScene !== 2 || currentStep !== "end") return;
+      if (document.visibilityState === "hidden") return;
+      finishedFired = true;
+      pageEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function enterEndState(mySeq, shouldConfirmFinish) {
+      setScene(
+        2,
+        "end",
+        END_VERSE,
+        "大きくひろげた敷物の上で、足を伸ばして笑う水沫。敷物を、ひろげよう。はしから、はしまで。"
+      );
+      bubbleBtn.setAttribute("aria-label", "もうひとつ、花を咲かせる");
+      bubbleBtn.removeAttribute("aria-disabled");
+      againBtn.hidden = false;
+      running = false;
+      showNotice("");
+
+      if (shouldConfirmFinish && !finishedFired) {
+        waitUntilVisible(mySeq).then(visOk => {
+          if (!visOk || destroyed || mySeq !== seqId || currentScene !== 2 || currentStep !== "end") return;
+          requestAnimationFrame(() => {
+            if (destroyed || mySeq !== seqId) return;
+            requestAnimationFrame(() => {
+              if (destroyed || mySeq !== seqId) return;
+              confirmFinishedOnce(mySeq);
+            });
+          });
+        });
+      }
+    }
+
+    // Handle network failure gracefully: KEEP currently displayed scene artwork & text intact (02_MINAWA.md)
+    function handleNetworkHold() {
+      running = false;
+      bubbleBtn.removeAttribute("aria-disabled");
+      if (currentScene === 0) {
+        setScene(0, "wait", INITIAL_VERSE);
+        bubbleBtn.setAttribute("aria-label", "桜のうつった泡にふれる");
+      } else if (currentScene === 1) {
+        setScene(1, "cup", "……あれ？\nここにも、咲いてる。");
+        bubbleBtn.setAttribute("aria-label", "桜のうつった泡にふれる");
+      }
+      showNotice("絵の読み込みが途中です。下の本文はそのまま読めます。");
+      srEl.textContent = "通信が不安定なため次の絵を表示できませんでした。下の本文はそのままお読みいただけます。";
+    }
+
+    async function runStorySequence() {
+      if (destroyed || running) return;
+      running = true;
+      showNotice("");
+      bubbleBtn.setAttribute("aria-disabled", "true");
+      const mySeq = seqId;
+
+      // Prioritize Scene 02 decode first, then Scene 03 decode
+      const ready1 = ensureSceneReady(1).then(() => true, () => false);
+      let ready2 = null;
+      ready1.then(ok => {
+        if (ok && !destroyed && mySeq === seqId) {
+          ready2 = ensureSceneReady(2).then(() => true, () => false);
+        }
+      });
+
+      // 01 notice (t = 0)
+      setScene(
+        0,
+        "notice",
+        "あっ。おしりが、はみだした。\nそこへ、泡が、ふわり。",
+        "あっ。おしりが、はみだした。そこへ、泡が、ふわり。"
+      );
+
+      // Wait ~2.4s AND Scene 02 decode readiness
+      const [okWait1, okImg1] = await Promise.all([waitMs(2400, mySeq), ready1]);
+      if (!okWait1 || destroyed || mySeq !== seqId) return;
+      if (!okImg1) { handleNetworkHold(); return; }
+
+      // 02 cup (t ~ 2.4s)
+      setScene(
+        1,
+        "cup",
+        "……あれ？\nここにも、咲いてる。",
+        "水沫が両手で水をすくいます。……あれ？ここにも、咲いてる。"
+      );
+      playScene2DropOnce(mySeq);
+
+      // Wait +3.2s (~5.6s total) -> 02 blow
+      if (!(await waitMs(3200, mySeq))) return;
+      setScene(1, "blow", "ふうっ。", "ふうっ。小さな泡が少しずつ離れて浮かびます。");
+
+      // Wait +1.75s (~7.35s total) AND Scene 03 decode readiness
+      if (!ready2) ready2 = ensureSceneReady(2).then(() => true, () => false);
+      const [okWait2, okImg2] = await Promise.all([waitMs(1750, mySeq), ready2]);
+      if (!okWait2 || destroyed || mySeq !== seqId) return;
+      if (!okImg2) { handleNetworkHold(); return; }
+
+      // 03 open (t ~ 7.35s)
+      setScene(
+        2,
+        "open",
+        "見上げても、見下ろしても、\n桜、桜、桜。",
+        "水沫が大きな敷物に足を投げ出しています。見上げても、見下ろしても、桜、桜、桜。"
+      );
+
+      // Wait +3.45s (~10.8s total) -> 03 end
+      if (!(await waitMs(3450, mySeq))) return;
+      enterEndState(mySeq, true);
+    }
+
+    function runSurprise() {
+      if (destroyed || running || extraBubble) return;
+      const mySeq = seqId;
+      const extra = document.createElement("span");
+      extra.className = "minawa6-float";
+      extra.style.cssText = "--x:30%;--y:86%;--w:8%;--vx:51%;--vy:83%;--vw:14%;opacity:1";
+      const img = bubbleBtn.firstElementChild.cloneNode();
+      img.removeAttribute("data-m6-img");
+      img.removeAttribute("fetchpriority");
+      extra.append(img);
+      skyEl.append(extra);
+      extraBubble = extra;
+
+      if (!reducedMotion.matches) {
+        runAnim(extra, [
+          { opacity: 0, transform: "translate(-50%,-10%) scale(0.25)" },
+          { opacity: 1, transform: "translate(-50%,-50%) scale(1)" }
+        ], { duration: 850, easing: "ease-out" }, activeAnims);
+      }
+      verseEl.textContent = "……おしりのぶんも、ひとつ。";
+      srEl.textContent = "敷物の上にもう一粒の泡が浮かびました。……おしりのぶんも、ひとつ。";
+
+      // Return to end verse after 3.2s; NEVER revoke or double-count finishedFired
+      waitMs(3200, mySeq).then(ok => {
+        if (!ok || destroyed || mySeq !== seqId) return;
+        if (extraBubble) {
+          extraBubble.remove();
+          extraBubble = null;
+        }
+        enterEndState(mySeq, false);
+      });
+    }
+
+    function reset(focusBubble) {
+      if (destroyed) return;
+      clearPending();
+      if (extraBubble) {
+        extraBubble.remove();
+        extraBubble = null;
+      }
+      running = false;
+      resetDropVisual();
+      showNotice("");
+      againBtn.hidden = true;
+      bubbleBtn.removeAttribute("aria-disabled");
+      bubbleBtn.setAttribute("aria-label", "桜のうつった泡にふれる");
+      setScene(
+        0,
+        "wait",
+        INITIAL_VERSE,
+        "たった一輪の桜を見上げる水沫。桜のうつった泡がひとつ浮かんでいます。"
+      );
+      if (typeof onReset === "function") onReset(id);
+      if (focusBubble) bubbleBtn.focus({ preventScroll: true });
+    }
+
+    // Monitor initial Scene 01 image load -> kick off remaining preloads only while inside story
+    const s0Img = hostEl.querySelector('[data-m6-img="s0"]');
+    const onS0Load = () => {
+      if (!destroyed) preloadActiveOrientation();
+    };
+    const onS0Err = () => {
+      if (!destroyed) {
+        showNotice("絵を読み込めませんでした。下の本文はそのまま読めます。");
+      }
+    };
+    if (s0Img) {
+      if (s0Img.complete && s0Img.naturalWidth > 0) onS0Load();
+      else {
+        s0Img.addEventListener("load", onS0Load, { once: true });
+        s0Img.addEventListener("error", onS0Err, { once: true });
+      }
+    }
+
+    // Preserve state across portrait <-> landscape rotation; preload newly active orientation
+    const onOrientationChange = () => {
+      if (destroyed) return;
+      preloadActiveOrientation();
+    };
+    if (typeof portraitMQ.addEventListener === "function") {
+      portraitMQ.addEventListener("change", onOrientationChange);
+    }
+
+    const unbindBubble = bindSafeTap(bubbleBtn, () => {
+      if (destroyed || running) return;
+      if (currentStep === "end") {
+        runSurprise();
+        return;
+      }
+      runStorySequence();
+    });
+
+    const onAgainClick = () => reset(true);
+    againBtn.addEventListener("click", onAgainClick);
+
+    const onToBookClick = () => {
+      if (typeof onScrollToBook === "function") onScrollToBook();
+    };
+    toBookBtn.addEventListener("click", onToBookClick);
+
+    // Initialize clean scene 0 without firing onReset
+    setScene(
+      0,
+      "wait",
+      INITIAL_VERSE,
+      "たった一輪の桜を見上げる水沫。桜のうつった泡がひとつ浮かんでいます。"
+    );
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v6",
+        scene: currentScene,
+        step: currentStep,
+        running,
+        finishedFired,
+        hasExtra: Boolean(extraBubble)
+      }),
+      triggerBubble() {
+        if (destroyed || running) return;
+        if (currentStep === "end") runSurprise();
+        else runStorySequence();
+      },
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        clearPending();
+        unbindBubble();
+        againBtn.removeEventListener("click", onAgainClick);
+        toBookBtn.removeEventListener("click", onToBookClick);
+        if (s0Img) {
+          s0Img.removeEventListener("load", onS0Load);
+          s0Img.removeEventListener("error", onS0Err);
+        }
+        if (typeof portraitMQ.removeEventListener === "function") {
+          portraitMQ.removeEventListener("change", onOrientationChange);
+        }
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -1864,6 +2422,11 @@
     // Route Amane to v5.1 edition when enabled; flip STORY_BOOK_ENABLED.amane to "v4" or false to roll back
     if (id === "amane" && getMode(id) === "v5") {
       return mountAmaneV5(hostEl, opts);
+    }
+
+    // Route Minawa to v6 edition when enabled; flip STORY_BOOK_ENABLED.minawa to "v4" or false to roll back
+    if (id === "minawa" && getMode(id) === "v6") {
+      return mountMinawaV6(hostEl, opts);
     }
 
     const beats = STORY_BEATS[id];
