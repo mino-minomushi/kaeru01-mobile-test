@@ -228,9 +228,6 @@
         { rx: 106, ry: 17.5, sw: 0.95 }
       ],
       rippleWidths: [1.65, 1.25, 1.55, 0.95],
-      guideTextPath: "M 438,604 Q 550,552 646,584",
-      guideLinePath: "M 608,596 Q 642,616 658,652",
-      guideBtn: { x: 544, y: 582 },
       maskLilypad: { cx: 296, cy: 795, rx: 133, ry: 27 },
       maskFrog: "236,792 254,744 292,718 332,682 385,692 385,704 362,744 372,796 280,800",
       rainbowGrad: "url(#ep1-rainbow-foil-wide)",
@@ -258,9 +255,6 @@
         { rx: 142, ry: 40.5, sw: 1.4 }
       ],
       rippleWidths: [2.2, 1.65, 2.1, 1.3],
-      guideTextPath: "M 48,826 Q 202,750 356,812",
-      guideLinePath: "M 342,830 Q 396,872 428,944",
-      guideBtn: { x: 204, y: 792 },
       maskLilypad: { cx: 108, cy: 1112, rx: 146, ry: 37 },
       maskFrog: "44,1112 52,1076 92,1022 146,984 176,974 208,982 212,1004 190,1046 184,1084 208,1110 120,1124",
       rainbowGrad: "url(#ep1-rainbow-foil-tall)",
@@ -412,7 +406,6 @@
                     '<ellipse data-ep1="mask-lilypad" cx="296" cy="795" rx="133" ry="27" fill="#000000"/>' +
                     '<polygon data-ep1="mask-frog" points="236,792 254,744 292,718 332,682 385,692 385,704 362,744 372,796 280,800" fill="#000000"/>' +
                   "</mask>" +
-                  '<path id="ep1-guide-text-path" data-ep1="guide-text-path" d="M 442,604 Q 552,554 646,584"/>' +
                 "</defs>" +
 
                 '<g data-ep1="water-group" mask="url(#ep1-water-occlude-mask)">' +
@@ -457,11 +450,6 @@
                   "</g>" +
                 "</g>" +
 
-                '<g data-ep1="guide-group" opacity="1">' +
-                  '<text class="svg-guide-text"><textPath href="#ep1-guide-text-path" startOffset="50%" text-anchor="middle">しずくにふれる</textPath></text>' +
-                  '<path data-ep1="guide-line" d="M 608,596 Q 642,616 658,652" fill="none" stroke="#2c4534" stroke-width="1.35" stroke-linecap="round" opacity="0.74"/>' +
-                "</g>" +
-
                 '<circle data-ep1="tip-residue" cx="669" cy="670" r="3.4" fill="#f6fbfa" opacity="0"/>' +
                 '<line data-ep1="drop-filament" x1="669" y1="670" x2="669" y2="682" stroke="#f2f9f9" stroke-width="1.7" stroke-linecap="round" opacity="0"/>' +
 
@@ -481,7 +469,6 @@
               "</svg>" +
 
               '<button type="button" class="drop-btn" data-ep1="drop-btn" aria-label="葉先のしずくにふれる"></button>' +
-              '<button type="button" class="guide-btn" data-ep1="guide-btn" tabindex="-1" aria-hidden="true"></button>' +
 
               '<div class="story-copy" data-ep1="story-copy">' +
                 '<h1 class="story-title" data-ep1="story-title">雨の泉</h1>' +
@@ -568,7 +555,6 @@
     const faceViewerEl = q("face-viewer");
 
     const dropBtn = q("drop-btn");
-    const guideBtn = q("guide-btn");
     const audioBtn = q("audio-btn");
     const audioStateText = q("audio-state");
     const menuBtn = q("menu-btn");
@@ -588,9 +574,6 @@
     const maskBg = q("mask-bg");
     const maskLilypad = q("mask-lilypad");
     const maskFrog = q("mask-frog");
-    const guideTextPathEl = q("guide-text-path");
-    const guideGroupEl = q("guide-group");
-    const guideLineEl = q("guide-line");
     const tipResidueEl = q("tip-residue");
     const dropFilamentEl = q("drop-filament");
     const dropletGroupEl = q("droplet-group");
@@ -861,8 +844,6 @@
       maskLilypad.setAttribute("ry", String(cfg.maskLilypad.ry));
       maskFrog.setAttribute("points", cfg.maskFrog);
 
-      guideTextPathEl.setAttribute("d", cfg.guideTextPath);
-      guideLineEl.setAttribute("d", cfg.guideLinePath);
       tipResidueEl.setAttribute("cx", String(cfg.tip.x));
       tipResidueEl.setAttribute("cy", String(cfg.tip.y));
 
@@ -937,8 +918,6 @@
       const dropCenterY = cfg.tip.y + 24 * cfg.dropScale;
       dropBtn.style.left = (cfg.tip.x / cfg.vbW) * 100 + "%";
       dropBtn.style.top = (dropCenterY / cfg.vbH) * 100 + "%";
-      guideBtn.style.left = (cfg.guideBtn.x / cfg.vbW) * 100 + "%";
-      guideBtn.style.top = (cfg.guideBtn.y / cfg.vbH) * 100 + "%";
 
       renderAtTime(state.playTimeMs);
     }
@@ -959,10 +938,6 @@
 
       const isIdle = phase === "idle";
       dropBtn.disabled = !isIdle;
-      guideBtn.disabled = !isIdle;
-
-      const guideAlpha = t <= 0 ? 1 : 1 - easeOutQuad(clamp(t / EP1_TIMELINE.NECK_END, 0, 1));
-      guideGroupEl.setAttribute("opacity", guideAlpha.toFixed(3));
 
       if (t <= 0) {
         preRipplesEl.setAttribute("opacity", "1");
@@ -1400,7 +1375,6 @@
     };
 
     dropBtn.addEventListener("click", triggerDrop);
-    guideBtn.addEventListener("click", triggerDrop);
     audioBtn.addEventListener("click", toggleAudio);
     replayBtn.addEventListener("click", onReplayClick);
     menuBtn.addEventListener("click", onMenuClick);
