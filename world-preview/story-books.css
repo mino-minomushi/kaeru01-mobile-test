@@ -743,3 +743,617 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   Scoped Amane v5.1 Picture-Book Styles (.amane5-root)
+   Full-stage responsive portrait/landscape edition ("とん、とん。だあれ？").
+   Strictly scoped inside .amane5-root; other 5 residents (.pb-root) untouched.
+   ========================================================================== */
+
+.amane5-root {
+  --am5-ink: #2c4737;
+  --am5-ink-soft: #4e695b;
+  --am5-paper: #fff8e9;
+  --am5-focus: #276c71;
+  --am5-safe-top: env(safe-area-inset-top, 0px);
+  --am5-safe-right: env(safe-area-inset-right, 0px);
+  --am5-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --am5-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--am5-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.amane5-root .amane5-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background:
+    radial-gradient(ellipse 75% 42% at 15% 6%, rgba(255, 240, 218, 0.72) 0%, transparent 72%),
+    linear-gradient(180deg, #ffe5c9 0%, #ffefd4 54%, #f2c897 100%);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Unobtrusive top navigation (Spring return + Replay after end + Index) */
+.amane5-root .amane5-nav {
+  position: absolute;
+  top: calc(10px + var(--am5-safe-top));
+  left: calc(16px + var(--am5-safe-left));
+  right: calc(16px + var(--am5-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  font-size: clamp(13px, 1.15vw, 16px);
+  letter-spacing: 0.14em;
+}
+
+.amane5-root .amane5-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amane5-root .amane5-nav a,
+.amane5-root .amane5-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 246, 223, 0.82);
+  color: var(--am5-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  text-shadow: 0 0 8px rgba(255, 232, 198, 0.9);
+  box-shadow: 0 2px 10px rgba(84, 58, 28, 0.08);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms ease;
+}
+
+.amane5-root .amane5-nav a:hover,
+.amane5-root .amane5-nav button:hover {
+  background: rgba(255, 250, 236, 0.96);
+}
+
+.amane5-root .amane5-nav button[hidden] {
+  display: none;
+}
+
+.amane5-root a:focus-visible,
+.amane5-root button:focus-visible {
+  outline: 3px solid var(--am5-focus);
+  outline-offset: 3px;
+}
+
+/* Artwork plate: exact rendered image rectangle (all % coordinates anchor here) */
+.amane5-root .amane5-page {
+  position: relative;
+  width: min(100%, 150vh);
+  width: min(100%, 150svh);
+  max-height: 100%;
+  aspect-ratio: 1536 / 1024;
+  container-type: inline-size;
+  box-shadow: 0 20px 64px rgba(68, 55, 61, 0.14);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #ffefd4;
+}
+
+/* Scene sheets (01, 02, 03) */
+.amane5-root .amane5-sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.amane5-root .amane5-sheet.is-active {
+  visibility: visible;
+  z-index: 3;
+}
+
+.amane5-root .amane5-sheet.is-under {
+  visibility: visible;
+  z-index: 2;
+}
+
+.amane5-root .amane5-base-pic,
+.amane5-root .amane5-base-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+/* Differential paper-cutout patches (no image stretching!) */
+.amane5-root .amane5-patch {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.amane5-root .amane5-patch[hidden] {
+  display: none;
+}
+
+.amane5-root .amane5-patch img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+/* Scene 01 touching-hand patch coordinates (Horizontal 1536x1024) */
+.amane5-root .amane5-patch-01-tap {
+  left: 44.401042%;
+  top: 58.007813%;
+  width: 12.369792%;
+  height: 20.507813%;
+}
+
+/* Scene 03 mutually-exclusive eye/mouth face patches (Horizontal 1536x1024) */
+.amane5-root .amane5-patch-03-face {
+  left: 44.596354%;
+  top: 45.3125%;
+  width: 28.450521%;
+  height: 17.773438%;
+}
+
+/* Scene 03 lifted index-finger patch for replay tap (Horizontal 1536x1024) */
+.amane5-root .amane5-patch-03-finger {
+  left: 39.192708%;
+  top: 56.445313%;
+  width: 6.901042%;
+  height: 10.15625%;
+}
+
+/* Paper-cut edge highlight during 02 -> 03 leaf-rim transition */
+.amane5-root .amane5-paper-seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 250, 236, 0.95) 0%, rgba(232, 214, 182, 0.75) 55%, rgba(68, 52, 28, 0.22) 100%);
+  box-shadow: 0 3px 10px rgba(48, 34, 18, 0.18);
+}
+
+/* Scene 02 subtle cheek-contact tactile pulse (NO frog shown in 02!) */
+.amane5-root .amane5-cheek-pulse {
+  position: absolute;
+  left: 65%;
+  top: 71.5%;
+  width: 11%;
+  aspect-ratio: 2.8;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+}
+
+.amane5-root .amane5-cheek-pulse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 250, 224, 0.88);
+  background: radial-gradient(ellipse, rgba(255, 249, 216, 0.42) 0%, transparent 72%);
+  box-shadow: 0 0 10px rgba(255, 244, 198, 0.55);
+}
+
+/* Scene 03 Frog under leaf (03_AMANE.md exact coordinates)
+   Parent box applies rotation; child img applies scaleY(-1).
+   Hidden at load; shown ONLY in Scene 03. */
+.amane5-root #leafguest {
+  position: absolute;
+  left: 51.7578125%;
+  top: 66.40625%;
+  width: 14.453125%;
+  aspect-ratio: 3 / 2;
+  z-index: 5;
+  pointer-events: none;
+  transform: rotate(0deg);
+  filter: drop-shadow(0.12cqw 0.22cqw 0.15cqw rgba(36, 22, 6, 0.5));
+}
+
+.amane5-root #leafguest[hidden] {
+  display: none;
+}
+
+.amane5-root .amane5-frog-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Anchor push-back at inverted frog's front suction cups touching the leaf underside */
+  transform-origin: 34% 14%;
+}
+
+.amane5-root #leafguest img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  max-width: none;
+  transform: scaleY(-1);
+  -webkit-user-drag: none;
+}
+
+/* Tiny tactile shimmer right where frog's toes press underside of leaf */
+.amane5-root .amane5-frog-tap-cue {
+  position: absolute;
+  left: 56.6%;
+  top: 67.6%;
+  width: 6.5%;
+  aspect-ratio: 2.6;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+}
+
+.amane5-root .amane5-frog-tap-cue::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 249, 218, 0.85);
+  background: radial-gradient(ellipse, rgba(255, 248, 208, 0.45) 0%, transparent 74%);
+}
+
+/* Text overlay in sky area */
+.amane5-root .amane5-text {
+  position: absolute;
+  left: 6%;
+  top: 24%;
+  width: 35%;
+  z-index: 10;
+  color: var(--am5-ink);
+  text-shadow: 0 0 12px #fff2d1;
+  pointer-events: none;
+}
+
+.amane5-root .amane5-title {
+  margin: 0;
+  font-size: 4cqw;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  color: var(--am5-ink);
+}
+
+.amane5-root .amane5-title[hidden] {
+  display: none;
+}
+
+.amane5-root .amane5-lines {
+  margin: 1.25em 0 0;
+  line-height: 1.95;
+  letter-spacing: 0.065em;
+  font-size: 1.6cqw;
+  white-space: pre-line;
+  color: var(--am5-ink);
+}
+
+.amane5-root .amane5-page[data-n="1"] .amane5-text,
+.amane5-root .amane5-page[data-n="2"] .amane5-text {
+  left: 4%;
+  top: 27%;
+  width: 25%;
+}
+
+.amane5-root .amane5-page[data-n="1"] .amane5-lines,
+.amane5-root .amane5-page[data-n="2"] .amane5-lines {
+  font-size: 2.14cqw;
+  margin-top: 0;
+  text-shadow: 0 0 12px #fff6df, 0 0 4px #fff2d2;
+}
+
+/* Tap voice text ("とん。" / "とん、とん。") */
+.amane5-root .amane5-voice {
+  position: absolute;
+  left: 39%;
+  top: 67%;
+  z-index: 11;
+  font-size: 1.65cqw;
+  letter-spacing: 0.13em;
+  color: var(--am5-ink);
+  text-shadow: 0 0 6px #fff7c9, 0 0 12px #fff9e0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.amane5-root .amane5-page[data-n="2"] .amane5-voice {
+  left: 39%;
+  top: 72%;
+  color: #fff5d5;
+  text-shadow: 1px 1px 3px #372221, 0 0 8px rgba(55, 34, 33, 0.55);
+}
+
+.amane5-root .amane5-page[data-n="2"] .amane5-voice[data-side="top"] {
+  left: 37%;
+  top: 59%;
+  color: var(--am5-ink);
+  text-shadow: 0 0 8px #fff7d6, 0 0 14px #fffaf0;
+}
+
+/* Leaf touch hotspot (exact 03_AMANE.md centers, >= 48x48px) */
+.amane5-root .amane5-touch {
+  position: absolute;
+  left: 46.7%;
+  top: 75.5%;
+  transform: translate(-50%, -50%);
+  width: max(15%, 68px);
+  height: max(16%, 60px);
+  min-width: 48px;
+  min-height: 48px;
+  z-index: 12;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.amane5-root .amane5-touch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26%;
+  aspect-ratio: 2.8;
+  border-radius: 50%;
+  background: rgba(255, 251, 211, 0.28);
+  border: 1px solid rgba(255, 244, 195, 0.62);
+  box-shadow: 0 0 8px #fff3c6, 0 0 0 1px #fff9df;
+  animation: am5-leaf-glow 2.3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes am5-leaf-glow {
+  0% { transform: translate(-50%, -50%) scale(0.42); opacity: 0.44; }
+  38% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.75); opacity: 0.24; }
+}
+
+.amane5-root .amane5-touch:disabled {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.amane5-root .amane5-page[data-n="2"] .amane5-touch {
+  left: 44.7%;
+  top: 66%;
+}
+
+.amane5-root .amane5-page[data-n="2"] .amane5-touch::after {
+  animation: none;
+  opacity: 0;
+}
+
+.amane5-root .amane5-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Bridge cue below 100svh stage (mirrors Jiu Episode 1 .ep1-bridge) */
+.amane5-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #f2c897 0%, #f8e5cc 48%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.amane5-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #526956;
+  opacity: 0.36;
+  transform: translateY(3px);
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.resident-article[data-story-ended="true"] .amane5-bridge-cue {
+  opacity: 0.92;
+  transform: none;
+}
+
+/* Portrait layout (9:16 equivalent: 941x1672) */
+@media (max-aspect-ratio: 1 / 1) {
+  .amane5-root .amane5-nav {
+    top: calc(8px + var(--am5-safe-top));
+    left: calc(12px + var(--am5-safe-left));
+    right: calc(12px + var(--am5-safe-right));
+    font-size: clamp(12.5px, 3.3vw, 15px);
+    letter-spacing: 0.08em;
+  }
+
+  .amane5-root .amane5-nav a,
+  .amane5-root .amane5-nav button {
+    min-height: 44px;
+    padding: 0 11px;
+  }
+
+  .amane5-root .amane5-page {
+    width: min(100%, calc(100vh * 941 / 1672));
+    width: min(100%, calc(100svh * 941 / 1672));
+    aspect-ratio: 941 / 1672;
+  }
+
+  .amane5-root .amane5-text,
+  .amane5-root .amane5-page[data-n="1"] .amane5-text,
+  .amane5-root .amane5-page[data-n="2"] .amane5-text {
+    top: 10.5%;
+    left: 9%;
+    width: 85%;
+  }
+
+  .amane5-root .amane5-title {
+    font-size: 7.6cqw;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .amane5-root .amane5-title br {
+    display: none;
+  }
+
+  .amane5-root .amane5-lines {
+    margin-top: 0.7em;
+    line-height: 1.72;
+    font-size: 3.95cqw;
+    letter-spacing: 0.035em;
+  }
+
+  .amane5-root .amane5-page[data-n="1"] .amane5-lines,
+  .amane5-root .amane5-page[data-n="2"] .amane5-lines {
+    font-size: 6cqw;
+  }
+
+  .amane5-root .amane5-touch {
+    left: 29%;
+    top: 73.8%;
+    width: max(25%, 64px);
+    height: max(15%, 64px);
+  }
+
+  .amane5-root .amane5-touch::after {
+    width: 45%;
+  }
+
+  .amane5-root .amane5-page[data-n="2"] .amane5-touch {
+    left: 32%;
+    top: 70.2%;
+  }
+
+  .amane5-root .amane5-voice {
+    left: 9%;
+    top: 64%;
+    font-size: 4.4cqw;
+    color: #fff8dc;
+    text-shadow: 0 0 5px #623717;
+  }
+
+  .amane5-root .amane5-page[data-n="2"] .amane5-voice {
+    left: 13%;
+    top: 74%;
+  }
+
+  .amane5-root .amane5-page[data-n="2"] .amane5-voice[data-side="top"] {
+    left: 11%;
+    top: 64%;
+    color: #fff8dc;
+    text-shadow: 0 0 6px #583113;
+  }
+
+  /* Portrait differential patches (941x1672) */
+  .amane5-root .amane5-patch-01-tap {
+    left: 24.654623%;
+    top: 63.875598%;
+    width: 18.703507%;
+    height: 11.961722%;
+  }
+
+  .amane5-root .amane5-patch-03-face {
+    left: 31.455898%;
+    top: 58.492823%;
+    width: 40.807651%;
+    height: 10.167464%;
+  }
+
+  .amane5-root .amane5-patch-03-finger {
+    left: 24.229543%;
+    top: 63.875598%;
+    width: 10.414453%;
+    height: 6.698565%;
+  }
+
+  /* Portrait cheek & frog-tap tactile cues */
+  .amane5-root .amane5-cheek-pulse {
+    left: 55.5%;
+    top: 69.5%;
+    width: 18%;
+  }
+
+  .amane5-root .amane5-frog-tap-cue {
+    left: 45.8%;
+    top: 72.1%;
+    width: 12%;
+  }
+
+  /* Portrait frog placement (03_AMANE.md exact table: 348,1189 w=242 rot=5deg CW) */
+  .amane5-root #leafguest {
+    left: 36.981934%;
+    top: 71.112440%;
+    width: 25.717322%;
+    transform: rotate(5deg);
+    filter: drop-shadow(0.2cqw 0.42cqw 0.22cqw rgba(36, 22, 6, 0.51));
+  }
+}
+
+/* Reduced motion: disable animations & transitions; still frames remain crisp */
+@media (prefers-reduced-motion: reduce) {
+  .amane5-root *,
+  .amane5-root *::before,
+  .amane5-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .amane5-root .amane5-touch::after {
+    transform: translate(-50%, -50%);
+    opacity: 0.72;
+  }
+
+  .amane5-root .amane5-paper-seam {
+    display: none;
+  }
+}

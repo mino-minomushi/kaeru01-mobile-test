@@ -1490,9 +1490,16 @@
     }).join("") + "</div>";
   }
 
+  function storyPerson(k) {
+    if (window.__storyBooks && typeof window.__storyBooks.getStoryData === "function") {
+      return window.__storyBooks.getStoryData(k, people[k]);
+    }
+    return people[k];
+  }
+
   function shortStoryStack() {
     return '<div class="stack">' + otherIds.map(id => {
-      const c = people[id];
+      const c = storyPerson(id);
       return '<a class="chapter" href="' + storyHash(id) + '">' +
         art(c.art) +
         "<div><small>" + c.name + "</small><strong>" + c.title + "</strong></div>→</a>";
@@ -1775,7 +1782,7 @@
 
   function renderShortStoryFallback(k) {
     galleries = {};
-    const c = people[k];
+    const c = storyPerson(k);
     const paragraphsHtml = c.paragraphs.map(p => "<p>" + p + "</p>").join("");
     app.innerHTML =
       '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
@@ -1804,11 +1811,76 @@
 
   function renderShortResident(k, startMode) {
     galleries = {};
-    const c = people[k];
+    const c = storyPerson(k);
     const paragraphsHtml = c.paragraphs.map(p => "<p>" + p + "</p>").join("");
 
     if (startMode === "story") {
-      if (window.__storyBooks && typeof window.__storyBooks.isEnabled === "function" && window.__storyBooks.isEnabled(k)) {
+      const mode = (window.__storyBooks && typeof window.__storyBooks.getMode === "function")
+        ? window.__storyBooks.getMode(k)
+        : (window.__storyBooks && typeof window.__storyBooks.isEnabled === "function" && window.__storyBooks.isEnabled(k) ? "v4" : false);
+
+      if (mode === "v5") {
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v5" data-story-ended="false">' +
+            '<section class="amane5-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="amane5-bridge">' +
+              '<span class="amane5-bridge-cue" aria-hidden="true"><span>↓</span><span>' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<details class="pb-full-details amane5-manuscript" id="pb-full-details"><summary>お話を通して読む　「' + c.title + '」</summary><div class="pb-full-body">' + paragraphsHtml + "</div></details>" +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="amane5-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const detailsEl = document.getElementById("pb-full-details");
+
+        // Automatically open the full manuscript below for users with enlarged root font settings
+        const rootFontPx = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        if (detailsEl && rootFontPx >= 22) detailsEl.open = true;
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            if (articleEl) articleEl.dataset.storyEnded = "false";
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const bottomReplay = document.getElementById("amane5-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
+      if (mode) {
         app.innerHTML =
           '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
           '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-ended="false">' +

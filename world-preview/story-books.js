@@ -2,18 +2,29 @@
   "use strict";
 
   /* ==========================================================================
-     Per-resident rollout / rollback switch (02_INTEGRATION #1 & #8).
-     Set any resident ID to false to revert that resident immediately to the
-     conventional short-story view while keeping all other residents untouched.
+     Per-resident rollout / rollback switch (03_AMANE.md & 02_INTEGRATION).
+     - amane: "v5" = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
+              "v4" = legacy v4 edition ("ふたりだけの合図")
+              false = conventional short-story fallback
+     - Other five residents remain on their unchanged v4 implementation.
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
-    amane: true,
+    amane: "v5",
     minawa: true,
     frosh: true,
     tsuyu: true,
     azuri: true,
     riu: true
   };
+
+  /* Preserved v4 Amane manuscript for instant one-flag rollback (amane: "v4") */
+  const AMANE_V4_LEGACY = Object.freeze({
+    title: "ふたりだけの合図",
+    paragraphs: Object.freeze([
+      "昼間は、なんだかいつも眠そうな雨音。\nけれど、日が暮れて最初のカエルが鳴いたとき、いちばん先に顔を上げるのは、この子です。",
+      "ジウの膝を、指先でとん、とん。\n目だけで、あじさいのほうをちらり。\nジウも葉っぱの間に光る目をふたつ見つけて、雨音の膝に、とん、とん。"
+    ])
+  });
 
   /* Canonical beat definitions aligned with v4_spec/source/stories.json */
   const STORY_BEATS = {
@@ -270,8 +281,26 @@
     });
   }
 
+  function getMode(id) {
+    const v = STORY_BOOK_ENABLED[id];
+    if (!v) return false;
+    if (id === "amane" && v === "v5") return "v5";
+    return STORY_BEATS[id] ? "v4" : false;
+  }
+
   function isEnabled(id) {
-    return Boolean(STORY_BOOK_ENABLED[id] && STORY_BEATS[id]);
+    return Boolean(getMode(id));
+  }
+
+  function getStoryData(id, person) {
+    if (!person) return person;
+    if (id === "amane" && STORY_BOOK_ENABLED.amane === "v4") {
+      return Object.assign({}, person, {
+        title: AMANE_V4_LEGACY.title,
+        paragraphs: AMANE_V4_LEGACY.paragraphs
+      });
+    }
+    return person;
   }
 
   /* Bind tap/click cleanly without touchend+click double firing or scroll misfires */
@@ -1323,6 +1352,504 @@
     riu: createRiuController
   };
 
+  /* ==========================================================================
+     Amane v5.1 Full-Stage Portrait/Landscape Picture Book ("とん、とん。だあれ？")
+     Canonical spec: v5_spec/Muse_Jiu_World_v5_1/03_AMANE.md
+     ========================================================================== */
+  function mountAmaneV5(hostEl, opts) {
+    const {
+      id = "amane",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const portraitMQ = matchMedia("(max-aspect-ratio: 1/1)");
+    const isPortrait = () => portraitMQ.matches;
+
+    const ASSET_BASE = "stories/amane_v5/";
+    const srcFor = name => resolveAsset(ASSET_BASE + name);
+
+    function picMarkup(cls, hFile, vFile, alt, extraImgAttrs) {
+      const attrs = extraImgAttrs ? " " + extraImgAttrs : "";
+      return (
+        '<picture class="' + cls + '">' +
+          '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor(vFile) + '">' +
+          '<img src="' + srcFor(hFile) + '" alt="' + escapeHtml(alt) + '" draggable="false"' + attrs + ">" +
+        "</picture>"
+      );
+    }
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    hostEl.innerHTML =
+      '<div class="amane5-root" data-amane-v5="true">' +
+        '<section class="amane5-stage" aria-label="雨音の絵本　とん、とん。だあれ？">' +
+          '<nav class="amane5-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="amane5-nav-right">' +
+              '<button type="button" data-am5="again" hidden>もう一度</button>' +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="amane5-page" data-am5="page" data-n="0">' +
+            '<div class="amane5-sheet is-active" data-am5="sheet-0" aria-hidden="false">' +
+              picMarkup("amane5-base-pic", "amane-01.webp", "amane-01-v.webp", "夕暮れの葉っぱに、雨音が人差し指を近づけています。", 'fetchpriority="high" decoding="async" data-am5-img="s0"') +
+              '<picture class="amane5-patch amane5-patch-01-tap" data-am5="patch-01-tap" hidden aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("amane-01-v-tap.webp") + '">' +
+                '<img src="' + srcFor("amane-01-tap.webp") + '" alt="" decoding="async" draggable="false">' +
+              "</picture>" +
+            "</div>" +
+            '<div class="amane5-sheet" data-am5="sheet-1" aria-hidden="true">' +
+              picMarkup("amane5-base-pic", "amane-02.webp", "amane-02-v.webp", "雨音は目を閉じて、葉っぱにほっぺをくっつけて耳をすませています。", 'loading="lazy" decoding="async" data-am5-img="s1"') +
+              '<div class="amane5-cheek-pulse" data-am5="cheek-pulse" aria-hidden="true"></div>' +
+            "</div>" +
+            '<div class="amane5-sheet" data-am5="sheet-2" aria-hidden="true">' +
+              picMarkup("amane5-base-pic", "amane-03.webp", "amane-03-v.webp", "視点が水面の高さに降り、葉っぱの裏で小さなアマガエルが雨音の頬のすぐ下に指を当てています。", 'loading="lazy" decoding="async" data-am5-img="s2"') +
+              '<picture class="amane5-patch amane5-patch-03-face" data-am5="face-closed" hidden aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("amane-03-v-face-closed.webp") + '">' +
+                '<img src="' + srcFor("amane-03-face-closed.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-am5-img="fc">' +
+              "</picture>" +
+              '<picture class="amane5-patch amane5-patch-03-face" data-am5="face-smile" hidden aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("amane-03-v-face-smile.webp") + '">' +
+                '<img src="' + srcFor("amane-03-face-smile.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-am5-img="fs">' +
+              "</picture>" +
+              '<picture class="amane5-patch amane5-patch-03-finger" data-am5="patch-03-finger" hidden aria-hidden="true">' +
+                '<source media="(max-aspect-ratio:1/1)" srcset="' + srcFor("amane-03-v-finger-lift.webp") + '">' +
+                '<img src="' + srcFor("amane-03-finger-lift.webp") + '" alt="" loading="lazy" decoding="async" draggable="false">' +
+              "</picture>" +
+              '<div id="leafguest" data-am5="frog" hidden aria-hidden="true">' +
+                '<div class="amane5-frog-motion" data-am5="frog-motion">' +
+                  '<img src="' + srcFor("frog.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-am5-img="frog">' +
+                "</div>" +
+              "</div>" +
+              '<div class="amane5-frog-tap-cue" data-am5="frog-cue" aria-hidden="true"></div>' +
+            "</div>" +
+            '<div class="amane5-paper-seam" data-am5="paper-seam" aria-hidden="true"></div>' +
+            '<div class="amane5-text" aria-live="polite" aria-atomic="true">' +
+              '<h1 class="amane5-title" data-am5="title">とん、とん。<br>だあれ？</h1>' +
+              '<p class="amane5-lines" data-am5="lines">いつも、おへんじだけ。\nきょうこそ、みつける。</p>' +
+            "</div>" +
+            '<div class="amane5-voice" data-am5="voice" aria-hidden="true"></div>' +
+            '<button type="button" class="amane5-touch" data-am5="touch" aria-label="雨音の指先の下の葉をたたく"></button>' +
+            '<span class="amane5-sr" data-am5="sr" role="status" aria-live="polite"></span>' +
+          "</div>" +
+        "</section>" +
+      "</div>";
+
+    const q = k => hostEl.querySelector('[data-am5="' + k + '"]');
+    const pageEl = q("page");
+    const sheets = [q("sheet-0"), q("sheet-1"), q("sheet-2")];
+    const patch01Tap = q("patch-01-tap");
+    const cheekPulse = q("cheek-pulse");
+    const faceClosed = q("face-closed");
+    const faceSmile = q("face-smile");
+    const patch03Finger = q("patch-03-finger");
+    const frogEl = q("frog");
+    const frogMotion = q("frog-motion");
+    const frogCue = q("frog-cue");
+    const paperSeam = q("paper-seam");
+    const titleEl = q("title");
+    const linesEl = q("lines");
+    const voiceEl = q("voice");
+    const touchBtn = q("touch");
+    const againBtn = q("again");
+    const srEl = q("sr");
+
+    let destroyed = false;
+    let fallbackTriggered = false;
+    let finishedFired = false;
+    let inFlight = false;
+    let seqId = 0;
+    let currentScene = 0;
+    let currentFace = "none";
+
+    const activeTimers = new Set();
+    const activeAnims = new Set();
+    const assetCache = new Map();
+
+    function clearPending() {
+      seqId++;
+      activeTimers.forEach(t => window.clearTimeout(t));
+      activeTimers.clear();
+      activeAnims.forEach(a => { try { a.cancel(); } catch {} });
+      activeAnims.clear();
+    }
+
+    function waitMs(ms, mySeq) {
+      return new Promise(resolve => {
+        const t = window.setTimeout(() => {
+          activeTimers.delete(t);
+          resolve(!destroyed && mySeq === seqId);
+        }, ms);
+        activeTimers.add(t);
+      });
+    }
+
+    function loadAssetOnce(file) {
+      const url = srcFor(file);
+      if (assetCache.has(url)) return assetCache.get(url);
+      const p = preloadOne(url);
+      assetCache.set(url, p);
+      return p;
+    }
+
+    function filesForScene(sceneIdx, portrait) {
+      const suf = portrait ? "-v" : "";
+      if (sceneIdx === 0) return ["amane-01" + suf + ".webp", "amane-01" + suf + "-tap.webp"];
+      if (sceneIdx === 1) return ["amane-02" + suf + ".webp"];
+      return [
+        "amane-03" + suf + ".webp",
+        "amane-03" + suf + "-face-closed.webp",
+        "amane-03" + suf + "-face-smile.webp",
+        "amane-03" + suf + "-finger-lift.webp",
+        "frog.webp"
+      ];
+    }
+
+    function preloadOrientation(portrait) {
+      const list = [
+        ...filesForScene(0, portrait),
+        ...filesForScene(1, portrait),
+        ...filesForScene(2, portrait)
+      ];
+      list.forEach(f => loadAssetOnce(f).catch(() => {}));
+    }
+
+    function ensureSceneReady(sceneIdx) {
+      const portrait = isPortrait();
+      const essential = sceneIdx === 1
+        ? ["amane-02" + (portrait ? "-v" : "") + ".webp"]
+        : [
+            "amane-03" + (portrait ? "-v" : "") + ".webp",
+            "amane-03" + (portrait ? "-v" : "") + "-face-closed.webp",
+            "amane-03" + (portrait ? "-v" : "") + "-face-smile.webp",
+            "frog.webp"
+          ];
+      return Promise.all(essential.map(f => loadAssetOnce(f)));
+    }
+
+    function triggerFallback(reason) {
+      if (destroyed || fallbackTriggered) return;
+      fallbackTriggered = true;
+      clearPending();
+      if (typeof onFallback === "function") onFallback(reason || "image_error");
+    }
+
+    // Monitor essential scene images for load errors -> readable manuscript fallback
+    const essentialImgs = Array.from(hostEl.querySelectorAll("[data-am5-img]"));
+    const imgErrorHandlers = [];
+    essentialImgs.forEach(img => {
+      const onErr = () => triggerFallback("image_error");
+      img.addEventListener("error", onErr, { once: true });
+      imgErrorHandlers.push([img, onErr]);
+      if (img.complete && img.naturalWidth === 0 && img.currentSrc) {
+        triggerFallback("image_error");
+      }
+    });
+
+    const s0Img = hostEl.querySelector('[data-am5-img="s0"]');
+    const startPreload = () => {
+      if (!destroyed) preloadOrientation(isPortrait());
+    };
+    if (s0Img) {
+      if (s0Img.complete && s0Img.naturalWidth > 0) startPreload();
+      else s0Img.addEventListener("load", startPreload, { once: true });
+    }
+
+    // Keep story state intact across portrait <-> landscape rotation; preload newly active orientation
+    const onOrientationChange = () => {
+      if (destroyed) return;
+      preloadOrientation(isPortrait());
+    };
+    if (typeof portraitMQ.addEventListener === "function") {
+      portraitMQ.addEventListener("change", onOrientationChange);
+    }
+
+    // Strictly mutually-exclusive eye/mouth state in Scene 03 (always at most ONE pair of eyes!)
+    function setScene3Face(mode) {
+      currentFace = mode;
+      faceClosed.hidden = mode !== "closed";
+      faceSmile.hidden = mode !== "smile";
+      pageEl.dataset.face = mode;
+    }
+
+    function setActiveScene(n) {
+      currentScene = n;
+      pageEl.dataset.n = String(n);
+      titleEl.hidden = n !== 0;
+      sheets.forEach((sh, i) => {
+        sh.classList.toggle("is-active", i === n);
+        sh.classList.remove("is-under");
+        sh.setAttribute("aria-hidden", i !== n ? "true" : "false");
+      });
+      // Frog is hidden at load & in 01/02; visible ONLY in 03!
+      frogEl.hidden = n !== 2;
+      if (n !== 2) {
+        setScene3Face("none");
+        patch03Finger.hidden = true;
+      }
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired) return;
+      finishedFired = true;
+      pageEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function playCheekPulse() {
+      if (reducedMotion.matches) return;
+      runAnim(cheekPulse, [
+        { opacity: 0, transform: "translate(-50%,-50%) scale(0.55)" },
+        { opacity: 0.92, transform: "translate(-50%,-50%) scale(1.08)", offset: 0.35 },
+        { opacity: 0, transform: "translate(-50%,-50%) scale(1.45)" }
+      ], { duration: 760, easing: "cubic-bezier(0.2, 0.72, 0.32, 1)" }, activeAnims);
+    }
+
+    function playFrogPushBack() {
+      if (reducedMotion.matches) return;
+      // Suction cups stay pinned at transform-origin (34% 14%); subtle upward press against leaf underside
+      runAnim(frogMotion, [
+        { transform: "scaleY(1) rotate(0deg)" },
+        { transform: "scaleY(0.94) rotate(-1.3deg)", offset: 0.38 },
+        { transform: "scaleY(1) rotate(0deg)" }
+      ], { duration: 360, easing: "cubic-bezier(0.26, 0.78, 0.36, 1)" }, activeAnims);
+      runAnim(frogCue, [
+        { opacity: 0, transform: "translate(-50%,-50%) scale(0.5)" },
+        { opacity: 0.9, transform: "translate(-50%,-50%) scale(1.06)", offset: 0.36 },
+        { opacity: 0, transform: "translate(-50%,-50%) scale(1.4)" }
+      ], { duration: 540, easing: "ease-out" }, activeAnims);
+    }
+
+    function transitionLeafRimToScene3() {
+      // Paper-edge scene wipe along leaf rim (NO long crossfade / NO double faces or hoods!)
+      currentScene = 2;
+      pageEl.dataset.n = "2";
+      titleEl.hidden = true;
+      setScene3Face("closed");
+      frogEl.hidden = false;
+      patch03Finger.hidden = true;
+
+      if (reducedMotion.matches) {
+        setActiveScene(2);
+        setScene3Face("closed");
+        return Promise.resolve();
+      }
+
+      sheets[0].classList.remove("is-active", "is-under");
+      sheets[0].setAttribute("aria-hidden", "true");
+      sheets[1].classList.remove("is-active");
+      sheets[1].classList.add("is-under");
+      sheets[1].setAttribute("aria-hidden", "true");
+      sheets[2].classList.add("is-active");
+      sheets[2].setAttribute("aria-hidden", "false");
+
+      const clipAnim = runAnim(sheets[2], [
+        { clipPath: "inset(0 0 100% 0)" },
+        { clipPath: "inset(0 0 0% 0)" }
+      ], { duration: 420, easing: "cubic-bezier(0.24, 0.78, 0.32, 1)" }, activeAnims);
+
+      const seamAnim = runAnim(paperSeam, [
+        { opacity: 0.95, top: "0%" },
+        { opacity: 0.92, top: "68%", offset: 0.72 },
+        { opacity: 0, top: "100%" }
+      ], { duration: 420, easing: "cubic-bezier(0.24, 0.78, 0.32, 1)" }, activeAnims);
+
+      return Promise.all([clipAnim, seamAnim]).then(() => {
+        if (!destroyed) sheets[1].classList.remove("is-under");
+      });
+    }
+
+    async function runFirstSequence() {
+      if (destroyed || inFlight) return;
+      inFlight = true;
+      const mySeq = seqId;
+      touchBtn.disabled = true;
+
+      // Prioritize Scene 02 readiness first so slow networks transition cleanly without bandwidth contention,
+      // then immediately start Scene 03 + frog readiness as soon as Scene 02 is ready.
+      const ready1 = ensureSceneReady(1).then(() => true, () => false);
+      let ready2 = null;
+      ready1.then(ok => {
+        if (ok && !destroyed && mySeq === seqId) {
+          ready2 = ensureSceneReady(2).then(() => true, () => false);
+        }
+      });
+
+      // 01 合図: two taps (~530ms apart) using separate hand-tap patch
+      voiceEl.dataset.side = "top";
+      voiceEl.textContent = "とん。";
+      if (!reducedMotion.matches) patch01Tap.hidden = false;
+
+      if (!(await waitMs(260, mySeq))) return;
+      patch01Tap.hidden = true;
+
+      if (!(await waitMs(270, mySeq))) return;
+      voiceEl.textContent = "とん、とん。";
+      if (!reducedMotion.matches) patch01Tap.hidden = false;
+
+      if (!(await waitMs(320, mySeq))) return;
+      patch01Tap.hidden = true;
+
+      // Wait remaining pause (~1210ms total) AND Scene 02 image readiness
+      const [okWait1, okImg1] = await Promise.all([waitMs(360, mySeq), ready1]);
+      if (!okWait1 || destroyed || mySeq !== seqId) return;
+      if (!okImg1) { triggerFallback("scene1_load_failed"); return; }
+
+      // 02 耳をすます (hands unfurled, eyes closed, cheek on leaf; NO frog yet!)
+      voiceEl.textContent = "";
+      setActiveScene(1);
+      linesEl.textContent = "ぺたん。";
+      srEl.textContent = "雨音は目を閉じて、葉っぱにほっぺをくっつけて耳をすませています。ぺたん。";
+
+      // Pause to listen (~1640ms -> ~2850ms total), then first reply without showing frog
+      if (!(await waitMs(1640, mySeq))) return;
+      linesEl.textContent = "とん。\nほっぺに、ひとつ。";
+      playCheekPulse();
+      srEl.textContent = "とん。ほっぺに、ひとつ。";
+
+      // Wait ~2100ms (~4950ms total) AND Scene 03 + frog + face patches readiness
+      if (!ready2) ready2 = ensureSceneReady(2).then(() => true, () => false);
+      const [okWait2, okImg2] = await Promise.all([waitMs(2100, mySeq), ready2]);
+      if (!okWait2 || destroyed || mySeq !== seqId) return;
+      if (!okImg2) { triggerFallback("scene2_load_failed"); return; }
+
+      // 03 返事 (leaf-rim paper transition; eyes still closed; frog appears under leaf & presses once)
+      linesEl.textContent = "とん。\nもう、ひとつ。";
+      await transitionLeafRimToScene3();
+      if (destroyed || mySeq !== seqId) return;
+      playFrogPushBack();
+      srEl.textContent = "視点が水面の高さに降り、葉っぱの裏で小さなアマガエルが雨音の頬のすぐ下に指を当てています。とん。もう、ひとつ。";
+
+      // Pause ~1730ms after transition (~7100ms total), then 03 微笑む (one eye opens & smiles)
+      if (!(await waitMs(1730, mySeq))) return;
+      setScene3Face("smile");
+      linesEl.textContent = "……そこ、\nくすぐったい。";
+      srEl.textContent = "雨音が片目を開けて微笑んでいます。……そこ、くすぐったい。";
+      touchBtn.setAttribute("aria-label", "もう一度、葉っぱに合図する");
+      touchBtn.disabled = false;
+      againBtn.hidden = false;
+      inFlight = false;
+
+      // Confirm final scene painted, then fire completion ONCE
+      requestAnimationFrame(() => {
+        if (destroyed || mySeq !== seqId) return;
+        requestAnimationFrame(() => {
+          if (destroyed || mySeq !== seqId) return;
+          confirmFinishedOnce();
+        });
+      });
+    }
+
+    async function runReplayTapSequence() {
+      if (destroyed || inFlight) return;
+      inFlight = true;
+      const mySeq = seqId;
+      touchBtn.disabled = true;
+
+      // Upper leaf: Amane taps twice with her resting index finger (no stretching)
+      voiceEl.dataset.side = "top";
+      if (!reducedMotion.matches) patch03Finger.hidden = false;
+      if (!(await waitMs(130, mySeq))) return;
+      patch03Finger.hidden = true;
+      voiceEl.textContent = "とん。";
+
+      if (!(await waitMs(270, mySeq))) return;
+      if (!reducedMotion.matches) patch03Finger.hidden = false;
+      if (!(await waitMs(130, mySeq))) return;
+      patch03Finger.hidden = true;
+      voiceEl.textContent = "とん、とん。";
+
+      if (!(await waitMs(590, mySeq))) return;
+      voiceEl.textContent = "";
+
+      // Underside of leaf: frog replies twice without shifting suction cups
+      if (!(await waitMs(580, mySeq))) return;
+      voiceEl.dataset.side = "bottom";
+      voiceEl.textContent = "とん。";
+      playFrogPushBack();
+
+      if (!(await waitMs(540, mySeq))) return;
+      voiceEl.textContent = "とん、とん。";
+      playFrogPushBack();
+
+      if (!(await waitMs(960, mySeq))) return;
+      voiceEl.textContent = "";
+      inFlight = false;
+      touchBtn.disabled = false;
+    }
+
+    function reset(focusTouch) {
+      if (destroyed) return;
+      clearPending();
+      inFlight = false;
+      finishedFired = false;
+      pageEl.dataset.finished = "false";
+      patch01Tap.hidden = true;
+      patch03Finger.hidden = true;
+      setActiveScene(0);
+      linesEl.textContent = "いつも、おへんじだけ。\nきょうこそ、みつける。";
+      voiceEl.textContent = "";
+      srEl.textContent = "夕暮れの葉っぱに、雨音が人差し指を近づけています。";
+      touchBtn.disabled = false;
+      touchBtn.setAttribute("aria-label", "雨音の指先の下の葉をたたく");
+      againBtn.hidden = true;
+      if (typeof onReset === "function") onReset(id);
+      if (focusTouch) touchBtn.focus({ preventScroll: true });
+    }
+
+    const unbindTouch = bindSafeTap(touchBtn, () => {
+      if (destroyed || inFlight) return;
+      if (currentScene === 2) runReplayTapSequence();
+      else runFirstSequence();
+    });
+
+    const onAgainClick = () => reset(true);
+    againBtn.addEventListener("click", onAgainClick);
+
+    reset(false);
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v5",
+        scene: currentScene,
+        face: currentFace,
+        frogVisible: !frogEl.hidden,
+        inFlight,
+        finishedFired
+      }),
+      triggerTouch() {
+        if (destroyed || inFlight) return;
+        if (currentScene === 2) runReplayTapSequence();
+        else runFirstSequence();
+      },
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        clearPending();
+        unbindTouch();
+        againBtn.removeEventListener("click", onAgainClick);
+        imgErrorHandlers.forEach(([img, fn]) => img.removeEventListener("error", fn));
+        if (typeof portraitMQ.removeEventListener === "function") {
+          portraitMQ.removeEventListener("change", onOrientationChange);
+        }
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -1333,6 +1860,11 @@
       onScrollToProfile,
       onFallback
     } = opts || {};
+
+    // Route Amane to v5.1 edition when enabled; flip STORY_BOOK_ENABLED.amane to "v4" or false to roll back
+    if (id === "amane" && getMode(id) === "v5") {
+      return mountAmaneV5(hostEl, opts);
+    }
 
     const beats = STORY_BEATS[id];
     const makeController = STORY_CONTROLLERS[id];
@@ -1511,6 +2043,8 @@
     enabled: STORY_BOOK_ENABLED,
     beats: STORY_BEATS,
     controllers: STORY_CONTROLLERS,
+    getMode,
+    getStoryData,
     isEnabled,
     mount: mountStoryBook
   };
