@@ -410,31 +410,120 @@
     );
   }
 
-  function sbBottomBarMarkup({ extraRight = "", dark = false } = {}) {
-    const cls = dark ? "sb-bottombar sb-on-dark" : "sb-bottombar";
+  const STORY_ORDER = Object.freeze(["jiu", "amane", "minawa", "frosh", "tsuyu", "azuri", "riu"]);
+  const STORY_NAMES = Object.freeze({
+    jiu: "ジウ",
+    amane: "雨音",
+    minawa: "水沫",
+    frosh: "フロッシュ",
+    tsuyu: "梅雨",
+    azuri: "アズリ",
+    riu: "リーウ"
+  });
+
+  function getNextStory(id) {
+    const idx = STORY_ORDER.indexOf(id);
+    const nextId = STORY_ORDER[(idx >= 0 ? idx + 1 : 0) % STORY_ORDER.length];
+    const name =
+      (typeof catalog !== "undefined" && catalog && catalog.characters && catalog.characters[nextId] && catalog.characters[nextId].name) ||
+      STORY_NAMES[nextId] ||
+      "ジウ";
+    return {
+      id: nextId,
+      name,
+      href: "#story/" + nextId,
+      ariaLabel: "つぎのお話　" + name
+    };
+  }
+
+  const SB_BOOK_SVG =
+    '<svg class="sb-book-icon" viewBox="0 0 26 20" width="24" height="18" aria-hidden="true" focusable="false">' +
+      '<path d="M13 4.2C10.4 2.4 6.2 2 2.4 3.2L1.5 16.2C5.4 15 9.8 15.4 13 17.6M13 4.2C15.6 2.4 19.8 2 23.6 3.2L24.5 16.2C20.6 15 16.2 15.4 13 17.6M13 4.2V17.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+    "</svg>";
+
+  const SB_REPLAY_SVG =
+    '<svg class="sb-ctrl-icon" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" focusable="false">' +
+      '<path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
+      '<path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+    "</svg>";
+
+  function sbBottomBarMarkup({ id, dark = false, flow = false } = {}) {
+    const next = getNextStory(id);
+    const cls = "sb-bottombar" + (dark ? " sb-on-dark" : "") + (flow ? " sb-bottombar-flow" : "");
     return (
-      '<nav class="' + cls + '" aria-label="絵本の移動">' +
-        '<a class="sb-text-btn sb-back-link" href="#spring">← 泉にもどる</a>' +
-        '<div class="sb-bottom-right">' +
-          extraRight +
-          '<a class="sb-text-btn sb-toc-link" href="#index">目次</a>' +
+      '<nav class="' + cls + '" data-sb-bottom="true" data-sb-ended="false" aria-label="お話の操作と目次">' +
+        '<div class="sb-bottom-inner">' +
+          '<button type="button" class="sb-text-btn sb-toc-btn" data-sb-toc="true" aria-expanded="false" aria-controls="spring-toc-dialog">' +
+            SB_BOOK_SVG +
+            "<span>目次</span>" +
+          "</button>" +
+          '<a class="sb-text-btn sb-next-link" data-sb-next="true" href="' + escapeHtml(next.href) + '" aria-label="' + escapeHtml(next.ariaLabel) + '" hidden>' +
+            "<span>つぎのお話</span>" +
+            '<span class="sb-next-arrow" aria-hidden="true">→</span>' +
+          "</a>" +
+          '<button type="button" class="sb-text-btn sb-replay-btn" data-sb-replay="true" aria-label="もういちど最初から見る" hidden>' +
+            SB_REPLAY_SVG +
+            "<span>もういちど</span>" +
+          "</button>" +
         "</div>" +
       "</nav>"
     );
   }
 
-  function bindStoryChrome(root) {
-    if (!root) return;
-    const menuBtn = root.querySelector('[data-sb-menu="true"]');
-    if (menuBtn) {
-      menuBtn.onclick = () => {
-        if (window.__springUI && typeof window.__springUI.openToc === "function") {
-          window.__springUI.openToc(menuBtn);
-        } else {
-          location.hash = "#index";
-        }
+  function sbStageViewportSize(stageEl) {
+    const w = stageEl.clientWidth;
+    if (window.innerWidth / Math.max(window.innerHeight, 1) <= 1.0) {
+      const vh = window.innerHeight || stageEl.clientHeight;
+      const h = w <= 599 ? Math.max(vh, w * 2) : Math.max(360, vh - 184);
+      return { w, h };
+    }
+    return { w, h: stageEl.clientHeight };
+  }
+
+  function bindStoryChrome(root, { onReplay } = {}) {
+    if (!root) {
+      return {
+        bottomBar: null,
+        tocBtn: null,
+        nextLink: null,
+        replayBtn: null,
+        setEnded() {},
+        setReplayVisible() {},
+        destroy() {}
       };
     }
+    const bottomBar = root.querySelector('[data-sb-bottom="true"]');
+    const stage = bottomBar && !bottomBar.classList.contains("sb-bottombar-flow")
+      ? bottomBar.parentElement
+      : null;
+    if (stage) {
+      stage.classList.add("sb-stage");
+    }
+
+    const openTocFrom = trigger => {
+      if (window.__springUI && typeof window.__springUI.openToc === "function") {
+        window.__springUI.openToc(trigger);
+      } else {
+        location.hash = "#index";
+      }
+    };
+
+    const menuBtn = root.querySelector('[data-sb-menu="true"]');
+    if (menuBtn) {
+      menuBtn.onclick = () => openTocFrom(menuBtn);
+    }
+
+    const tocBtn = root.querySelector('[data-sb-toc="true"]');
+    if (tocBtn) {
+      tocBtn.onclick = () => openTocFrom(tocBtn);
+    }
+
+    const nextLink = root.querySelector('[data-sb-next="true"]');
+    const replayBtn = root.querySelector('[data-sb-replay="true"]');
+    if (replayBtn && typeof onReplay === "function") {
+      replayBtn.onclick = e => onReplay(e);
+    }
+
     const fallbackAudioBtn = root.querySelector('[data-sb-audio="true"]');
     if (fallbackAudioBtn) {
       const lbl = root.querySelector('[data-sb-audio-label="true"]');
@@ -452,6 +541,32 @@
         if (lbl) lbl.textContent = next ? "on" : "off";
       };
     }
+
+    function setEnded(ended) {
+      const isEnd = Boolean(ended);
+      if (bottomBar) bottomBar.dataset.sbEnded = isEnd ? "true" : "false";
+      if (nextLink) nextLink.hidden = !isEnd;
+      if (replayBtn) replayBtn.hidden = !isEnd;
+    }
+
+    function setReplayVisible(visible) {
+      if (replayBtn) replayBtn.hidden = !visible;
+    }
+
+    return {
+      bottomBar,
+      tocBtn,
+      nextLink,
+      replayBtn,
+      setEnded,
+      setReplayVisible,
+      destroy() {
+        if (menuBtn) menuBtn.onclick = null;
+        if (tocBtn) tocBtn.onclick = null;
+        if (replayBtn) replayBtn.onclick = null;
+        if (fallbackAudioBtn) fallbackAudioBtn.onclick = null;
+      }
+    };
   }
 
   function assetUrl(rel, resolver) {
@@ -1697,11 +1812,11 @@
             '<button type="button" class="amane5-touch" data-am5="touch" aria-label="雨音の指先の下の葉をたたく"></button>' +
             '<span class="amane5-sr" data-am5="sr" role="status" aria-live="polite"></span>' +
           "</div>" +
-          sbBottomBarMarkup({ extraRight: '<button type="button" class="sb-text-btn" data-am5="again" hidden>もう一度</button>' }) +
+          sbBottomBarMarkup({ id }) +
         "</section>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = k => hostEl.querySelector('[data-am5="' + k + '"]');
     const pageEl = q("page");
@@ -1719,7 +1834,6 @@
     const linesEl = q("lines");
     const voiceEl = q("voice");
     const touchBtn = q("touch");
-    const againBtn = q("again");
     const srEl = q("sr");
 
     let destroyed = false;
@@ -1996,7 +2110,7 @@
       srEl.textContent = "雨音が片目を開けて微笑んでいます。……そこ、くすぐったい。";
       touchBtn.setAttribute("aria-label", "もう一度、葉っぱに合図する");
       touchBtn.disabled = false;
-      againBtn.hidden = false;
+      chrome.setEnded(true);
       inFlight = false;
 
       // Confirm final scene painted, then fire completion ONCE
@@ -2061,7 +2175,7 @@
       srEl.textContent = "夕暮れの葉っぱに、雨音が人差し指を近づけています。";
       touchBtn.disabled = false;
       touchBtn.setAttribute("aria-label", "雨音の指先の下の葉をたたく");
-      againBtn.hidden = true;
+      chrome.setEnded(false);
       if (typeof onReset === "function") onReset(id);
       if (focusTouch) touchBtn.focus({ preventScroll: true });
     }
@@ -2071,9 +2185,6 @@
       if (currentScene === 2) runReplayTapSequence();
       else runFirstSequence();
     });
-
-    const onAgainClick = () => reset(true);
-    againBtn.addEventListener("click", onAgainClick);
 
     reset(false);
 
@@ -2098,7 +2209,7 @@
         destroyed = true;
         clearPending();
         unbindTouch();
-        againBtn.removeEventListener("click", onAgainClick);
+        chrome.destroy();
         imgErrorHandlers.forEach(([img, fn]) => img.removeEventListener("error", fn));
         if (typeof portraitMQ.removeEventListener === "function") {
           portraitMQ.removeEventListener("change", onOrientationChange);
@@ -2188,15 +2299,11 @@
             '<div class="minawa6-notice" data-m6="notice" role="status" hidden></div>' +
             '<span class="minawa6-sr" data-m6="sr" role="status" aria-live="polite"></span>' +
           "</div>" +
-          sbBottomBarMarkup({
-            extraRight:
-              '<button type="button" class="sb-text-btn" data-m6="again" hidden>もう一度</button>' +
-              '<button type="button" class="sb-text-btn" data-m6="to-book">全文を読む ↓</button>'
-          }) +
+          sbBottomBarMarkup({ id }) +
         "</section>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = k => hostEl.querySelector('[data-m6="' + k + '"]');
     const pageEl = q("page");
@@ -2207,8 +2314,6 @@
     const titleEl = q("title");
     const verseEl = q("verse");
     const bubbleBtn = q("bubble");
-    const againBtn = q("again");
-    const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const srEl = q("sr");
 
@@ -2408,7 +2513,7 @@
       );
       bubbleBtn.setAttribute("aria-label", "もうひとつ、花を咲かせる");
       bubbleBtn.removeAttribute("aria-disabled");
-      againBtn.hidden = false;
+      chrome.setEnded(true);
       running = false;
       showNotice("");
 
@@ -2545,7 +2650,7 @@
       running = false;
       resetDropVisual();
       showNotice("");
-      againBtn.hidden = true;
+      chrome.setEnded(false);
       bubbleBtn.removeAttribute("aria-disabled");
       bubbleBtn.setAttribute("aria-label", "桜のうつった泡にふれる");
       setScene(
@@ -2594,14 +2699,6 @@
       runStorySequence();
     });
 
-    const onAgainClick = () => reset(true);
-    againBtn.addEventListener("click", onAgainClick);
-
-    const onToBookClick = () => {
-      if (typeof onScrollToBook === "function") onScrollToBook();
-    };
-    toBookBtn.addEventListener("click", onToBookClick);
-
     // Initialize clean scene 0 without firing onReset
     setScene(
       0,
@@ -2631,8 +2728,7 @@
         destroyed = true;
         clearPending();
         unbindBubble();
-        againBtn.removeEventListener("click", onAgainClick);
-        toBookBtn.removeEventListener("click", onToBookClick);
+        chrome.destroy();
         if (s0Img) {
           s0Img.removeEventListener("load", onS0Load);
           s0Img.removeEventListener("error", onS0Err);
@@ -2722,15 +2818,11 @@
             '<div class="frosh7-notice" data-f7="notice" role="status" hidden></div>' +
             '<span class="frosh7-sr" data-f7="sr" role="status" aria-live="polite"></span>' +
           "</div>" +
-          sbBottomBarMarkup({
-            extraRight:
-              '<button type="button" class="sb-text-btn" data-f7="reset" hidden>もう一度</button>' +
-              '<button type="button" class="sb-text-btn" data-f7="to-book">全文を読む ↓</button>'
-          }) +
+          sbBottomBarMarkup({ id }) +
         "</section>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = k => hostEl.querySelector('[data-f7="' + k + '"]');
     const stageEl = q("stage");
@@ -2740,8 +2832,6 @@
     const linesEl = q("lines");
     const glintBtn = q("glint");
     const guestBtn = q("guest");
-    const resetBtn = q("reset");
-    const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const srEl = q("sr");
     const s1Img = hostEl.querySelector('[data-f7-img="s1"]');
@@ -2918,7 +3008,7 @@
       glintBtn.hidden = n !== 1;
       guestBtn.hidden = n === 1;
       guestBtn.disabled = step !== "end";
-      resetBtn.hidden = step !== "end" && step !== "secret";
+      chrome.setEnded(step === "end" || step === "secret");
       linesEl.textContent = words;
       if (srText) srEl.textContent = srText;
     }
@@ -2971,7 +3061,7 @@
         show(1, "start", INITIAL_VERSE);
       } else if (currentPage === 2) {
         show(2, "found", "「えっ。いつから、\n　そこにいたの？」");
-        resetBtn.hidden = false;
+        chrome.setReplayVisible(true);
       }
       showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
       srEl.textContent = "通信が不安定なため次の絵を表示できませんでした。下の全文はそのままお読みいただけます。";
@@ -3108,14 +3198,6 @@
     const unbindGlint = bindSafeTap(glintBtn, () => runStorySequence());
     const unbindGuest = bindSafeTap(guestBtn, () => runSecret());
 
-    const onResetClick = () => reset(true);
-    resetBtn.addEventListener("click", onResetClick);
-
-    const onToBookClick = () => {
-      if (typeof onScrollToBook === "function") onScrollToBook();
-    };
-    toBookBtn.addEventListener("click", onToBookClick);
-
     // Initialize clean Scene 01 without firing onReset
     show(
       1,
@@ -3159,8 +3241,7 @@
         }
         unbindGlint();
         unbindGuest();
-        resetBtn.removeEventListener("click", onResetClick);
-        toBookBtn.removeEventListener("click", onToBookClick);
+        chrome.destroy();
         if (s1Img) {
           s1Img.removeEventListener("load", onS1Load);
           s1Img.removeEventListener("error", onS1Err);
@@ -3251,15 +3332,11 @@
             '<div class="frosh71-notice" data-f71="notice" hidden></div>' +
             '<span class="frosh71-sr" data-f71="sr" aria-live="polite" aria-atomic="true"></span>' +
           "</div>" +
-          sbBottomBarMarkup({
-            extraRight:
-              '<button type="button" class="sb-text-btn" data-f71="reset" hidden>もう一度</button>' +
-              '<button type="button" class="sb-text-btn" data-f71="to-book">全文を読む ↓</button>'
-          }) +
+          sbBottomBarMarkup({ id }) +
         "</section>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = k => hostEl.querySelector('[data-f71="' + k + '"]');
     const stageEl = q("stage");
@@ -3269,8 +3346,6 @@
     const linesEl = q("lines");
     const glintBtn = q("glint");
     const guestBtn = q("guest");
-    const resetBtn = q("reset");
-    const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const srEl = q("sr");
     const s1Img = hostEl.querySelector('[data-f71-img="s1"]');
@@ -3468,7 +3543,7 @@
       guestBtn.hidden = (n === 1 && pageEl.dataset.repeat !== "yes");
       guestBtn.dataset.pose = step === "leap" ? "leap" : (step === "first" || step === "reply") ? "call" : "sit";
       guestBtn.disabled = step !== "end";
-      resetBtn.hidden = !["end", "secret", "reply", "retort"].includes(step);
+      chrome.setEnded(["end", "secret", "reply", "retort"].includes(step));
       linesEl.textContent = words;
       if (srText) announce(srText);
     }
@@ -3519,7 +3594,7 @@
         show(1, "start", INITIAL_VERSE);
       } else if (currentPage === 2) {
         show(2, "found", "「えっ。きみ、いつから\n　乗ってたの？」");
-        resetBtn.hidden = false;
+        chrome.setReplayVisible(true);
       }
       showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
       announce("通信が不安定なため次の絵を表示できませんでした。下の全文はそのままお読みいただけます。");
@@ -3670,14 +3745,6 @@
     const unbindGlint = bindSafeTap(glintBtn, () => runStorySequence());
     const unbindGuest = bindSafeTap(guestBtn, () => runSecret());
 
-    const onResetClick = () => reset(true);
-    resetBtn.addEventListener("click", onResetClick);
-
-    const onToBookClick = () => {
-      if (typeof onScrollToBook === "function") onScrollToBook();
-    };
-    toBookBtn.addEventListener("click", onToBookClick);
-
     show(
       1,
       "start",
@@ -3721,8 +3788,7 @@
         }
         unbindGlint();
         unbindGuest();
-        resetBtn.removeEventListener("click", onResetClick);
-        toBookBtn.removeEventListener("click", onToBookClick);
+        chrome.destroy();
         if (s1Img) {
           s1Img.removeEventListener("load", onS1Load);
           s1Img.removeEventListener("error", onS1Err);
@@ -3856,15 +3922,11 @@
             "</button>" +
             '<div class="tsuyu8-notice" data-t8="notice" hidden></div>' +
           "</div>" +
-          sbBottomBarMarkup({
-            extraRight:
-              '<button type="button" class="sb-text-btn" data-t8="reset" hidden>もう一度</button>' +
-              '<button type="button" class="sb-text-btn" data-t8="to-book">全文を読む ↓</button>'
-          }) +
+          sbBottomBarMarkup({ id }) +
         "</section>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
     const q = k => hostEl.querySelector('[data-t8="' + k + '"]');
     const stageEl = q("stage");
     const pageEl = q("page");
@@ -3875,10 +3937,8 @@
     const verseEl = q("lines");
     const tipBtn = q("tip");
     const boatBtn = q("boat");
-    const resetBtn = q("reset");
     const soundBtn = q("sound");
     const soundLabel = q("sound-label");
-    const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const s1Img = hostEl.querySelector('[data-t8-img="s1"]');
     const s4Img = hostEl.querySelector('[data-t8-img="s4"]');
@@ -4229,7 +4289,8 @@
         boatBtn.removeAttribute("aria-label");
       }
 
-      resetBtn.hidden = key !== "end" && !holdForError;
+      chrome.setEnded(key === "end");
+      if (holdForError) chrome.setReplayVisible(true);
       if (verseEl.textContent !== words) verseEl.textContent = words;
 
       if (changed && key === "end") {
@@ -4273,7 +4334,7 @@
             holdForError = true;
             blocked = true;
             nextT = gateBoundary - 1;
-            resetBtn.hidden = false;
+            chrome.setReplayVisible(true);
             showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
             if (ac && rain) rain.gain.setTargetAtTime(0, ac.currentTime, 0.08);
           } else if (st !== "ok") {
@@ -4465,14 +4526,8 @@
 
     const unbindTip = bindSafeTap(tipBtn, () => startStory());
     const unbindBoat = bindSafeTap(boatBtn, () => triggerBoat());
-    const onResetClick = () => reset(true);
-    const onToBookClick = () => {
-      if (typeof onScrollToBook === "function") onScrollToBook();
-    };
 
     soundBtn.addEventListener("click", onSoundClick);
-    resetBtn.addEventListener("click", onResetClick);
-    toBookBtn.addEventListener("click", onToBookClick);
 
     show(1, "start", INITIAL_VERSE);
     resize();
@@ -4522,9 +4577,8 @@
         if (typeof reduce.removeEventListener === "function") reduce.removeEventListener("change", onReduceChange);
         unbindTip();
         unbindBoat();
+        chrome.destroy();
         soundBtn.removeEventListener("click", onSoundClick);
-        resetBtn.removeEventListener("click", onResetClick);
-        toBookBtn.removeEventListener("click", onToBookClick);
         if (s1Img) {
           s1Img.removeEventListener("load", onS1Load);
           s1Img.removeEventListener("error", onS1Err);
@@ -4680,16 +4734,11 @@
             "</div>" +
             '<div class="azuri9-notice" data-a9="notice" hidden></div>' +
           "</div>" +
-          sbBottomBarMarkup({
-            dark: true,
-            extraRight:
-              '<button type="button" class="sb-text-btn" data-a9="reset" hidden>もう一度</button>' +
-              '<button type="button" class="sb-text-btn" data-a9="to-book">全文を読む ↓</button>'
-          }) +
+          sbBottomBarMarkup({ id, dark: true }) +
         "</section>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
     const q = k => hostEl.querySelector('[data-a9="' + k + '"]');
     const stageEl = q("stage");
     const pageEl = q("page");
@@ -4700,10 +4749,8 @@
     const extraEl = q("extra");
     const starBtn = q("glow");
     const frogEl = q("frog");
-    const resetBtn = q("reset");
     const soundBtn = q("sound");
     const soundLabel = q("sound-label");
-    const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const s1Img = hostEl.querySelector('[data-a9-img="s1"]');
     const s4Img = hostEl.querySelector('[data-a9-img="s4"]');
@@ -4982,7 +5029,8 @@
       pageEl.dataset.step = key;
       pictures.forEach((p, i) => p.setAttribute("aria-hidden", String(i + 1 !== n)));
       titleEl.hidden = key !== "start";
-      resetBtn.hidden = key !== "end" && !holdForError;
+      chrome.setEnded(key === "end");
+      if (holdForError) chrome.setReplayVisible(true);
       if (verseEl.textContent !== words) verseEl.textContent = words;
       paint();
       if (changed && key === "end") {
@@ -5026,7 +5074,7 @@
             holdForError = true;
             blocked = true;
             nextT = gateBoundary - 1;
-            resetBtn.hidden = false;
+            chrome.setReplayVisible(true);
             showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
           } else if (st !== "ok") {
             blocked = true;
@@ -5225,14 +5273,8 @@
     if (typeof reduce.addEventListener === "function") reduce.addEventListener("change", onReduceChange);
 
     const unbindStar = bindSafeTap(starBtn, onStarActivate);
-    const onResetClick = () => reset(true);
-    const onToBookClick = () => {
-      if (typeof onScrollToBook === "function") onScrollToBook();
-    };
 
     soundBtn.addEventListener("click", onSoundClick);
-    resetBtn.addEventListener("click", onResetClick);
-    toBookBtn.addEventListener("click", onToBookClick);
 
     show(1, "start", INITIAL_VERSE);
     sync();
@@ -5280,9 +5322,8 @@
         if (typeof tall.removeEventListener === "function") tall.removeEventListener("change", onTallChange);
         if (typeof reduce.removeEventListener === "function") reduce.removeEventListener("change", onReduceChange);
         unbindStar();
+        chrome.destroy();
         soundBtn.removeEventListener("click", onSoundClick);
-        resetBtn.removeEventListener("click", onResetClick);
-        toBookBtn.removeEventListener("click", onToBookClick);
         if (s1Img) {
           s1Img.removeEventListener("load", onS1Load);
           s1Img.removeEventListener("error", onS1Err);
@@ -5390,11 +5431,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
-          sbBottomBarMarkup() +
+          sbBottomBarMarkup({ id }) +
         "</div>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = key => hostEl.querySelector('[data-a12="' + key + '"]');
     const stageEl = q("stage");
@@ -5642,6 +5683,7 @@
       if (end) {
         phase = "end";
         againBtn.hidden = false;
+        chrome.setEnded(true);
         artEl.setAttribute("aria-label", END_DESC);
         confirmFinishedOnce();
         if (accessible) {
@@ -5673,8 +5715,7 @@
     async function resize() {
       if (destroyed) return;
       const idRev = ++rev;
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
+      const { w, h } = sbStageViewportSize(stageEl);
       if (!w || !h) return;
       const key = w < h ? "v" : "w";
       const s = CFG[key];
@@ -5729,6 +5770,7 @@
       phase = "play";
       hitBtn.hidden = true;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       t = 0;
       last = 0;
       pose = "";
@@ -5749,6 +5791,7 @@
       accessible = false;
       hitBtn.hidden = false;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       bookEl.classList.remove("hush", "invite");
       artEl.setAttribute("aria-label", WAIT_DESC);
       if (p && imgs) draw(0);
@@ -5873,6 +5916,7 @@
         }
         unbindHit();
         unbindAgain();
+        chrome.destroy();
         soundBtn.removeEventListener("click", onSoundClick);
         document.removeEventListener("visibilitychange", onVisChange);
         window.removeEventListener("pagehide", onPageHide);
@@ -5976,11 +6020,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
-          sbBottomBarMarkup() +
+          sbBottomBarMarkup({ id }) +
         "</div>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = key => hostEl.querySelector('[data-m13="' + key + '"]');
     const stageEl = q("stage");
@@ -6237,8 +6281,7 @@
     async function fit() {
       if (destroyed) return;
       const token = ++generation;
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
+      const { w, h } = sbStageViewportSize(stageEl);
       if (!w || !h) return;
       const key = h > w ? "v" : "w";
       const p = C[key];
@@ -6286,6 +6329,7 @@
       state = "play";
       hitBtn.hidden = true;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       bookEl.classList.add("hush");
       sayEl.textContent = "";
       artEl.setAttribute("aria-label", PLAY_DESC);
@@ -6306,6 +6350,7 @@
       state = "ready";
       keyboard = false;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       bookEl.classList.remove("hush", "invite");
       hitBtn.hidden = false;
       sayEl.textContent = WAIT_SAY;
@@ -6365,7 +6410,10 @@
       }
     }
 
-    const onMinawaEnd = () => confirmFinishedOnce();
+    const onMinawaEnd = () => {
+      chrome.setEnded(true);
+      confirmFinishedOnce();
+    };
     const onVisChange = () => syncVisibility();
     const onPageHide = () => { shown = false; syncVisibility(); };
     const onPageShow = () => { shown = true; syncVisibility(); };
@@ -6445,6 +6493,7 @@
         }
         unbindHit();
         unbindAgain();
+        chrome.destroy();
         bookEl.removeEventListener("click", onBookClick);
         bookEl.removeEventListener("minawa:end", onMinawaEnd);
         soundBtn.removeEventListener("click", onSoundClick);
@@ -6540,11 +6589,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
-          sbBottomBarMarkup() +
+          sbBottomBarMarkup({ id }) +
         "</div>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = key => hostEl.querySelector('[data-f14="' + key + '"]');
     const stageEl = q("stage");
@@ -6819,8 +6868,7 @@
     async function fit() {
       if (destroyed) return;
       const token = ++generation;
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
+      const { w, h } = sbStageViewportSize(stageEl);
       if (!w || !h) return;
       const key = h > w ? "v" : "w";
       const p = C[key];
@@ -6864,6 +6912,7 @@
       state = "play";
       hitBtn.hidden = true;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       bookEl.classList.add("hush");
       sayEl.textContent = "";
       artEl.setAttribute("aria-label", PLAY_DESC);
@@ -6884,6 +6933,7 @@
       state = "ready";
       keyboard = false;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       bookEl.classList.remove("hush", "invite");
       hitBtn.hidden = false;
       sayEl.textContent = WAIT_SAY;
@@ -6943,7 +6993,10 @@
       }
     }
 
-    const onFroshEnd = () => confirmFinishedOnce();
+    const onFroshEnd = () => {
+      chrome.setEnded(true);
+      confirmFinishedOnce();
+    };
     const onVisChange = () => syncVisibility();
     const onPageHide = () => { shown = false; syncVisibility(); };
     const onPageShow = () => { shown = true; syncVisibility(); };
@@ -7025,6 +7078,7 @@
         }
         unbindHit();
         unbindAgain();
+        chrome.destroy();
         bookEl.removeEventListener("click", onBookClick);
         bookEl.removeEventListener("frosh:end", onFroshEnd);
         soundBtn.removeEventListener("click", onSoundClick);
@@ -7103,11 +7157,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
-          sbBottomBarMarkup() +
+          sbBottomBarMarkup({ id }) +
         "</div>" +
       "</div>";
 
-    bindStoryChrome(hostEl);
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
 
     const q = key => hostEl.querySelector('[data-t15="' + key + '"]');
     const stageEl = q("stage");
@@ -7499,8 +7553,7 @@
     async function fit() {
       if (destroyed) return;
       const token = ++generation;
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
+      const { w, h } = sbStageViewportSize(stageEl);
       if (!w || !h) return;
       const key = h > w ? "v" : "w";
       const p = C[key];
@@ -7564,6 +7617,7 @@
       state = "play";
       hitBtn.hidden = true;
       againBtn.hidden = true;
+      chrome.setEnded(false);
       keys.forEach(k => { k.hidden = true; });
       bookEl.classList.add("hush");
       sayEl.textContent = "";
@@ -7585,6 +7639,7 @@
       keyboard = false;
       pulses = [];
       againBtn.hidden = true;
+      chrome.setEnded(false);
       keys.forEach(k => { k.hidden = true; });
       bookEl.classList.remove("hush", "invite");
       hitBtn.hidden = false;
@@ -7646,7 +7701,10 @@
       }
     }
 
-    const onTsuyuEnd = () => confirmFinishedOnce();
+    const onTsuyuEnd = () => {
+      chrome.setEnded(true);
+      confirmFinishedOnce();
+    };
     const onVisChange = () => syncVisibility();
     const onPageHide = () => { shown = false; syncVisibility(); };
     const onPageShow = () => { shown = true; syncVisibility(); };
@@ -7733,6 +7791,7 @@
         unbindHit();
         unbindAgain();
         unbindKeys.forEach(fn => fn());
+        chrome.destroy();
         bookEl.removeEventListener("click", onBookClick);
         bookEl.removeEventListener("tsuyu:end", onTsuyuEnd);
         soundBtn.removeEventListener("click", onSoundClick);
@@ -7836,7 +7895,10 @@
             '<span class="pb-sr" data-pb="status" role="status" aria-live="polite"></span>' +
           "</section>" +
         "</div>" +
+        sbBottomBarMarkup({ id, flow: true }) +
       "</div>";
+
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset() });
 
     const q = name => hostEl.querySelector('[data-pb="' + name + '"]');
     const stageEl = q("stage");
@@ -7887,6 +7949,7 @@
       if (destroyed || finishedFired) return;
       finishedFired = true;
       stageEl.dataset.finished = "true";
+      chrome.setEnded(true);
       if (typeof onFinished === "function") onFinished(id);
       document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
     }
@@ -7941,6 +8004,7 @@
       step = 0;
       finishedFired = false;
       stageEl.dataset.finished = "false";
+      chrome.setEnded(false);
       if (statusEl) statusEl.textContent = "";
       if (typeof onReset === "function") onReset(id);
       paintBeat();
@@ -7963,6 +8027,7 @@
         if (destroyed) return;
         destroyed = true;
         unbindHot();
+        chrome.destroy();
         advanceBtn.removeEventListener("click", onAdvanceClick);
         resetBtn.removeEventListener("click", onResetClick);
         if (baseImg) baseImg.removeEventListener("error", onBaseError);

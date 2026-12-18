@@ -693,7 +693,7 @@
                 "</svg>" +
                 "<span>目次</span>" +
               "</button>" +
-              '<a class="text-btn next-link" data-ep1="next-link" href="' + storyHash("amane") + '" aria-label="つぎのお話　雨音・ふたりだけの合図" hidden>' +
+              '<a class="text-btn next-link" data-ep1="next-link" href="' + storyHash("amane") + '" aria-label="つぎのお話　雨音" hidden>' +
                 "<span>つぎのお話</span>" +
                 '<span class="next-arrow" aria-hidden="true">→</span>' +
               "</a>" +
@@ -2644,7 +2644,6 @@
       if (mode) {
         app.innerHTML =
           renderTopBar() +
-          '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">目次</a></div>' +
           '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-ended="false">' +
             '<section class="pb-host" id="pb-host" aria-label="' + c.name + 'の小さな絵本"></section>' +
             '<div class="pb-continuation" id="pb-continuation" hidden>' +
