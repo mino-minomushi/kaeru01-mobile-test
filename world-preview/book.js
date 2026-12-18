@@ -2088,6 +2088,61 @@
         return;
       }
 
+      if (mode === "v14") {
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v14" data-story-ended="false">' +
+            '<section class="frosh14-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="frosh14-bridge">' +
+              '<span class="frosh14-bridge-cue" aria-hidden="true"><span>↓</span><span>' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="frosh14-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            // Completion event is guarded to fire strictly once inside mountFroshV14 via frosh:end.
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const bottomReplay = document.getElementById("frosh14-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
       if (mode === "v7" || mode === "v7.1") {
         const isV71 = mode === "v7.1";
         const p0 = c.paragraphs[0] ? "<p>" + c.paragraphs[0] + "</p>" : "";

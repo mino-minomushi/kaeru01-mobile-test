@@ -11,7 +11,8 @@
                "v6"  = v6 portrait/landscape edition ("ひとつぶのお花見")
                "v4"  = legacy v4 edition ("しずくのゆくえ")
                false = conventional short-story fallback
-     - frosh:  "v7.1" = v7.1 portrait/landscape edition ("わたしが、いちばん？" / アマガエル)
+     - frosh:  "v14"  = v14 canvas frog-leap edition ("ひとっとび")
+               "v7.1" = v7.1 portrait/landscape edition ("わたしが、いちばん？" / アマガエル)
                "v7"   = v7 portrait/landscape edition ("わたしが、いちばん？" / かたつむり)
                "v4"   = legacy v4 edition ("いちばんいい場所")
                false  = conventional short-story fallback
@@ -26,7 +27,7 @@
   const STORY_BOOK_ENABLED = {
     amane: "v12",
     minawa: "v13",
-    frosh: "v7.1",
+    frosh: "v14",
     tsuyu: "v8",
     azuri: "v9",
     riu: true
@@ -76,6 +77,18 @@
       "ぽとん。ふたりの手のすきまを抜けて、泉の中へ。",
       "「あ、まあるくなった」",
       "広がっていく輪っかを、ふたりで見送ります。"
+    ])
+  });
+
+  /* Canonical v14 Frosh metadata (keeps content.json untouched for instant v7.1/v7/v4/false rollback) */
+  const FROSH_V14_DATA = Object.freeze({
+    title: "ひとっとび",
+    paragraphs: Object.freeze([
+      "「ここに、おいで！」",
+      "いちごの丘で、フロッシュが葉っぱの上のアマガエルに手を差し出している。",
+      "アマガエルが、葉っぱからぴょん！",
+      "アマガエルは手を飛び越して、フードのてっぺんにちょこん。フロッシュがこちらを見て笑う。",
+      "「……そっち！？」"
     ])
   });
 
@@ -386,6 +399,7 @@
     if (id === "amane" && v === "v5") return "v5";
     if (id === "minawa" && v === "v13") return "v13";
     if (id === "minawa" && v === "v6") return "v6";
+    if (id === "frosh" && v === "v14") return "v14";
     if (id === "frosh" && v === "v7.1") return "v7.1";
     if (id === "frosh" && v === "v7") return "v7";
     if (id === "tsuyu" && v === "v8") return "v8";
@@ -421,6 +435,12 @@
       return Object.assign({}, person, {
         title: MINAWA_V4_LEGACY.title,
         paragraphs: MINAWA_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "frosh" && STORY_BOOK_ENABLED.frosh === "v14") {
+      return Object.assign({}, person, {
+        title: FROSH_V14_DATA.title,
+        paragraphs: FROSH_V14_DATA.paragraphs
       });
     }
     if (id === "frosh" && STORY_BOOK_ENABLED.frosh === "v7") {
@@ -6362,6 +6382,594 @@
     };
   }
 
+  /* ==========================================================================
+     Frosh v14 Full-Stage Canvas Picture Book ("ひとっとび")
+     Canonical spec: v14_spec/Muse_Jiu_World_v14/00_START_HERE.md, source/cues.json & preview/index.html
+     Flip STORY_BOOK_ENABLED.frosh to "v7.1", "v7", "v4" or false to roll back immediately.
+     ========================================================================== */
+  function mountFroshV14(hostEl, opts) {
+    const {
+      id = "frosh",
+      person,
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl || !person) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const f14Src = file => resolveAsset("stories/frosh_v14/" + file);
+
+    // Exact canonical coordinates & assets from v14_spec/Muse_Jiu_World_v14/source/cues.json & preview/index.html
+    const C = {
+      rest: "frog-rest.webp",
+      jump: "frog-jump.webp",
+      w: {
+        base: "w.webp",
+        look: "w-side.webp",
+        blink: "w-blink.webp",
+        at: [288, 321],
+        leaf: [1296, 654],
+        hood: [489, 159],
+        size: 158,
+        apex: 66
+      },
+      v: {
+        base: "v.webp",
+        look: "v-side.webp",
+        blink: "v-blink.webp",
+        at: [168, 834],
+        leaf: [783, 1115],
+        hood: [328, 696],
+        size: 137,
+        apex: 443
+      }
+    };
+
+    const WAIT_SAY = "「ここに、おいで！」";
+    const END_SAY = "「……そっち！？」";
+    const WAIT_DESC = "いちごの丘で、フロッシュが葉っぱの上のアマガエルに手を差し出している。";
+    const PLAY_DESC = "アマガエルが、葉っぱからぴょん！";
+    const END_DESC = "アマガエルは手を飛び越して、フードのてっぺんにちょこん。フロッシュがこちらを見て笑う。";
+    const TAKEOFF_T = 0.58;
+    const BLINK_START = 1.01;
+    const LANDING_T = 1.45;
+    const BLINK_END = 1.62;
+    const REVEAL_T = 1.98;
+    const COMPLETE_T = 3.92;
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    hostEl.innerHTML =
+      '<div class="frosh14-root" data-frosh-v14="true">' +
+        '<div class="frosh14-stage" data-f14="stage">' +
+          '<nav class="frosh14-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="frosh14-nav-right">' +
+              '<button type="button" data-f14="sound" aria-label="音" aria-pressed="false">' +
+                '<svg class="frosh14-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+                  '<path d="M3 9h4l6-5v16l-6-5H3Z"/>' +
+                  '<path data-f14="waves" d="M16 10l5 5m0-5-5 5"/>' +
+                "</svg>" +
+                '<span data-f14="sound-label">音 オフ</span>' +
+              "</button>" +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="frosh14-status" data-f14="note" role="status">雨の泉　　フロッシュ</div>' +
+          '<section class="frosh14-book-plate" data-f14="book" aria-labelledby="frosh14-title">' +
+            '<canvas class="frosh14-art" data-f14="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
+            '<div class="frosh14-caption">' +
+              '<div class="frosh14-name">雨の泉　フロッシュ</div>' +
+              '<h1 class="frosh14-title" id="frosh14-title">ひとっとび</h1>' +
+              '<p class="frosh14-say" data-f14="say" aria-live="polite">' + WAIT_SAY + "</p>" +
+            "</div>" +
+            '<button type="button" class="frosh14-hit" data-f14="hit" aria-label="アマガエルにふれて跳ばせる"><i></i></button>' +
+            '<button type="button" class="frosh14-again" data-f14="again" title="もう一度" hidden>' +
+              '<svg class="frosh14-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>' +
+              "<span>もう一度</span>" +
+            "</button>" +
+          "</section>" +
+        "</div>" +
+      "</div>";
+
+    const q = key => hostEl.querySelector('[data-f14="' + key + '"]');
+    const stageEl = q("stage");
+    const bookEl = q("book");
+    const artEl = q("art");
+    const ctx = artEl.getContext("2d");
+    const sayEl = q("say");
+    const hitBtn = q("hit");
+    const againBtn = q("again");
+    const soundBtn = q("sound");
+    const soundWaves = q("waves");
+    const soundLabel = q("sound-label");
+    const noteEl = q("note");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const cap = x => Math.min(1, Math.max(0, x));
+    const smooth = x => cap(x) ** 2 * (3 - 2 * cap(x));
+
+    const files = {};
+    function loadImage(name) {
+      if (files[name]) return files[name];
+      const promise = new Promise((resolve, reject) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          if (typeof im.decode === "function") {
+            im.decode().then(() => resolve(im), () => resolve(im));
+          } else {
+            resolve(im);
+          }
+        };
+        im.onerror = () => {
+          delete files[name];
+          reject(new Error("Image load failed: " + name));
+        };
+        im.src = f14Src(name);
+      });
+      files[name] = promise;
+      return promise;
+    }
+
+    let destroyed = false;
+    let shown = true;
+    let state = "ready";
+    let scene = null;
+    let currentKey = "";
+    let generation = 0;
+    let elapsed = 0;
+    let raf = 0;
+    let last = 0;
+    let speaker = null;
+    let enabled = false;
+    let sources = [];
+    let leapSound = false;
+    let landSound = false;
+    let finished = false;
+    let finishedFired = false;
+    let keyboard = false;
+    let lastFace = "side";
+    let lastFrogPos = "leaf";
+    let stageObserver = null;
+    let stageResizeObserver = null;
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function unlockAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!speaker) speaker = new AudioCtx();
+        speaker.resume().catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopSound() {
+      for (const s of sources) {
+        try { s.stop(); } catch {}
+      }
+      sources = [];
+    }
+
+    function closeSound() {
+      stopSound();
+      if (!speaker) return;
+      const prev = speaker;
+      speaker = null;
+      try { prev.close().catch(() => {}); } catch {}
+    }
+
+    function note(f1, f2, len, vol, offset = 0) {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      const a = speaker;
+      const t = a.currentTime + offset;
+      const g = a.createGain();
+      const osc = a.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f1, t);
+      osc.frequency.exponentialRampToValueAtTime(f2, t + len * 0.62);
+      g.gain.setValueAtTime(0.00001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.00001, t + len);
+      osc.connect(g);
+      g.connect(a.destination);
+      osc.onended = () => { sources = sources.filter(x => x !== osc); };
+      sources.push(osc);
+      osc.start(t);
+      osc.stop(t + len + 0.01);
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || !scene) return;
+      finishedFired = true;
+      bookEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function drawFrog(t) {
+      const { p, frog, jump } = scene;
+      const { leaf, hood, size, apex } = p;
+      const u = cap((t - TAKEOFF_T) / (LANDING_T - TAKEOFF_T));
+      const quiet = calm.matches;
+      let air = u > 0 && u < 1;
+      let onTop = u >= 1;
+      if (quiet) {
+        air = false;
+        onTop = t > 1.18;
+      }
+      const shadow = (pt, alpha) => {
+        if (alpha <= 0) return;
+        ctx.save();
+        ctx.translate(pt[0], pt[1]);
+        ctx.scale(size * 0.47, size * 0.076);
+        const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        sh.addColorStop(0, "rgba(77,35,12,.54)");
+        sh.addColorStop(1, "rgba(76,25,8,0)");
+        ctx.globalAlpha = cap(alpha);
+        ctx.fillStyle = sh;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+      };
+      if (air) {
+        lastFrogPos = "air";
+        // A parabola constrained by the launch, crest and landing heights.
+        const x = leaf[0] + (hood[0] - leaf[0]) * u;
+        const a = Math.sqrt(leaf[1] - 0.24 * size - apex);
+        const b = Math.sqrt(hood[1] - 0.24 * size - apex);
+        const y = apex + (a - (a + b) * u) ** 2;
+        const slope = (2 * (a + b) * (a - (a + b) * u)) / (leaf[0] - hood[0]);
+        const fold = p === C.v ? 0.63 : 0.71;
+        const stretch = u < fold;
+        const w = stretch ? size * 1.34 : size;
+        const theta = stretch
+          ? Math.max(-0.52, Math.atan(slope) - 0.51)
+          : -0.25 * Math.sin(((u - fold) / (1 - fold)) * Math.PI);
+        shadow(leaf, 1 - u * 14);
+        shadow(hood, (u - 0.86) / 0.14);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(theta);
+        if (stretch) {
+          ctx.drawImage(jump, -0.355 * w, -0.32 * w, w, (w * jump.height) / jump.width);
+        } else {
+          ctx.drawImage(frog, -0.5 * w, -0.335 * w, w, (w * frog.height) / frog.width);
+        }
+        ctx.restore();
+        return;
+      }
+      lastFrogPos = onTop ? "hood" : "leaf";
+      const pt = onTop ? hood : leaf;
+      let qSquash = 0;
+      if (!quiet) {
+        if (!onTop) {
+          qSquash = 0.105 * smooth((t - 0.18) / 0.27) * (1 - smooth((t - 0.47) / 0.11));
+        } else {
+          const h = t - LANDING_T;
+          qSquash = 0.135 * Math.sin(h * 22) * Math.exp(-h * 9);
+        }
+      }
+      shadow(pt, 1);
+      ctx.save();
+      ctx.translate(pt[0], pt[1]);
+      ctx.scale(1 + qSquash * 0.48, 1 - qSquash);
+      ctx.drawImage(frog, -0.5 * size, -0.574 * size, size, (size * frog.height) / frog.width);
+      ctx.restore();
+    }
+
+    function paint() {
+      if (!scene || !ctx) return;
+      const { p, bg, side, blink } = scene;
+      const t = elapsed;
+      ctx.drawImage(bg, 0, 0);
+      if (t < BLINK_START) {
+        ctx.drawImage(side, p.at[0], p.at[1]);
+        lastFace = "side";
+      } else if (t < BLINK_END) {
+        ctx.drawImage(blink, p.at[0], p.at[1]);
+        lastFace = "blink";
+      } else {
+        lastFace = "reader";
+      }
+      drawFrog(t);
+    }
+
+    function finishImmediate() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = COMPLETE_T;
+      leapSound = true;
+      landSound = true;
+      finished = true;
+      state = "done";
+      hitBtn.hidden = true;
+      againBtn.hidden = false;
+      bookEl.classList.add("hush", "invite");
+      sayEl.textContent = END_SAY;
+      artEl.setAttribute("aria-label", END_DESC);
+      paint();
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("frosh:end", { bubbles: true }));
+    }
+
+    function frame(now) {
+      if (destroyed || state !== "play" || !isActiveView()) {
+        raf = 0;
+        return;
+      }
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (last) {
+        elapsed += Math.min(0.085, Math.max(0, (now - last) / 1000));
+      }
+      last = now;
+      paint();
+      if (elapsed >= TAKEOFF_T && !leapSound) {
+        leapSound = true;
+        note(390, 1090, 0.25, 0.064);
+      }
+      if (elapsed >= LANDING_T && !landSound) {
+        landSound = true;
+        note(300, 140, 0.18, 0.091);
+        note(760, 520, 0.18, 0.031, 0.025);
+      }
+      if (elapsed >= REVEAL_T && !finished) {
+        finished = true;
+        bookEl.classList.add("invite");
+        artEl.setAttribute("aria-label", END_DESC);
+        sayEl.textContent = END_SAY;
+      }
+      if (elapsed < COMPLETE_T) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      raf = 0;
+      state = "done";
+      againBtn.hidden = false;
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("frosh:end", { bubbles: true }));
+    }
+
+    async function fit() {
+      if (destroyed) return;
+      const token = ++generation;
+      const w = stageEl.clientWidth;
+      const h = stageEl.clientHeight;
+      if (!w || !h) return;
+      const key = h > w ? "v" : "w";
+      const p = C[key];
+      try {
+        const [bg, side, blink, frog, jump] = await Promise.all(
+          [p.base, p.look, p.blink, C.rest, C.jump].map(loadImage)
+        );
+        if (token !== generation || destroyed) return;
+        scene = { p, bg, side, blink, frog, jump };
+        currentKey = key;
+        const scale = Math.min(w / bg.width, h / bg.height);
+        artEl.width = bg.width;
+        artEl.height = bg.height;
+        bookEl.style.width = scale * bg.width + "px";
+        bookEl.style.height = scale * bg.height + "px";
+        bookEl.classList.toggle("tall", key === "v");
+        hitBtn.style.left = (100 * p.leaf[0]) / bg.width + "%";
+        hitBtn.style.top = (100 * (p.leaf[1] - p.size * 0.23)) / bg.height + "%";
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        paint();
+        bookEl.style.visibility = "visible";
+        noteEl.hidden = true;
+      } catch {
+        if (token === generation && !destroyed) {
+          noteEl.hidden = false;
+          noteEl.textContent = "絵を読み込めませんでした。もう一度開いてください。";
+        }
+      }
+    }
+
+    function play(ev) {
+      if (destroyed || !scene || state !== "ready") return;
+      keyboard = Boolean(ev && ev.detail === 0);
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (enabled) unlockAudio();
+      stopSound();
+      state = "play";
+      hitBtn.hidden = true;
+      againBtn.hidden = true;
+      bookEl.classList.add("hush");
+      sayEl.textContent = "";
+      artEl.setAttribute("aria-label", PLAY_DESC);
+      last = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function reset(focusHit) {
+      if (destroyed) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = 0;
+      finished = false;
+      leapSound = false;
+      landSound = false;
+      state = "ready";
+      keyboard = false;
+      againBtn.hidden = true;
+      bookEl.classList.remove("hush", "invite");
+      hitBtn.hidden = false;
+      sayEl.textContent = WAIT_SAY;
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      paint();
+      if (typeof onReset === "function") onReset(id);
+      if (focusHit) hitBtn.focus({ preventScroll: true });
+    }
+
+    function onAgainActivate(ev) {
+      if (destroyed || state === "play") return;
+      reset(Boolean(ev && ev.detail === 0));
+    }
+
+    function onBookClick(ev) {
+      if (ev.target === bookEl) play(ev);
+    }
+
+    function onSoundClick() {
+      if (destroyed) return;
+      if (!unlockAudio()) {
+        soundBtn.hidden = true;
+        return;
+      }
+      enabled = !enabled;
+      if (enabled) {
+        speaker.resume().catch(() => {});
+      } else {
+        stopSound();
+        speaker.suspend().catch(() => {});
+      }
+      soundBtn.setAttribute("aria-pressed", String(enabled));
+      if (soundWaves) {
+        soundWaves.setAttribute("d", enabled ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 10l5 5m0-5-5 5");
+      }
+      if (soundLabel) {
+        soundLabel.textContent = enabled ? "音 オン" : "音 オフ";
+      }
+    }
+
+    function syncVisibility() {
+      if (destroyed) return;
+      if (!isActiveView()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+        return;
+      }
+      if (enabled && speaker) speaker.resume().catch(() => {});
+      if (state === "play" && scene) {
+        last = performance.now();
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    const onFroshEnd = () => confirmFinishedOnce();
+    const onVisChange = () => syncVisibility();
+    const onPageHide = () => { shown = false; syncVisibility(); };
+    const onPageShow = () => { shown = true; syncVisibility(); };
+    const onResize = () => fit();
+    const onCalmChange = () => {
+      if (destroyed) return;
+      if (calm.matches && state === "play" && scene) {
+        finishImmediate();
+      }
+    };
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const entry = entries[0];
+        shown = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncVisibility();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      stageResizeObserver = new ResizeObserver(() => fit());
+      stageResizeObserver.observe(stageEl);
+    }
+
+    const unbindHit = bindSafeTap(hitBtn, e => play(e));
+    const unbindAgain = bindSafeTap(againBtn, e => onAgainActivate(e));
+    bookEl.addEventListener("click", onBookClick);
+    bookEl.addEventListener("frosh:end", onFroshEnd);
+    soundBtn.addEventListener("click", onSoundClick);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof calm.addEventListener === "function") calm.addEventListener("change", onCalmChange);
+
+    fit();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v14",
+        state,
+        elapsed,
+        face: lastFace,
+        frogPos: lastFrogPos,
+        orientation: currentKey,
+        enabled,
+        hasAudioContext: Boolean(speaker),
+        audioState: speaker ? speaker.state : "none",
+        shown,
+        leapSound,
+        landSound,
+        finished,
+        finishedFired,
+        say: sayEl.textContent,
+        hush: bookEl.classList.contains("hush"),
+        invite: bookEl.classList.contains("invite"),
+        hitHidden: hitBtn.hidden,
+        againHidden: againBtn.hidden,
+        ready: Boolean(scene)
+      }),
+      play: () => play({ detail: 1 }),
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (stageResizeObserver) {
+          stageResizeObserver.disconnect();
+          stageResizeObserver = null;
+        }
+        unbindHit();
+        unbindAgain();
+        bookEl.removeEventListener("click", onBookClick);
+        bookEl.removeEventListener("frosh:end", onFroshEnd);
+        soundBtn.removeEventListener("click", onSoundClick);
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof calm.removeEventListener === "function") calm.removeEventListener("change", onCalmChange);
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -6393,7 +7001,10 @@
       return mountMinawaV6(hostEl, opts);
     }
 
-    // Route Frosh to v7.1 (tree frog) or v7 (snail) edition; flip STORY_BOOK_ENABLED.frosh to "v7", "v4" or false to roll back
+    // Route Frosh to v14, v7.1 (tree frog) or v7 (snail) edition; flip STORY_BOOK_ENABLED.frosh to "v7.1", "v7", "v4" or false to roll back
+    if (id === "frosh" && getMode(id) === "v14") {
+      return mountFroshV14(hostEl, opts);
+    }
     if (id === "frosh" && getMode(id) === "v7.1") {
       return mountFroshV7_1(hostEl, opts);
     }

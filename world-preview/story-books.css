@@ -5579,3 +5579,405 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Frosh v14 Full-Stage Canvas Picture Book ("ひとっとび")
+   Strictly scoped inside .frosh14-host / .frosh14-root / .frosh14-bridge
+   Canonical spec: v14_spec/Muse_Jiu_World_v14/00_START_HERE.md, cues.json & preview/index.html
+   ========================================================================== */
+.frosh14-host {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.frosh14-root {
+  --f14-ink: #77362a;
+  --f14-accent: #1c6664;
+  --f14-paper: #f8eddb;
+  --f14-safe-top: env(safe-area-inset-top, 0px);
+  --f14-safe-right: env(safe-area-inset-right, 0px);
+  --f14-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--f14-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.frosh14-root .frosh14-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #fff9ed, #f2e1ca);
+  isolation: isolate;
+}
+
+.frosh14-root .frosh14-nav {
+  position: absolute;
+  top: calc(8px + var(--f14-safe-top));
+  left: calc(14px + var(--f14-safe-left));
+  right: calc(14px + var(--f14-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  pointer-events: none;
+  font-size: clamp(12px, 1.15vw, 15.5px);
+  letter-spacing: 0.07em;
+}
+
+.frosh14-root .frosh14-nav-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.frosh14-root .frosh14-nav a,
+.frosh14-root .frosh14-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(137, 99, 56, 0.25);
+  background: rgba(255, 249, 232, 0.9);
+  color: var(--f14-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #fff8e9;
+  box-shadow: 0 2px 8px rgba(117, 71, 43, 0.14);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.frosh14-root .frosh14-nav a:hover,
+.frosh14-root .frosh14-nav button:hover {
+  background: rgba(255, 252, 242, 0.98);
+  color: var(--f14-accent);
+}
+
+.frosh14-root .frosh14-nav button[aria-pressed="true"] {
+  background: rgba(255, 252, 241, 0.98);
+  border-color: rgba(28, 102, 100, 0.55);
+  color: var(--f14-accent);
+  font-weight: 600;
+}
+
+.frosh14-root .frosh14-icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+.frosh14-root a:focus-visible,
+.frosh14-root button:focus-visible {
+  outline: 2px dashed var(--f14-accent);
+  outline-offset: 1px;
+}
+
+.frosh14-root .frosh14-status {
+  position: absolute;
+  inset: 45% 4% auto;
+  text-align: center;
+  font-size: 15px;
+  color: var(--f14-ink);
+  z-index: 6;
+}
+
+.frosh14-root .frosh14-status[hidden] {
+  display: none !important;
+}
+
+.frosh14-root .frosh14-book-plate {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 7px 24px rgba(101, 56, 34, 0.1);
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--f14-paper);
+}
+
+.frosh14-root .frosh14-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.frosh14-root .frosh14-caption {
+  position: absolute;
+  top: 21%;
+  width: 42%;
+  left: 51%;
+  text-align: center;
+  text-shadow: 0 1px 4px #fff6e1;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.frosh14-root .frosh14-name {
+  font-size: clamp(11px, 1.08cqw, 20px);
+  letter-spacing: 0.32em;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  justify-content: center;
+  margin: 0 auto;
+  transition: opacity 370ms;
+}
+
+.frosh14-root .frosh14-name::before,
+.frosh14-root .frosh14-name::after {
+  content: "";
+  width: 1.75em;
+  height: 1px;
+  background: #ac6e46;
+}
+
+.frosh14-root .frosh14-title {
+  font-size: 3.75cqw;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  margin: 0.35em 0 0.38em;
+  transition: opacity 370ms;
+}
+
+.frosh14-root .frosh14-say {
+  font-size: clamp(13px, 1.62cqw, 34px);
+  letter-spacing: 0.16em;
+  min-height: 1.65em;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.frosh14-root .frosh14-book-plate.hush .frosh14-name,
+.frosh14-root .frosh14-book-plate.hush .frosh14-title {
+  opacity: 0;
+}
+
+.frosh14-root .frosh14-book-plate.invite .frosh14-say {
+  font-size: clamp(15px, 2.85cqw, 48px);
+  letter-spacing: 0.115em;
+  white-space: nowrap;
+  transform: translateY(-4.8cqw);
+  animation: f14-reveal 550ms ease-out both;
+}
+
+.frosh14-root .frosh14-book-plate.tall .frosh14-caption {
+  top: 13%;
+  width: 100%;
+  left: 0;
+}
+
+.frosh14-root .frosh14-book-plate.tall .frosh14-name {
+  font-size: clamp(12px, 3.15cqw, 22px);
+}
+
+.frosh14-root .frosh14-book-plate.tall .frosh14-title {
+  font-size: 7.4cqw;
+  margin: 0.16em 0 0.2em;
+}
+
+.frosh14-root .frosh14-book-plate.tall .frosh14-say {
+  font-size: 4.5cqw;
+}
+
+.frosh14-root .frosh14-book-plate.tall.invite .frosh14-say {
+  font-size: 6.3cqw;
+  transform: translateY(-3cqw);
+}
+
+.frosh14-root .frosh14-hit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 10cqw;
+  height: 8cqw;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.frosh14-root .frosh14-hit[hidden] {
+  display: none !important;
+}
+
+.frosh14-root .frosh14-hit i {
+  display: block;
+  border-radius: 50%;
+  width: 88%;
+  height: 23%;
+  align-self: end;
+  border: 1.6px solid #fffeef;
+  box-shadow: 0 0 7px rgba(191, 125, 56, 0.6), inset 0 0 6px #ffe693;
+  animation: f14-invite 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.frosh14-root .frosh14-book-plate.tall .frosh14-hit {
+  width: 21cqw;
+  height: 17cqw;
+}
+
+.frosh14-root .frosh14-again {
+  position: absolute;
+  left: auto;
+  top: auto;
+  bottom: 5.3%;
+  right: 2.5%;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  transform: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--f14-ink);
+  background: rgba(255, 249, 229, 0.91);
+  border: 1px solid rgba(137, 99, 56, 0.22);
+  box-shadow: 0 2px 6px rgba(117, 71, 43, 0.14);
+  z-index: 9;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: f14-reveal 0.8s ease-out both;
+}
+
+.frosh14-root .frosh14-again[hidden] {
+  display: none !important;
+}
+
+.frosh14-root .frosh14-again span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes f14-invite {
+  0%, 15% { transform: scale(0.5); opacity: 0; }
+  31% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+@keyframes f14-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Bridge below v14 stage leading to Frosh profile & related works */
+.frosh14-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #f2e1ca 0%, #f8ebd7 48%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.frosh14-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #77362a;
+  opacity: 0.56;
+  transform: translateY(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.resident-article[data-story-ended="true"] .frosh14-bridge-cue {
+  opacity: 0.94;
+  transform: none;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .frosh14-root .frosh14-caption {
+    top: 20%;
+  }
+
+  .frosh14-root .frosh14-title {
+    margin: 0.12em 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .frosh14-root .frosh14-nav {
+    left: calc(8px + var(--f14-safe-left));
+    right: calc(8px + var(--f14-safe-right));
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    gap: 4px 6px;
+  }
+
+  .frosh14-root .frosh14-nav-right {
+    gap: 4px 6px;
+  }
+
+  .frosh14-root .frosh14-nav a,
+  .frosh14-root .frosh14-nav button {
+    padding: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frosh14-root .frosh14-hit i {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  .frosh14-root .frosh14-caption *,
+  .frosh14-root .frosh14-again,
+  .frosh14-root .frosh14-book-plate.invite .frosh14-say {
+    transition: none;
+    animation: none;
+  }
+}
