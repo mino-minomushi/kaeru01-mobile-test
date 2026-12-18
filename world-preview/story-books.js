@@ -20,10 +20,11 @@
                "v8"   = v8 portrait/landscape edition ("雨がやんだのは、どこ？")
                "v4"   = legacy v4 edition ("ぽん、ぽん。")
                false  = conventional short-story fallback
-     - azuri:  "v16"  = v16 canvas firefly edition ("ほたるび")
-               "v9"   = v9 portrait/landscape edition ("地図にかけない星")
-               "v4"   = legacy v4 edition ("昨日のあの子")
-               false  = conventional short-story fallback
+     - azuri:  "v16.1" = v16.1 canvas firefly edition ("ほたるび" / 正座版)
+               "v16"   = v16 canvas firefly edition ("ほたるび")
+               "v9"    = v9 portrait/landscape edition ("地図にかけない星")
+               "v4"    = legacy v4 edition ("昨日のあの子")
+               false   = conventional short-story fallback
      - Remaining resident (riu) remains on its unchanged v4 implementation.
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
@@ -31,7 +32,7 @@
     minawa: "v13",
     frosh: "v14",
     tsuyu: "v15",
-    azuri: "v16",
+    azuri: "v16.1",
     riu: true
   };
 
@@ -618,6 +619,7 @@
     if (id === "frosh" && v === "v7") return "v7";
     if (id === "tsuyu" && v === "v15") return "v15";
     if (id === "tsuyu" && v === "v8") return "v8";
+    if (id === "azuri" && v === "v16.1") return "v16.1";
     if (id === "azuri" && v === "v16") return "v16";
     if (id === "azuri" && v === "v9") return "v9";
     return STORY_BEATS[id] ? "v4" : false;
@@ -683,7 +685,7 @@
         paragraphs: TSUYU_V4_LEGACY.paragraphs
       });
     }
-    if (id === "azuri" && STORY_BOOK_ENABLED.azuri === "v16") {
+    if (id === "azuri" && (STORY_BOOK_ENABLED.azuri === "v16.1" || STORY_BOOK_ENABLED.azuri === "v16")) {
       return Object.assign({}, person, {
         title: AZURI_V16_DATA.title,
         paragraphs: AZURI_V16_DATA.paragraphs
@@ -7825,12 +7827,13 @@
   }
 
   /* ==========================================================================
-     Azuri v16 Full-Stage Canvas Picture Book ("ほたるび")
-     Canonical spec: v16_spec/Muse_Jiu_World_v16/00_START_HERE.md, source/cues.json & preview/index.html
+     Azuri v16 / v16.1 Full-Stage Canvas Picture Book ("ほたるび")
+     Canonical spec: alt_spec/Muse_Jiu_World_v16_1/ (v16.1) & v16_spec/Muse_Jiu_World_v16/ (v16)
      ========================================================================== */
   function mountAzuriV16(hostEl, opts) {
     const {
       id = "azuri",
+      edition = "v16",
       resolveAsset = rel => assetUrl(rel),
       onFinished,
       onReset
@@ -7838,7 +7841,8 @@
 
     if (!hostEl) return null;
 
-    const BASE = "stories/azuri_v16/";
+    const activeEdition = edition === "v16.1" ? "v16.1" : "v16";
+    const BASE = activeEdition === "v16.1" ? "stories/azuri_v16_1/" : "stories/azuri_v16/";
     const a16Src = name => resolveAsset(BASE + name);
 
     // Exact canonical coordinates, assets and cues from v16_spec/Muse_Jiu_World_v16/source/cues.json & preview/index.html
@@ -7877,7 +7881,7 @@
     const COMPLETE_T = 5.84;
 
     hostEl.innerHTML =
-      '<div class="azuri16-root" data-azuri-v16="true">' +
+      '<div class="azuri16-root" data-azuri-v16="true" data-azuri-edition="' + activeEdition + '">' +
         '<div class="azuri16-stage" data-a16="stage">' +
           sbTopBarMarkup({ soundAttr: 'data-a16="sound"', soundLabelAttr: 'data-a16="sound-label"', dark: true }) +
           '<div class="azuri16-status" data-a16="note" role="status">雨の泉　　アズリ</div>' +
@@ -8386,7 +8390,7 @@
     return {
       getState: () => ({
         id,
-        mode: "v16",
+        mode: activeEdition,
         state,
         elapsed,
         face: lastFace,
@@ -8487,9 +8491,12 @@
       return mountTsuyuV8(hostEl, opts);
     }
 
-    // Route Azuri to v16 or v9 edition; flip STORY_BOOK_ENABLED.azuri to "v9", "v4" or false to roll back
+    // Route Azuri to v16.1, v16 or v9 edition; flip STORY_BOOK_ENABLED.azuri to "v16", "v9", "v4" or false to roll back
+    if (id === "azuri" && getMode(id) === "v16.1") {
+      return mountAzuriV16(hostEl, Object.assign({}, opts, { edition: "v16.1" }));
+    }
     if (id === "azuri" && getMode(id) === "v16") {
-      return mountAzuriV16(hostEl, opts);
+      return mountAzuriV16(hostEl, Object.assign({}, opts, { edition: "v16" }));
     }
     if (id === "azuri" && getMode(id) === "v9") {
       return mountAzuriV9(hostEl, opts);

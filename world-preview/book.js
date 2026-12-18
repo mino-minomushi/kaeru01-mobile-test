@@ -2559,9 +2559,9 @@
         return;
       }
 
-      if (mode === "v16") {
+      if (mode === "v16.1" || mode === "v16") {
         app.innerHTML =
-          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v16" data-story-ended="false">' +
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="' + mode + '" data-story-ended="false">' +
             '<section class="azuri16-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
             '<div class="azuri16-bridge">' +
               '<span class="azuri16-bridge-cue" aria-hidden="true"><span>↓</span><span>' + c.name + "のこと</span></span>" +
