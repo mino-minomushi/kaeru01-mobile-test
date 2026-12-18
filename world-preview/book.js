@@ -1819,6 +1819,82 @@
         ? window.__storyBooks.getMode(k)
         : (window.__storyBooks && typeof window.__storyBooks.isEnabled === "function" && window.__storyBooks.isEnabled(k) ? "v4" : false);
 
+      if (mode === "v12") {
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v12" data-story-ended="false">' +
+            '<section class="amane12-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="amane12-bridge">' +
+              '<span class="amane12-bridge-cue" aria-hidden="true"><span>↓</span><span>お話と' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<article class="short-story-below amane12-book" id="amane12-book" tabindex="-1">' +
+                '<span class="kicker">' + c.name + (c.reading ? "（" + c.reading + "）" : "") + "のお話</span>" +
+                "<h2>" + c.title + "</h2>" +
+                paragraphsHtml +
+                '<div class="amane12-book-back">' +
+                  '<button type="button" class="replay-quiet" id="amane12-back-stage">絵本へ戻る ↑</button>' +
+                "</div>" +
+              "</article>" +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="amane12-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const bookEl = document.getElementById("amane12-book");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            // Completion event is guarded to fire strictly once inside mountAmaneV12.
+          },
+          onScrollToBook() {
+            if (bookEl && typeof bookEl.scrollIntoView === "function") {
+              bookEl.scrollIntoView({ behavior: motion.matches ? "auto" : "smooth", block: "start" });
+            }
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const backStageBtn = document.getElementById("amane12-back-stage");
+        if (backStageBtn) {
+          backStageBtn.onclick = () => {
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+
+        const bottomReplay = document.getElementById("amane12-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
       if (mode === "v5") {
         app.innerHTML =
           '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v5" data-story-ended="false">' +
@@ -2123,6 +2199,88 @@
         }
 
         const bottomReplay = document.getElementById("tsuyu8-bottom-replay");
+        if (bottomReplay) {
+          bottomReplay.onclick = () => {
+            if (storyBookInstance && typeof storyBookInstance.reset === "function") {
+              storyBookInstance.reset();
+            }
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+        return;
+      }
+
+      if (mode === "v9") {
+        const leftCol = c.paragraphs.slice(0, 4).map(p => "<p>" + p + "</p>").join("");
+        const rightCol = c.paragraphs.slice(4).map(p => "<p>" + p + "</p>").join("");
+
+        app.innerHTML =
+          '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-edition="v9" data-story-ended="false">' +
+            '<section class="azuri9-host" id="pb-host" aria-label="' + c.name + "の絵本　" + c.title + '"></section>' +
+            '<div class="azuri9-bridge">' +
+              '<span class="azuri9-bridge-cue" aria-hidden="true"><span>↓</span><span>お話と' + c.name + "のこと</span></span>" +
+            "</div>" +
+            '<div class="page page-below">' +
+              '<article class="short-story-below azuri9-book" id="azuri9-book" tabindex="-1">' +
+                '<span class="kicker">' + c.name + (c.reading ? "（" + c.reading + "）" : "") + "のお話</span>" +
+                "<h2>" + c.title + "</h2>" +
+                '<div class="azuri9-fold">' +
+                  "<div>" + leftCol + "</div>" +
+                  "<div>" + rightCol + "</div>" +
+                "</div>" +
+                '<div class="azuri9-book-back">' +
+                  '<button type="button" class="replay-quiet" id="azuri9-back-stage">絵本へ戻る ↑</button>' +
+                "</div>" +
+              "</article>" +
+              '<section class="resident-profile" id="resident-profile-' + k + '">' +
+                '<div class="head"><h2>' + c.name + "のこと</h2></div>" +
+                renderProfileSpread(k, { isPrimaryHeading: false, includeStoryLink: false }) +
+              "</section>" +
+              renderWorksSection(k) +
+              renderGameSection(k) +
+              '<div class="turn-replay">' +
+                '<button type="button" class="replay-quiet" id="azuri9-bottom-replay">' + icon("replay") + "もう一度読む</button>" +
+              "</div>" +
+              renderTurnNav(k, "story") +
+            "</div>" +
+          "</article>";
+
+        const articleEl = app.querySelector("article.resident-article");
+        const hostEl = document.getElementById("pb-host");
+        const bookEl = document.getElementById("azuri9-book");
+
+        storyBookInstance = window.__storyBooks.mount(hostEl, {
+          id: k,
+          person: c,
+          resolveAsset: asset,
+          onFinished() {
+            if (articleEl) articleEl.dataset.storyEnded = "true";
+          },
+          onReset() {
+            // Completion event is guarded to fire strictly once inside mountAzuriV9.
+          },
+          onScrollToBook() {
+            if (bookEl && typeof bookEl.scrollIntoView === "function") {
+              bookEl.scrollIntoView({ behavior: motion.matches ? "auto" : "smooth", block: "start" });
+            }
+          },
+          onFallback() {
+            if (storyBookInstance) {
+              try { storyBookInstance.destroy(); } catch {}
+              storyBookInstance = null;
+            }
+            renderShortStoryFallback(k);
+          }
+        });
+
+        const backStageBtn = document.getElementById("azuri9-back-stage");
+        if (backStageBtn) {
+          backStageBtn.onclick = () => {
+            window.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+          };
+        }
+
+        const bottomReplay = document.getElementById("azuri9-bottom-replay");
         if (bottomReplay) {
           bottomReplay.onclick = () => {
             if (storyBookInstance && typeof storyBookInstance.reset === "function") {

@@ -4112,3 +4112,1069 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   Azuri v9 Full-Stage Portrait/Landscape Picture Book ("地図にかけない星")
+   Strictly scoped under .azuri9-root / .azuri9-bridge / .azuri9-book.
+   Zero edits to other residents, v4 Azuri rollback, or site global styles.
+   Canonical spec: v9_spec/Muse_Jiu_World_v9/02_IMPLEMENTATION.md, cues.json & preview/index.html
+   ========================================================================== */
+.azuri9-host {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.azuri9-root {
+  --a9-ink: #243353;
+  --a9-accent: #1c2b4a;
+  --a9-focus: #e6b463;
+  --a9-cream: #fff4d4;
+  --a9-safe-top: env(safe-area-inset-top, 0px);
+  --a9-safe-right: env(safe-area-inset-right, 0px);
+  --a9-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--a9-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.azuri9-root .azuri9-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: linear-gradient(#090e29, #2f4768 70%, #131c38);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.azuri9-root .azuri9-nav {
+  position: absolute;
+  top: calc(8px + var(--a9-safe-top));
+  left: calc(14px + var(--a9-safe-left));
+  right: calc(14px + var(--a9-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  pointer-events: none;
+  font-size: clamp(12px, 1.15vw, 15.5px);
+  letter-spacing: 0.07em;
+}
+
+.azuri9-root .azuri9-nav-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.azuri9-root .azuri9-nav a,
+.azuri9-root .azuri9-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 232, 0.8);
+  background: rgba(255, 247, 227, 0.89);
+  color: var(--a9-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #fff8e9;
+  box-shadow: 0 2px 10px rgba(9, 14, 41, 0.28);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+}
+
+.azuri9-root .azuri9-nav a:hover,
+.azuri9-root .azuri9-nav button:hover {
+  background: rgba(255, 251, 240, 0.98);
+  color: var(--a9-accent);
+}
+
+.azuri9-root .azuri9-nav button[aria-pressed="true"] {
+  background: rgba(255, 252, 241, 0.98);
+  border-color: rgba(230, 180, 99, 0.85);
+  color: var(--a9-accent);
+  font-weight: 600;
+}
+
+.azuri9-root .azuri9-nav button[hidden] {
+  display: none;
+}
+
+.azuri9-root a:focus-visible,
+.azuri9-root button:focus-visible {
+  outline: 3px solid var(--a9-focus);
+  outline-offset: 3px;
+}
+
+/* Artwork plate: exact rendered image rectangle (top-left origin for all % coordinates) */
+.azuri9-root .azuri9-page {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 177.68vh);
+  width: min(100%, 177.68svh);
+  max-height: 100%;
+  aspect-ratio: 1672 / 941;
+  box-shadow: 0 0.8vw 4vw rgba(55, 35, 50, 0.21);
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #101d39;
+  color: var(--a9-cream);
+}
+
+.azuri9-root .azuri9-pic,
+.azuri9-root .azuri9-pic img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+
+.azuri9-root .azuri9-pic {
+  opacity: 0;
+  z-index: 1;
+}
+
+.azuri9-root .azuri9-pic[aria-hidden="false"] {
+  opacity: 1;
+  z-index: 2;
+  animation: a9-light 0.55s ease-out;
+}
+
+@keyframes a9-light {
+  from { filter: brightness(1.15); }
+  to { filter: none; }
+}
+
+.azuri9-root .azuri9-pic img {
+  object-fit: fill;
+  -webkit-user-drag: none;
+}
+
+/* Fixed 7 water-reflected stars (sky stars in artwork never move) */
+.azuri9-root .azuri9-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.azuri9-root .azuri9-fixed {
+  position: absolute;
+  width: 0.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffad3;
+  box-shadow: 0 0 0.38cqw 0.1cqw #ffcc82, 0 0 1.12cqw 0.25cqw #ffad4ca6;
+  translate: -50% -50%;
+}
+
+.azuri9-root .azuri9-fixed[hidden] {
+  display: none;
+}
+
+.azuri9-root .azuri9-fixed::after {
+  content: "";
+  position: absolute;
+  inset: 185% -73% -119%;
+  background: #ffe6a5;
+  border-radius: 50%;
+  opacity: 0.52;
+}
+
+/* Short display verse & bonus note */
+.azuri9-root .azuri9-poem {
+  position: absolute;
+  left: 6%;
+  top: 26%;
+  z-index: 6;
+  pointer-events: none;
+  text-shadow: 0 1px 0.3em #061731, 0 0 0.4em #071735;
+}
+
+.azuri9-root .azuri9-title {
+  margin: 0;
+  font-size: 4.35cqw;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--a9-cream);
+}
+
+.azuri9-root .azuri9-title[hidden] {
+  display: none;
+}
+
+.azuri9-root .azuri9-lines {
+  margin: 0;
+  white-space: pre;
+  font-size: 2.25cqw;
+  line-height: 1.87;
+  letter-spacing: 0.06em;
+  color: var(--a9-cream);
+}
+
+.azuri9-root .azuri9-page[data-step="start"] .azuri9-lines {
+  font-size: 1.7cqw;
+  margin-top: 1em;
+}
+
+/* Scene 04: two handwritten lines live inside azuri-04 art; keep .azuri9-lines for screen readers only */
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-poem {
+  top: auto;
+  bottom: 4%;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-lines {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  font-family: "Yu Kyokasho", "Klee One", "Yu Mincho", "Noto Serif CJK JP", serif;
+  font-size: 2.6cqw;
+  letter-spacing: 0.1em;
+  line-height: 1.9;
+}
+
+.azuri9-root .azuri9-extra {
+  margin: 0;
+  font-size: 1.5cqw;
+  color: #fff5d9;
+}
+
+.azuri9-root .azuri9-extra:not(:empty) {
+  padding: 0.45em 1.2em;
+  background: #0e1b3eed;
+  color: #fff5d9;
+  letter-spacing: 0.09em;
+  border-radius: 2em;
+  box-shadow: 0 0.2em 0.6em #09132342;
+}
+
+/* Interactive star button (>= 44x44 CSS px hit area guaranteed) */
+.azuri9-root .azuri9-glow {
+  position: absolute;
+  left: 36%;
+  top: 80%;
+  width: max(8cqw, 56px);
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #fff7c8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.azuri9-root .azuri9-glow[hidden] {
+  display: none;
+}
+
+.azuri9-root .azuri9-glow:disabled {
+  pointer-events: none;
+  cursor: default;
+}
+
+.azuri9-root .azuri9-glow i,
+.azuri9-root .azuri9-glow::before,
+.azuri9-root .azuri9-glow::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+.azuri9-root .azuri9-glow i,
+.azuri9-root .azuri9-gleam {
+  width: 2cqw;
+  aspect-ratio: 1;
+  background: #fffdeb;
+  clip-path: polygon(50% 0, 60% 36%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 36%);
+}
+
+.azuri9-root .azuri9-glow::before {
+  width: 0.7cqw;
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 0.5cqw 0.3cqw #fff491, 0 0 1.62cqw 0.73cqw #ffa745cf;
+}
+
+.azuri9-root .azuri9-glow::after {
+  width: 76%;
+  height: 16%;
+  translate: 0 120%;
+  border-radius: 100%;
+  border: 1px solid #ffebaeaa;
+  box-shadow: 0 0 0.26em #ffde9438;
+}
+
+.azuri9-root .azuri9-glow:enabled i {
+  animation: a9-spark 1.6s ease-in-out infinite alternate;
+}
+
+.azuri9-root .azuri9-glow:enabled::after {
+  animation: a9-circle 2.3s ease-out infinite;
+}
+
+.azuri9-root .azuri9-glow span {
+  position: absolute;
+  bottom: 77%;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #111e39, 0 1px 5px #111e39;
+  font-size: clamp(11px, 1.15cqw, 19px);
+  letter-spacing: 0.14em;
+  pointer-events: none;
+}
+
+.azuri9-root .azuri9-glow:disabled span,
+.azuri9-root .azuri9-page[data-step="jump"] .azuri9-glow::after,
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-glow span,
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-glow::after {
+  display: none;
+}
+
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-glow i {
+  background: #fff6c8;
+}
+
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-glow::before {
+  box-shadow: 0 0 1.4cqw 0.38cqw #ffa30e;
+}
+
+@keyframes a9-spark {
+  from { scale: 0.73; rotate: -8deg; }
+  to { scale: 1.18; rotate: 8deg; }
+}
+
+@keyframes a9-circle {
+  0% { scale: 0.25; opacity: 0; }
+  24% { opacity: 1; }
+  100% { scale: 1.28; opacity: 0; }
+}
+
+/* Single tree frog container (unflipped parent; img only flipped right-facing; foot anchor 50% 86%) */
+.azuri9-root .azuri9-frog {
+  position: absolute;
+  width: 25%;
+  left: 30%;
+  top: 87%;
+  translate: -50% -86%;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 0.34cqw 0.22cqw #050a284d);
+}
+
+.azuri9-root .azuri9-frog[hidden] {
+  display: none;
+}
+
+.azuri9-root .azuri9-frog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  scale: -1 1;
+  -webkit-user-drag: none;
+}
+
+/* Water bead perched at frog nose (unflipped parent 89% / 33.5%, bottom anchored to nose) */
+.azuri9-root .azuri9-bead {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: 89%;
+  top: 33.5%;
+  width: 12%;
+  aspect-ratio: 1;
+  translate: -50% -95%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 24%, white 4%, #c4f6ffcc 8%, #325a90bd 42%, #547da4d6 59%, #fff2bd 85%);
+  box-shadow: inset 0 0 0 1px #ffffe4, 0 0 0.7cqw #ffe3a285;
+}
+
+.azuri9-root .azuri9-bead .azuri9-gleam {
+  width: 65%;
+  display: block;
+}
+
+.azuri9-root .azuri9-page[data-step="flash"] .azuri9-bead {
+  box-shadow: 0 0 1cqw 0.22cqw #ffe5a8, 0 0 3cqw #fffdb9, inset 0 0 0 1px white;
+}
+
+.azuri9-root .azuri9-page[data-step="flash"] .azuri9-gleam {
+  animation: a9-spark 0.6s ease-in-out alternate 3;
+}
+
+.azuri9-root .azuri9-page[data-page="4"] .azuri9-frog {
+  width: 8.8%;
+  filter: drop-shadow(0 0.13cqw 0.12cqw #7353336b);
+}
+
+/* Quiet inline network notice */
+.azuri9-root .azuri9-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  z-index: 12;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.95);
+  color: var(--a9-ink);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 10px rgba(9, 14, 41, 0.26);
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.azuri9-root .azuri9-notice[hidden] {
+  display: none;
+}
+
+/* Bridge & below-fold full manuscript */
+.azuri9-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #131c38 0%, #3d5172 34%, #b5c1d5 68%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.azuri9-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #243353;
+  text-shadow: 0 0 8px rgba(255, 248, 235, 0.9);
+  opacity: 0.62;
+  transform: translateY(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.resident-article[data-story-ended="true"] .azuri9-bridge-cue {
+  opacity: 0.96;
+  transform: none;
+}
+
+.azuri9-book .azuri9-fold {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 40px;
+  align-items: start;
+}
+
+.azuri9-book .azuri9-book-back {
+  margin-top: 22px;
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .azuri9-book .azuri9-fold {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* Portrait layout (941x1672 — also chosen when width === height, 1:1) */
+@media (max-aspect-ratio: 1 / 1) {
+  .azuri9-root .azuri9-nav {
+    top: calc(6px + var(--a9-safe-top));
+    left: calc(10px + var(--a9-safe-left));
+    right: calc(10px + var(--a9-safe-right));
+    font-size: clamp(11.5px, 3vw, 14.5px);
+    letter-spacing: 0.025em;
+    gap: 4px 6px;
+  }
+
+  .azuri9-root .azuri9-nav-right {
+    gap: 4px 6px;
+  }
+
+  .azuri9-root .azuri9-nav a,
+  .azuri9-root .azuri9-nav button {
+    min-height: 44px;
+    padding: 0 9px;
+  }
+
+  .azuri9-root .azuri9-page {
+    width: min(100%, 56.28vh);
+    width: min(100%, 56.28svh);
+    aspect-ratio: 941 / 1672;
+  }
+
+  .azuri9-root .azuri9-poem {
+    left: 7%;
+    top: 14%;
+  }
+
+  .azuri9-root .azuri9-title {
+    font-size: 8.5cqw;
+  }
+
+  .azuri9-root .azuri9-lines {
+    font-size: 4.9cqw;
+    letter-spacing: 0.01em;
+    line-height: 1.84;
+  }
+
+  .azuri9-root .azuri9-page[data-step="start"] .azuri9-lines {
+    font-size: 4.55cqw;
+  }
+
+  .azuri9-root .azuri9-glow {
+    width: max(16cqw, 48px);
+  }
+
+  .azuri9-root .azuri9-glow span {
+    left: 72%;
+    bottom: 37%;
+  }
+
+  .azuri9-root .azuri9-glow i {
+    width: 4.7cqw;
+  }
+
+  .azuri9-root .azuri9-glow::before {
+    width: 1.45cqw;
+    box-shadow: 0 0 1cqw 0.8cqw #fff491, 0 0 3.4cqw 1cqw #ffa745b5;
+  }
+
+  .azuri9-root .azuri9-fixed {
+    width: 1.08cqw;
+    box-shadow: 0 0 0.8cqw 0.2cqw #ffcc82, 0 0 2.2cqw 0.55cqw #ffad4ca6;
+  }
+
+  .azuri9-root .azuri9-frog {
+    width: 40%;
+  }
+
+  .azuri9-root .azuri9-page[data-page="4"] .azuri9-frog {
+    width: 17%;
+  }
+
+  .azuri9-root .azuri9-page[data-page="4"] .azuri9-poem {
+    top: clamp(60px, 10.8%, 120px);
+    bottom: auto;
+    left: 50%;
+  }
+
+  .azuri9-root .azuri9-page[data-page="4"] .azuri9-lines {
+    font-size: 5.1cqw;
+  }
+
+  .azuri9-root .azuri9-extra {
+    font-size: 3.56cqw;
+  }
+}
+
+@media (max-width: 420px) {
+  .azuri9-root .azuri9-nav {
+    left: calc(6px + var(--a9-safe-left));
+    right: calc(6px + var(--a9-safe-right));
+    font-size: 11px;
+    letter-spacing: 0.015em;
+    gap: 4px;
+  }
+
+  .azuri9-root .azuri9-nav-right {
+    gap: 4px;
+  }
+
+  .azuri9-root .azuri9-nav a,
+  .azuri9-root .azuri9-nav button {
+    padding: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .azuri9-root *,
+  .azuri9-root *::before,
+  .azuri9-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Amane v12 Full-Stage Canvas Picture Book ("かえると合唱")
+   Strictly scoped inside .amane12-host / .amane12-root / .amane12-bridge / .amane12-book
+   Canonical spec: v12_spec/Muse_Jiu_World_v12/02_IMPLEMENTATION.md, cues.json & preview/index.html
+   ========================================================================== */
+.amane12-host {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.amane12-root {
+  --a12-ink: #284f49;
+  --a12-accent: #1c6664;
+  --a12-paper: #f8eddb;
+  --a12-safe-top: env(safe-area-inset-top, 0px);
+  --a12-safe-right: env(safe-area-inset-right, 0px);
+  --a12-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--a12-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.amane12-root .amane12-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #fff9ed, #f2e1ca);
+  isolation: isolate;
+}
+
+.amane12-root .amane12-nav {
+  position: absolute;
+  top: calc(8px + var(--a12-safe-top));
+  left: calc(14px + var(--a12-safe-left));
+  right: calc(14px + var(--a12-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  pointer-events: none;
+  font-size: clamp(12px, 1.15vw, 15.5px);
+  letter-spacing: 0.07em;
+}
+
+.amane12-root .amane12-nav-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.amane12-root .amane12-nav a,
+.amane12-root .amane12-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(137, 99, 56, 0.25);
+  background: rgba(255, 249, 232, 0.9);
+  color: var(--a12-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #fff8e9;
+  box-shadow: 0 2px 8px rgba(117, 71, 43, 0.14);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.amane12-root .amane12-nav a:hover,
+.amane12-root .amane12-nav button:hover {
+  background: rgba(255, 252, 242, 0.98);
+  color: var(--a12-accent);
+}
+
+.amane12-root .amane12-nav button[aria-pressed="true"] {
+  background: rgba(255, 252, 241, 0.98);
+  border-color: rgba(28, 102, 100, 0.55);
+  color: var(--a12-accent);
+  font-weight: 600;
+}
+
+.amane12-root .amane12-icon {
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+.amane12-root a:focus-visible,
+.amane12-root button:focus-visible {
+  outline: 2px dashed var(--a12-accent);
+  outline-offset: 2px;
+}
+
+.amane12-root .amane12-status {
+  position: absolute;
+  inset: 45% 4% auto;
+  text-align: center;
+  font-size: 15px;
+  color: var(--a12-ink);
+  z-index: 6;
+}
+
+.amane12-root .amane12-status[hidden] {
+  display: none !important;
+}
+
+.amane12-root .amane12-book-plate {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 7px 24px rgba(101, 56, 34, 0.1);
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--a12-paper);
+}
+
+.amane12-root .amane12-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.amane12-root .amane12-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.amane12-root .amane12-tone {
+  position: absolute;
+  color: #316f62;
+  display: block;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  font-size: 3.4cqw;
+  text-shadow: 1px 2px #fff0ce, 0 2px 5px rgba(114, 70, 34, 0.2);
+  opacity: 0;
+}
+
+.amane12-root .amane12-tone.girl {
+  color: #b85849;
+}
+
+.amane12-root .amane12-book-plate.tall .amane12-tone {
+  font-size: 6cqw;
+}
+
+.amane12-root .amane12-tone svg {
+  display: block;
+  width: 0.9em;
+  height: 1em;
+  fill: currentColor;
+}
+
+.amane12-root .amane12-caption {
+  position: absolute;
+  top: 19%;
+  width: 40%;
+  left: 50%;
+  text-align: center;
+  text-shadow: 0 1px 4px #fff6e1;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.amane12-root .amane12-name {
+  font-size: clamp(11px, 1.08cqw, 20px);
+  letter-spacing: 0.32em;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  justify-content: center;
+  margin: 0 auto;
+  transition: opacity 370ms;
+}
+
+.amane12-root .amane12-name::before,
+.amane12-root .amane12-name::after {
+  content: "";
+  width: 1.75em;
+  height: 1px;
+  background: #a78a5b;
+}
+
+.amane12-root .amane12-title {
+  font-size: 3.75cqw;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  margin: 0.35em 0 0.38em;
+  transition: opacity 370ms;
+}
+
+.amane12-root .amane12-say {
+  font-size: clamp(13px, 1.62cqw, 34px);
+  letter-spacing: 0.16em;
+  min-height: 1.65em;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.amane12-root .amane12-book-plate.hush .amane12-name,
+.amane12-root .amane12-book-plate.hush .amane12-title {
+  opacity: 0;
+}
+
+.amane12-root .amane12-book-plate.invite .amane12-say {
+  font-size: clamp(15px, 2.37cqw, 48px);
+  letter-spacing: 0.115em;
+  white-space: nowrap;
+  transform: translateY(-2.8cqw);
+  animation: am12-reveal 550ms ease-out both;
+}
+
+.amane12-root .amane12-book-plate.tall .amane12-caption {
+  top: 11%;
+  width: 100%;
+  left: 0;
+}
+
+.amane12-root .amane12-book-plate.tall .amane12-name {
+  font-size: clamp(12px, 3.15cqw, 22px);
+}
+
+.amane12-root .amane12-book-plate.tall .amane12-title {
+  font-size: 7.4cqw;
+  margin: 0.16em 0 0.2em;
+}
+
+.amane12-root .amane12-book-plate.tall .amane12-say {
+  font-size: 4.5cqw;
+}
+
+.amane12-root .amane12-book-plate.tall.invite .amane12-say {
+  font-size: 5.1cqw;
+  transform: translateY(-3cqw);
+}
+
+.amane12-root .amane12-hit {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 9cqw;
+  height: 9cqw;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.amane12-root .amane12-hit[hidden] {
+  display: none !important;
+}
+
+.amane12-root .amane12-hit i {
+  display: block;
+  border-radius: 100%;
+  width: 65%;
+  height: 19%;
+  margin-bottom: 2%;
+  border: 1px solid #fffceb;
+  box-shadow: 0 0 0.28em #fff3b2;
+  animation: am12-invite 2.6s ease-out infinite;
+  pointer-events: none;
+}
+
+.amane12-root .amane12-book-plate.tall .amane12-hit {
+  width: 17cqw;
+  height: 17cqw;
+}
+
+.amane12-root .amane12-again {
+  position: absolute;
+  left: auto;
+  top: auto;
+  bottom: 5.3%;
+  right: 2.5%;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--a12-ink);
+  background: rgba(255, 249, 229, 0.91);
+  border: 1px solid rgba(137, 99, 56, 0.22);
+  box-shadow: 0 2px 6px rgba(117, 71, 43, 0.14);
+  z-index: 9;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: am12-reveal 0.8s ease-out both;
+}
+
+.amane12-root .amane12-again[hidden] {
+  display: none !important;
+}
+
+.amane12-root .amane12-again span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes am12-invite {
+  0%, 25% { transform: scale(0.72); opacity: 0; }
+  42% { opacity: 0.86; }
+  100% { opacity: 0; transform: scale(1.48); }
+}
+
+@keyframes am12-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Bridge & below-fold manuscript */
+.amane12-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #f2e1ca 0%, #f8ebd7 48%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.amane12-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #3e5b53;
+  opacity: 0.56;
+  transform: translateY(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.resident-article[data-story-ended="true"] .amane12-bridge-cue {
+  opacity: 0.94;
+  transform: none;
+}
+
+.amane12-book .amane12-book-back {
+  margin-top: 22px;
+  text-align: center;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .amane12-root .amane12-caption {
+    top: 16%;
+  }
+
+  .amane12-root .amane12-title {
+    margin: 0.12em 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .amane12-root .amane12-nav {
+    left: calc(8px + var(--a12-safe-left));
+    right: calc(8px + var(--a12-safe-right));
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    gap: 4px 6px;
+  }
+
+  .amane12-root .amane12-nav-right {
+    gap: 4px 6px;
+  }
+
+  .amane12-root .amane12-nav a,
+  .amane12-root .amane12-nav button {
+    padding: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amane12-root .amane12-hit i {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  .amane12-root .amane12-caption *,
+  .amane12-root .amane12-again,
+  .amane12-root .amane12-book-plate.invite .amane12-say {
+    transition: none;
+    animation: none;
+  }
+}

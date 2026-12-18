@@ -3,8 +3,9 @@
 
   /* ==========================================================================
      Per-resident rollout / rollback switch (03_AMANE.md, 02_MINAWA.md, 02_FROSH.md, 02_INTEGRATION).
-     - amane:  "v5" = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
-               "v4" = legacy v4 edition ("ふたりだけの合図")
+     - amane:  "v12" = v12 canvas chorus edition ("かえると合唱")
+               "v5"  = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
+               "v4"  = legacy v4 edition ("ふたりだけの合図")
                false = conventional short-story fallback
      - minawa: "v6" = v6 portrait/landscape edition ("ひとつぶのお花見")
                "v4" = legacy v4 edition ("しずくのゆくえ")
@@ -16,16 +17,34 @@
      - tsuyu:  "v8"   = v8 portrait/landscape edition ("雨がやんだのは、どこ？")
                "v4"   = legacy v4 edition ("ぽん、ぽん。")
                false  = conventional short-story fallback
-     - Other two residents (azuri, riu) remain on their unchanged v4 implementation.
+     - azuri:  "v9"   = v9 portrait/landscape edition ("地図にかけない星")
+               "v4"   = legacy v4 edition ("昨日のあの子")
+               false  = conventional short-story fallback
+     - Remaining resident (riu) remains on its unchanged v4 implementation.
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
-    amane: "v5",
+    amane: "v12",
     minawa: "v6",
     frosh: "v7.1",
     tsuyu: "v8",
-    azuri: true,
+    azuri: "v9",
     riu: true
   };
+
+  /* Preserved v5 Amane manuscript for instant one-flag rollback (amane: "v5") */
+  const AMANE_V5_LEGACY = Object.freeze({
+    title: "とん、とん。だあれ？",
+    paragraphs: Object.freeze([
+      "雨音には、まだ一度も顔を見たことのない友だちがいます。",
+      "夕方、いつもの葉っぱを、指の先で、とん、とん。\nすると、どこかで、とん、とん。",
+      "きのうは、あじさいの花をひとふさずつ、のぞきました。\nおとといは、日が暮れるまで、石のすきまを。",
+      "「きょうこそ、みつける」\n雨音は葉っぱをたたくと、すぐに、ぺたん。\nほっぺをくっつけて、耳をすませました。",
+      "とん。\nほっぺに、ひとつ。",
+      "とん。\nもう、ひとつ。",
+      "「……そこ、くすぐったい」",
+      "雨音は、ほっぺをくっつけたまま、\n指の先で、もういちど。"
+    ])
+  });
 
   /* Preserved v4 Amane manuscript for instant one-flag rollback (amane: "v4") */
   const AMANE_V4_LEGACY = Object.freeze({
@@ -79,6 +98,16 @@
       "大きな雨粒が、葉っぱをぽん、ぽん。\n梅雨は目を閉じて、その音を聞いています。\nそばにいると、ジウまでのんびりしてしまいます。",
       "雨脚が弱まって、「ぽん」から次の「ぽん」までがずいぶん長くなりました。",
       "待ちきれずにジウが小声で「ぽん」。\n梅雨の肩が、くすくす揺れました。"
+    ])
+  });
+
+  /* Preserved v4 Azuri manuscript for instant one-flag rollback (azuri: "v4") */
+  const AZURI_V4_LEGACY = Object.freeze({
+    title: "昨日のあの子",
+    paragraphs: Object.freeze([
+      "よく似たカエルが、葉っぱの上に二匹。\n「この子、昨日もここにいたかしら？」\nアズリが首をかしげると、ジウも一緒に覗きこみます。",
+      "背中に小さな点が三つ、三角に並んでいるのが昨日の子。\n「じゃあ、こっちは？」",
+      "ふたりで点をつないでみたら、今度は小さなひしゃく星が見つかりました。"
     ])
   });
 
@@ -340,11 +369,13 @@
   function getMode(id) {
     const v = STORY_BOOK_ENABLED[id];
     if (!v) return false;
+    if (id === "amane" && v === "v12") return "v12";
     if (id === "amane" && v === "v5") return "v5";
     if (id === "minawa" && v === "v6") return "v6";
     if (id === "frosh" && v === "v7.1") return "v7.1";
     if (id === "frosh" && v === "v7") return "v7";
     if (id === "tsuyu" && v === "v8") return "v8";
+    if (id === "azuri" && v === "v9") return "v9";
     return STORY_BEATS[id] ? "v4" : false;
   }
 
@@ -354,6 +385,12 @@
 
   function getStoryData(id, person) {
     if (!person) return person;
+    if (id === "amane" && STORY_BOOK_ENABLED.amane === "v5") {
+      return Object.assign({}, person, {
+        title: AMANE_V5_LEGACY.title,
+        paragraphs: AMANE_V5_LEGACY.paragraphs
+      });
+    }
     if (id === "amane" && STORY_BOOK_ENABLED.amane === "v4") {
       return Object.assign({}, person, {
         title: AMANE_V4_LEGACY.title,
@@ -382,6 +419,12 @@
       return Object.assign({}, person, {
         title: TSUYU_V4_LEGACY.title,
         paragraphs: TSUYU_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "azuri" && (STORY_BOOK_ENABLED.azuri === "v4" || STORY_BOOK_ENABLED.azuri === true)) {
+      return Object.assign({}, person, {
+        title: AZURI_V4_LEGACY.title,
+        paragraphs: AZURI_V4_LEGACY.paragraphs
       });
     }
     return person;
@@ -4360,6 +4403,1363 @@
     };
   }
 
+  /* ==========================================================================
+     Azuri v9 Full-Stage Portrait/Landscape Picture Book ("地図にかけない星")
+     Canonical spec: v9_spec/Muse_Jiu_World_v9/02_IMPLEMENTATION.md, source/cues.json & preview/index.html
+     ========================================================================== */
+  function mountAzuriV9(hostEl, opts) {
+    const {
+      id = "azuri",
+      person,
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onScrollToBook,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl || !person) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const tall = matchMedia("(max-aspect-ratio: 1/1)");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const BASE = "stories/azuri_v9/";
+    const VERSION_TAG = "v=9";
+    const withVersion = url => (typeof url === "string" && !/^data:/i.test(url))
+      ? url + (url.includes("?") ? "&" : "?") + VERSION_TAG
+      : url;
+    const a9Src = name => withVersion(resolveAsset(BASE + name));
+
+    function picMarkup(pageNum, hFile, vFile, alt, extraImgAttrs) {
+      const attrs = extraImgAttrs ? " " + extraImgAttrs : "";
+      const defer = pageNum > 1;
+      const srcsetAttr = defer ? "data-srcset" : "srcset";
+      const srcAttr = defer ? "data-src" : "src";
+      return (
+        '<picture class="azuri9-pic" data-a9="pic-' + pageNum + '" aria-hidden="' + (pageNum === 1 ? "false" : "true") + '">' +
+          '<source media="(max-aspect-ratio:1/1)" ' + srcsetAttr + '="' + a9Src(vFile) + '">' +
+          '<img ' + srcAttr + '="' + a9Src(hFile) + '" alt="' + escapeHtml(alt) + '" draggable="false"' + attrs + ">" +
+        "</picture>"
+      );
+    }
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    const INITIAL_VERSE = "アズリは、泉にうつる星の\n地図をかいています。";
+    const START_STAR_LABEL = "花の右で光る星にふれて、お話をはじめる";
+    const MAP_STAR_LABEL = "地図の星にふれる";
+    const BONUS_NOTE_TEXT = "……地図にも、あがりました。";
+
+    // Canonical cues from v9_spec/Muse_Jiu_World_v9/source/cues.json
+    const SCRIPT = [
+      [0, 1, "reed", "あしの葉を一本、\nペンにして。"],
+      [2300, 1, "stone", "大きな石のそばに、三つ。"],
+      [4700, 1, "branch", "まがった枝の先に、四つ。"],
+      [7100, 1, "right", "すいれんの花の右に、ひとつ。"],
+      [9750, 2, "gone", "右に、ひとつ。\n……さっき、右に、いたのに。"],
+      [12500, 2, "left", "こんどは、花の左。"],
+      [14600, 2, "leaf", "かきなおすと、もう、\nとなりの葉っぱです。"],
+      [17500, 2, "please", "「ちょっと、そこで\n　じっとしていてくださる？」"],
+      [21000, 2, "jump", "ぴょん。"],
+      [21900, 3, "frog", "星は、岸にあがりました。"],
+      [24200, 3, "drop", "小さなカエルの、鼻のあたまに、\n水の玉が、ひとつ。"],
+      [27500, 3, "flash", "その玉の中で、星が、ちかっ。"],
+      [30200, 3, "write", "アズリは、点をかくのをやめて、\n地図のすみっこに、"],
+      [32700, 4, "line", "この星は、ときどき、\nりくにあがります。"],
+      [34800, 4, "end", "この星は、ときどき、\nりくにあがります。"]
+    ];
+
+    const SONG = [
+      [100, 64, 1500],
+      [2310, 71, 460],
+      [2580, 74, 460],
+      [2850, 78, 840],
+      [4700, 71, 400],
+      [4950, 74, 420],
+      [5200, 78, 500],
+      [5450, 81, 950],
+      [7170, 83, 1300],
+      [12100, 78, 670],
+      [14400, 76, 690],
+      [21040, 69, 260],
+      [21160, 76, 300],
+      [21270, 83, 540],
+      [22000, 64, 1300],
+      [27500, 90, 1580],
+      [27700, 83, 1540],
+      [32700, 71, 1250],
+      [34800, 76, 1960]
+    ];
+
+    const BONUS_SONG = [
+      [210, 78, 330],
+      [640, 83, 1100]
+    ];
+
+    // Canonical coordinates from v9_spec/Muse_Jiu_World_v9/02_IMPLEMENTATION.md & preview/index.html
+    const LAYOUT = {
+      wide: {
+        points: [[11.8, 86.7], [14.2, 89], [16.5, 87.4], [12.8, 67.4], [15, 65.5], [17.6, 68.1], [20, 66.5]],
+        right: [36, 80],
+        left: [14.9, 81.7],
+        pad: [11.5, 75.8],
+        land: [46, 84],
+        guest: [30, 87],
+        seal: [48.65, 37.7],
+        margin: [64, 83]
+      },
+      tall: {
+        points: [[16, 89], [20, 91.5], [24, 89.6], [13, 74.5], [17.4, 73], [20.6, 75.7], [24.6, 74.7]],
+        right: [46, 87.6],
+        left: [12, 84.4],
+        pad: [9.5, 80.6],
+        land: [67, 82],
+        guest: [29, 87],
+        seal: [64, 64.4],
+        margin: [75, 73]
+      }
+    };
+
+    hostEl.innerHTML =
+      '<div class="azuri9-root" data-azuri-v9="true">' +
+        '<section class="azuri9-stage" data-a9="stage" aria-label="アズリの触れる絵本　地図にかけない星">' +
+          '<nav class="azuri9-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="azuri9-nav-right">' +
+              '<button type="button" data-a9="sound" aria-pressed="false">音 オフ</button>' +
+              '<button type="button" data-a9="reset" hidden>もう一度</button>' +
+              '<button type="button" data-a9="to-book">全文を読む ↓</button>' +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="azuri9-page" data-a9="page" data-page="1" data-step="start">' +
+            picMarkup(1, "azuri-01.webp", "azuri-01-v.webp", "星が映る泉で、アズリがあしの葉のペンを地図に当てています。白いすいれんの右に光がひとつ。", 'fetchpriority="high" decoding="async" data-a9-img="s1"') +
+            picMarkup(2, "azuri-02.webp", "azuri-02-v.webp", "アズリはペンを止めて首をかしげ、花のそばをじっと見ています。", 'loading="lazy" decoding="async" data-a9-img="s2"') +
+            picMarkup(3, "azuri-03.webp", "azuri-03-v.webp", "岸をのぞきこむアズリの前に、小さなアマガエル。鼻先の水の玉に星が映っています。", 'loading="lazy" decoding="async" data-a9-img="s3"') +
+            picMarkup(4, "azuri-04.webp", "azuri-04-v.webp", "アズリが地図のすみっこにペンを走らせ、にっこりしています。", 'loading="lazy" decoding="async" data-a9-img="s4"') +
+            '<div class="azuri9-sky" data-a9="sky" aria-hidden="true"></div>' +
+            '<div class="azuri9-poem">' +
+              '<h1 class="azuri9-title" data-a9="title">地図にかけない星</h1>' +
+              '<p class="azuri9-lines" data-a9="lines" aria-live="polite" aria-atomic="true">' + INITIAL_VERSE + "</p>" +
+              '<p class="azuri9-extra" data-a9="extra" aria-live="polite" aria-atomic="true"></p>' +
+            "</div>" +
+            '<button type="button" class="azuri9-glow" data-a9="glow" aria-label="' + START_STAR_LABEL + '">' +
+              "<i></i><span>この星にふれる</span>" +
+            "</button>" +
+            '<div class="azuri9-frog" data-a9="frog" hidden aria-hidden="true">' +
+              '<img data-src="' + a9Src("frog-rest.webp") + '" alt="" loading="lazy" decoding="async" draggable="false" data-a9-img="frog">' +
+              '<span class="azuri9-bead" data-a9="bead"><i class="azuri9-gleam"></i></span>' +
+            "</div>" +
+            '<div class="azuri9-notice" data-a9="notice" hidden></div>' +
+          "</div>" +
+        "</section>" +
+      "</div>";
+
+    const q = k => hostEl.querySelector('[data-a9="' + k + '"]');
+    const stageEl = q("stage");
+    const pageEl = q("page");
+    const pictures = [q("pic-1"), q("pic-2"), q("pic-3"), q("pic-4")];
+    const skyEl = q("sky");
+    const titleEl = q("title");
+    const verseEl = q("lines");
+    const extraEl = q("extra");
+    const starBtn = q("glow");
+    const frogEl = q("frog");
+    const resetBtn = q("reset");
+    const soundBtn = q("sound");
+    const toBookBtn = q("to-book");
+    const noticeEl = q("notice");
+    const s1Img = hostEl.querySelector('[data-a9-img="s1"]');
+    const s4Img = hostEl.querySelector('[data-a9-img="s4"]');
+    const frogImg = hostEl.querySelector('[data-a9-img="frog"]');
+
+    const dots = Array.from({ length: 7 }, () => {
+      const dot = document.createElement("i");
+      dot.className = "azuri9-fixed";
+      skyEl.appendChild(dot);
+      return dot;
+    });
+
+    let destroyed = false;
+    let shown = true;
+    let t = -1;
+    let echo = -1;
+    let step = "start";
+    let currentPage = 1;
+    let frame = 0;
+    let previous = null;
+    let finishedFired = false;
+    let holdForError = false;
+    let bonusCount = 0;
+
+    let ac = null;
+    let gain = null;
+    let audible = false;
+
+    let stageObserver = null;
+    let pageResizeObserver = null;
+
+    const urlState = new Map();
+    const decodeCache = new Map();
+
+    const clamp = n => Math.min(1, Math.max(0, n));
+    const mix = (a, b, z) => a + (b - a) * clamp(z);
+    const put = (el, [x, y]) => {
+      el.style.left = x + "%";
+      el.style.top = y + "%";
+    };
+    const arc = (a, b, qVal, h) => [
+      mix(a[0], b[0], qVal),
+      mix(a[1], b[1], qVal) - 4 * qVal * (1 - qVal) * h
+    ];
+    const phase = (x, d) => (reduce.matches ? Number(t >= x + d * 0.5) : clamp((t - x) / d));
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function showNotice(msg) {
+      if (!noticeEl) return;
+      if (!msg) {
+        noticeEl.textContent = "";
+        noticeEl.hidden = true;
+      } else {
+        noticeEl.textContent = msg;
+        noticeEl.hidden = false;
+      }
+    }
+
+    function urlsForPage(pageNum, portrait) {
+      const suf = portrait ? "-v" : "";
+      const list = [a9Src("azuri-0" + pageNum + suf + ".webp")];
+      if (pageNum === 3 || pageNum === 4) {
+        list.push(a9Src("frog-rest.webp"));
+      }
+      return list;
+    }
+
+    function decodeUrlOnce(url) {
+      if (decodeCache.has(url)) return decodeCache.get(url);
+      urlState.set(url, "loading");
+      const p = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          const done = () => {
+            urlState.set(url, "ok");
+            resolve(url);
+          };
+          if (typeof img.decode === "function") {
+            img.decode().then(done, done);
+          } else {
+            done();
+          }
+        };
+        img.onerror = () => {
+          urlState.set(url, "err");
+          decodeCache.delete(url);
+          reject(new Error("Image load failed: " + url));
+        };
+        img.src = url;
+      });
+      decodeCache.set(url, p);
+      return p;
+    }
+
+    function attachFrogImage() {
+      if (frogImg && frogImg.hasAttribute("data-src")) {
+        frogImg.setAttribute("src", frogImg.getAttribute("data-src"));
+        frogImg.removeAttribute("data-src");
+      }
+    }
+
+    function attachPagePicture(pageNum) {
+      const pic = pictures[pageNum - 1];
+      if (!pic) return;
+      const srcEl = pic.querySelector("source[data-srcset]");
+      if (srcEl) {
+        srcEl.setAttribute("srcset", srcEl.getAttribute("data-srcset"));
+        srcEl.removeAttribute("data-srcset");
+      }
+      const imgEl = pic.querySelector("img[data-src]");
+      if (imgEl) {
+        imgEl.setAttribute("src", imgEl.getAttribute("data-src"));
+        imgEl.removeAttribute("data-src");
+      }
+      if (pageNum >= 3) {
+        attachFrogImage();
+      }
+    }
+
+    function pageLoadStatus(pageNum) {
+      attachPagePicture(pageNum);
+      const urls = urlsForPage(pageNum, tall.matches);
+      let anyLoading = false;
+      for (const u of urls) {
+        const st = urlState.get(u);
+        if (st === "err") return "err";
+        if (st !== "ok") {
+          anyLoading = true;
+          if (!decodeCache.has(u)) {
+            decodeUrlOnce(u).catch(() => {});
+          }
+        }
+      }
+      return anyLoading ? "loading" : "ok";
+    }
+
+    let preloadToken = 0;
+    function preloadActiveOrientation() {
+      const myToken = ++preloadToken;
+      const portrait = tall.matches;
+      const order = [2, 3, 4];
+      const stepNext = idx => {
+        if (destroyed || myToken !== preloadToken || idx >= order.length) return;
+        const pageNum = order[idx];
+        attachPagePicture(pageNum);
+        const urls = urlsForPage(pageNum, portrait);
+        Promise.all(urls.map(u => (urlState.get(u) === "ok" ? Promise.resolve(u) : decodeUrlOnce(u).catch(() => null))))
+          .then(() => stepNext(idx + 1));
+      };
+      stepNext(0);
+    }
+
+    function initSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) throw new Error("No AudioContext");
+      ac = new AudioCtx();
+      gain = ac.createGain();
+      gain.gain.value = 0;
+      gain.connect(ac.destination);
+    }
+
+    function closeSound() {
+      if (!ac) return;
+      const prev = ac;
+      ac = null;
+      gain = null;
+      try {
+        prev.close().catch(() => {});
+      } catch {}
+    }
+
+    function note(midi, ms, vol = 0.076) {
+      if (!audible || !ac || !gain || destroyed || !isActiveView()) return;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      const now = ac.currentTime;
+      const len = ms / 1000;
+      o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+      g.gain.setValueAtTime(0.00001, now);
+      g.gain.exponentialRampToValueAtTime(vol, now + 0.055);
+      g.gain.exponentialRampToValueAtTime(vol * 0.63, now + len * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.00001, now + len);
+      o.connect(g).connect(gain);
+      o.start();
+      o.stop(now + len + 0.01);
+    }
+
+    function playBetween(score, a, b) {
+      for (const [time, m, d, v] of score) {
+        if (a < time && time <= b && b - time < d) {
+          note(m, Math.max(110, d - (b - time)), v);
+        }
+      }
+    }
+
+    function updateStarA11y() {
+      if (step === "start") {
+        starBtn.disabled = false;
+        starBtn.setAttribute("aria-hidden", "false");
+        starBtn.setAttribute("aria-label", START_STAR_LABEL);
+      } else if (step === "end" && echo < 0) {
+        starBtn.disabled = false;
+        starBtn.setAttribute("aria-hidden", "false");
+        starBtn.setAttribute("aria-label", MAP_STAR_LABEL);
+      } else {
+        // Keep hidden bonus action inaccessible to screen readers before end or during playback
+        starBtn.disabled = true;
+        starBtn.setAttribute("aria-hidden", "true");
+        starBtn.removeAttribute("aria-label");
+      }
+    }
+
+    function paint() {
+      if (destroyed) return;
+      const v = tall.matches;
+      const L = v ? LAYOUT.tall : LAYOUT.wide;
+      const n = currentPage;
+      const count = t < 0
+        ? 7
+        : t < 2300
+          ? 0
+          : t < 4700
+            ? Math.min(3, 1 + Math.floor((t - 2300) / 270))
+            : Math.min(7, 4 + Math.floor((t - 4700) / 250));
+      dots.forEach((d, i) => {
+        d.hidden = n > 2 || i >= count;
+        put(d, L.points[i]);
+      });
+
+      starBtn.hidden = (t >= 0 && t < 7100) || n === 3 || (n === 4 && step !== "end") || echo >= 0;
+      frogEl.hidden = n !== 3 && echo < 0;
+      updateStarA11y();
+
+      let p = L.right;
+      if (n === 2) {
+        if (t >= 21000) p = arc(L.pad, L.land, phase(21000, 860), v ? 16 : 25);
+        else if (t >= 13900) p = arc(L.left, L.pad, phase(13900, 680), v ? 1.2 : 2);
+        else if (t >= 10500) p = arc(L.right, L.left, phase(10500, 1250), v ? -3 : -8);
+      }
+      if (n === 3) {
+        attachFrogImage();
+        put(frogEl, L.guest);
+      }
+      if (n === 4) {
+        p = L.seal;
+        if (echo >= 0) {
+          attachFrogImage();
+          const qVal = reduce.matches ? 1 : clamp(echo / 640);
+          put(frogEl, arc(L.seal, L.margin, qVal, v ? 5 : 11));
+          if (echo > 680 && !extraEl.textContent) {
+            extraEl.textContent = BONUS_NOTE_TEXT;
+          }
+        }
+      }
+      put(starBtn, p);
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || step !== "end" || !isActiveView()) return;
+      const s4Ready = (s4Img && s4Img.complete && s4Img.naturalWidth > 0) || pageLoadStatus(4) === "ok";
+      if (!s4Ready) return;
+      finishedFired = true;
+      pageEl.dataset.finished = "true";
+      // Fire existing site completion strictly once; do NOT also dispatch azuri:complete (02_IMPLEMENTATION.md).
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function show(n, key, words) {
+      attachPagePicture(n);
+      const changed = step !== key;
+      step = key;
+      currentPage = n;
+      pageEl.dataset.page = String(n);
+      pageEl.dataset.step = key;
+      pictures.forEach((p, i) => p.setAttribute("aria-hidden", String(i + 1 !== n)));
+      titleEl.hidden = key !== "start";
+      resetBtn.hidden = key !== "end" && !holdForError;
+      if (verseEl.textContent !== words) verseEl.textContent = words;
+      paint();
+      if (changed && key === "end") {
+        confirmFinishedOnce();
+      }
+    }
+
+    function animate(now) {
+      frame = 0;
+      if (destroyed || !isActiveView()) {
+        previous = null;
+        return;
+      }
+
+      const rawDt = previous === null ? 0 : Math.max(0, now - previous);
+      const dt = Math.min(rawDt, 100);
+      previous = now;
+
+      if (t >= 0 && step !== "end" && !holdForError) {
+        const old = t;
+        let nextT = t + dt;
+
+        // Gate scene transitions on active-orientation image decode (smooth Slow 3G & error hold)
+        let blocked = false;
+        let gateBoundary = 0;
+        let targetPage = 0;
+        if (old < 9750 && nextT >= 9750) {
+          gateBoundary = 9750;
+          targetPage = 2;
+        } else if (old < 21900 && nextT >= 21900) {
+          gateBoundary = 21900;
+          targetPage = 3;
+        } else if (old < 32700 && nextT >= 32700) {
+          gateBoundary = 32700;
+          targetPage = 4;
+        }
+
+        if (targetPage) {
+          const st = pageLoadStatus(targetPage);
+          if (st === "err") {
+            holdForError = true;
+            blocked = true;
+            nextT = gateBoundary - 1;
+            resetBtn.hidden = false;
+            showNotice("絵の読み込みが途中です。下の全文はそのまま読めます。");
+          } else if (st !== "ok") {
+            blocked = true;
+            nextT = gateBoundary - 1;
+          }
+        }
+
+        t = nextT;
+        if (!blocked) {
+          playBetween(SONG, old, t);
+          let activeCue = SCRIPT[0];
+          for (const c of SCRIPT) {
+            if (c[0] <= t) activeCue = c;
+          }
+          const [, n, key, words] = activeCue;
+          if (step !== key) show(n, key, words);
+          else if (key === "end" && !finishedFired) confirmFinishedOnce();
+        }
+      }
+
+      if (echo >= 0) {
+        const oldEcho = echo;
+        echo += dt;
+        playBetween(BONUS_SONG, oldEcho, echo);
+        if (echo > 5300) {
+          echo = -1;
+          extraEl.textContent = "";
+        }
+      }
+
+      paint();
+
+      const needsLoop = !holdForError && ((t >= 0 && step !== "end") || echo >= 0);
+      if (needsLoop) {
+        frame = window.setTimeout(() => animate(performance.now()), 33);
+      } else {
+        previous = null;
+      }
+    }
+
+    function sync() {
+      if (destroyed) return;
+      if (frame) {
+        window.clearTimeout(frame);
+        frame = 0;
+      }
+      if (!isActiveView()) {
+        previous = null;
+        if (ac) ac.suspend().catch(() => {});
+        return;
+      }
+      if (audible) {
+        if (!ac) {
+          try {
+            initSound();
+            gain.gain.setTargetAtTime(1, ac.currentTime, 0.03);
+          } catch {}
+        }
+        if (ac) ac.resume().catch(() => {});
+      }
+      if (step === "end" && !finishedFired) {
+        confirmFinishedOnce();
+      }
+      if (!holdForError && ((t >= 0 && step !== "end") || echo >= 0)) {
+        previous = performance.now();
+        frame = window.setTimeout(() => animate(performance.now()), 33);
+      } else {
+        previous = null;
+        paint();
+      }
+    }
+
+    async function onSoundClick() {
+      if (destroyed) return;
+      try {
+        if (!ac) initSound();
+        audible = !audible;
+        gain.gain.setTargetAtTime(audible ? 1 : 0, ac.currentTime, 0.025);
+        soundBtn.setAttribute("aria-pressed", String(audible));
+        soundBtn.textContent = audible ? "音 オン" : "音 オフ";
+        if (audible && isActiveView()) {
+          await ac.resume();
+        }
+      } catch {
+        audible = false;
+        soundBtn.setAttribute("aria-pressed", "false");
+        soundBtn.hidden = true;
+      }
+    }
+
+    function startStory() {
+      if (destroyed || step !== "start") return;
+      holdForError = false;
+      showNotice("");
+      preloadActiveOrientation();
+      t = 0;
+      show(SCRIPT[0][1], SCRIPT[0][2], SCRIPT[0][3]);
+      sync();
+    }
+
+    function triggerBonus() {
+      if (destroyed || step !== "end" || echo >= 0) return;
+      bonusCount++;
+      echo = 0;
+      note(71, 350);
+      paint();
+      sync();
+    }
+
+    function onStarActivate() {
+      if (destroyed) return;
+      if (step === "start") startStory();
+      else if (step === "end" && echo < 0) triggerBonus();
+    }
+
+    function reset(focusStar) {
+      if (destroyed) return;
+      if (frame) {
+        window.clearTimeout(frame);
+        frame = 0;
+      }
+      t = -1;
+      echo = -1;
+      holdForError = false;
+      previous = null;
+      extraEl.textContent = "";
+      showNotice("");
+      // Stop any in-progress notes cleanly before restarting (02_IMPLEMENTATION.md)
+      closeSound();
+      if (audible && isActiveView()) {
+        try {
+          initSound();
+          gain.gain.setTargetAtTime(1, ac.currentTime, 0.03);
+        } catch {}
+      }
+      show(1, "start", INITIAL_VERSE);
+      if (typeof onReset === "function") onReset(id);
+      if (focusStar) starBtn.focus({ preventScroll: true });
+      sync();
+    }
+
+    const onS1Load = () => {
+      if (destroyed) return;
+      const u = a9Src("azuri-01" + (tall.matches ? "-v" : "") + ".webp");
+      urlState.set(u, "ok");
+      preloadActiveOrientation();
+    };
+    const onS1Err = () => {
+      if (destroyed) return;
+      showNotice("絵を読み込めませんでした。下の全文はそのまま読めます。");
+    };
+    if (s1Img) {
+      if (s1Img.complete && s1Img.naturalWidth > 0) {
+        onS1Load();
+      } else {
+        s1Img.addEventListener("load", onS1Load, { once: true });
+        s1Img.addEventListener("error", onS1Err, { once: true });
+      }
+    }
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const e = entries[0];
+        shown = e.isIntersecting && e.intersectionRatio >= 0.35;
+        sync();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      pageResizeObserver = new ResizeObserver(() => paint());
+      pageResizeObserver.observe(pageEl);
+    }
+
+    const onVisChange = () => sync();
+    const onPageHide = () => { shown = false; sync(); };
+    const onPageShow = () => { shown = true; sync(); };
+    const onResize = () => paint();
+    const onTallChange = () => {
+      if (destroyed) return;
+      preloadActiveOrientation();
+      paint();
+    };
+    const onReduceChange = () => {
+      paint();
+      sync();
+    };
+
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof tall.addEventListener === "function") tall.addEventListener("change", onTallChange);
+    if (typeof reduce.addEventListener === "function") reduce.addEventListener("change", onReduceChange);
+
+    const unbindStar = bindSafeTap(starBtn, onStarActivate);
+    const onResetClick = () => reset(true);
+    const onToBookClick = () => {
+      if (typeof onScrollToBook === "function") onScrollToBook();
+    };
+
+    soundBtn.addEventListener("click", onSoundClick);
+    resetBtn.addEventListener("click", onResetClick);
+    toBookBtn.addEventListener("click", onToBookClick);
+
+    show(1, "start", INITIAL_VERSE);
+    sync();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v9",
+        page: currentPage,
+        step,
+        t,
+        echo,
+        audible,
+        hasAudioContext: Boolean(ac),
+        audioState: ac ? ac.state : "none",
+        shown,
+        finishedFired,
+        bonusCount,
+        extraText: extraEl.textContent,
+        holdForError
+      }),
+      startStory,
+      triggerBonus,
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        if (frame) {
+          window.clearTimeout(frame);
+          frame = 0;
+        }
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (pageResizeObserver) {
+          pageResizeObserver.disconnect();
+          pageResizeObserver = null;
+        }
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof tall.removeEventListener === "function") tall.removeEventListener("change", onTallChange);
+        if (typeof reduce.removeEventListener === "function") reduce.removeEventListener("change", onReduceChange);
+        unbindStar();
+        soundBtn.removeEventListener("click", onSoundClick);
+        resetBtn.removeEventListener("click", onResetClick);
+        toBookBtn.removeEventListener("click", onToBookClick);
+        if (s1Img) {
+          s1Img.removeEventListener("load", onS1Load);
+          s1Img.removeEventListener("error", onS1Err);
+        }
+      }
+    };
+  }
+
+  /* ==========================================================================
+     Amane v12 Full-Stage Canvas Picture Book ("かえると合唱")
+     Canonical spec: v12_spec/Muse_Jiu_World_v12/02_IMPLEMENTATION.md, cues.json & preview/index.html
+     ========================================================================== */
+  function mountAmaneV12(hostEl, opts) {
+    const {
+      id = "amane",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const ASSET_BASE = "stories/amane_v12/";
+    const a12Src = name => {
+      const raw = resolveAsset(ASSET_BASE + name);
+      if (typeof raw === "string" && !/^data:/i.test(raw)) {
+        return raw + (raw.includes("?") ? "&" : "?") + "v=12";
+      }
+      return raw;
+    };
+
+    const CFG = {
+      w: {
+        size: [1672, 941],
+        images: ["w.webp", "w-side.webp", "w-sing.webp"],
+        xy: [320, 257],
+        frog: [1020, 650, 246],
+        voice: [792, 494]
+      },
+      v: {
+        size: [1024, 1536],
+        images: ["v.webp", "v-side.webp", "v-sing.webp"],
+        xy: [172, 658],
+        frog: [773, 1052, 247],
+        voice: [646, 868]
+      },
+      guest: ["frog-rest.webp", "frog-call.webp"],
+      notes: [
+        [80, 175, "f", 330],
+        [270, 225, "f", 392],
+        [1000, 175, "g", 495],
+        [1190, 225, "g", 588],
+        [2260, 180, "b", 330],
+        [2460, 215, "b", 392],
+        [2780, 175, "b", 330],
+        [2980, 215, "b", 392],
+        [3290, 180, "b", 440],
+        [3490, 200, "b", 392],
+        [3710, 500, "b", 349.23]
+      ],
+      lines: [
+        [0, "けろっ。"],
+        [960, "「けろっ。」"],
+        [1700, "「せーのっ」"],
+        [2260, "けろ、けろ、けろろん。"],
+        [4430, ""],
+        [5470, "「こんどは、さんにんで。」"]
+      ],
+      end: 7600,
+      chorus: 2260,
+      rest: 4210,
+      hush: 4430,
+      meet: 4890,
+      invite: 5470
+    };
+
+    const WAIT_SAY = "「ふたりで、うたお。」";
+    const WAIT_DESC = "あじさいの下で、胸に手を当てた雨音が、小さな葉の上のかえるを見ています。";
+    const END_DESC = "ふたりの歌が終わると、雨音がそっと目を開けて、こちらを見てほほえみます。";
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    hostEl.innerHTML =
+      '<div class="amane12-root" data-amane-v12="true">' +
+        '<div class="amane12-stage" data-a12="stage">' +
+          '<nav class="amane12-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="amane12-nav-right">' +
+              '<button type="button" data-a12="sound" aria-label="音" aria-pressed="false">' +
+                '<svg class="amane12-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+                  '<path d="M3 9h4l6-5v16l-6-5H3Z"/>' +
+                  '<path data-a12="waves" d="M16 10l5 5m0-5-5 5"/>' +
+                "</svg>" +
+                '<span data-a12="sound-label">音 オフ</span>' +
+              "</button>" +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="amane12-status" data-a12="note" role="status">雨の泉　　雨音</div>' +
+          '<section class="amane12-book-plate" data-a12="book" aria-labelledby="amane12-title">' +
+            '<canvas class="amane12-art" data-a12="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
+            '<div class="amane12-notes" data-a12="noteLayer" aria-hidden="true"></div>' +
+            '<div class="amane12-caption">' +
+              '<div class="amane12-name">雨の泉　雨音</div>' +
+              '<h1 class="amane12-title" id="amane12-title">かえると合唱</h1>' +
+              '<p class="amane12-say" data-a12="say" aria-live="polite">' + WAIT_SAY + "</p>" +
+            "</div>" +
+            '<button type="button" class="amane12-hit" data-a12="hit" aria-label="かえるにふれて歌う"><i></i></button>' +
+            '<button type="button" class="amane12-again" data-a12="again" title="もう一度" hidden>' +
+              '<svg class="amane12-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>' +
+              "<span>もう一度</span>" +
+            "</button>" +
+          "</section>" +
+        "</div>" +
+      "</div>";
+
+    const q = key => hostEl.querySelector('[data-a12="' + key + '"]');
+    const stageEl = q("stage");
+    const bookEl = q("book");
+    const artEl = q("art");
+    const ctx = artEl.getContext("2d");
+    const noteLayer = q("noteLayer");
+    const sayEl = q("say");
+    const hitBtn = q("hit");
+    const againBtn = q("again");
+    const soundBtn = q("sound");
+    const soundWaves = q("waves");
+    const soundLabel = q("sound-label");
+    const noteEl = q("note");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const noteNodes = ["frog", "girl"].map(c => {
+      const node = document.createElement("span");
+      node.className = "amane12-tone " + c;
+      node.innerHTML =
+        '<svg viewBox="0 0 44 56"><path d="M25 4 Q28 15 38 19 Q46 25 40 35 Q38 25 27 24 L25 44 C24 55 2 57 3 46 Q4 36 20 37L22 4 Z"/></svg>';
+      noteLayer.appendChild(node);
+      return node;
+    });
+
+    let destroyed = false;
+    let shown = true;
+    let ac = null;
+    let enabled = false;
+    let sources = [];
+    let p = null;
+    let currentKey = "";
+    let imgs = null;
+    let pose = "";
+    let lastFace = 1;
+    let lastFrogCall = false;
+    let phase = "wait";
+    let t = 0;
+    let last = 0;
+    let raf = 0;
+    let rev = 0;
+    let accessible = false;
+    let sounded = -1;
+    let finishedFired = false;
+    let stageObserver = null;
+    let stageResizeObserver = null;
+    const cache = {};
+    const clamp = x => Math.max(0, Math.min(x, 1));
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function unlock() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!ac) ac = new AudioCtx();
+        ac.resume().catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopSound() {
+      for (const s of sources) {
+        try { s.stop(); } catch {}
+      }
+      sources = [];
+    }
+
+    function closeSound() {
+      stopSound();
+      if (!ac) return;
+      const prev = ac;
+      ac = null;
+      try { prev.close().catch(() => {}); } catch {}
+    }
+
+    function syllable(who, f, len) {
+      if (!enabled || !ac || destroyed || !isActiveView()) return;
+      const start = ac.currentTime + 0.01;
+      const frog = who === "f";
+      const vol = ac.createGain();
+      const osc = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = frog ? 1500 : 1900;
+      filter.Q.value = 0.35;
+      osc.type = frog ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(f * (frog ? 1.36 : 0.94), start);
+      osc.frequency.exponentialRampToValueAtTime(f, start + 0.038);
+      osc.frequency.exponentialRampToValueAtTime(f * (frog ? 0.81 : 0.985), start + len);
+      const v = frog ? 0.095 : 0.085;
+      vol.gain.setValueAtTime(0.0001, start);
+      vol.gain.exponentialRampToValueAtTime(v, start + 0.022);
+      if (frog) {
+        for (let i = 0.04; i < len - 0.07; i += 0.035) {
+          vol.gain.linearRampToValueAtTime(v * 0.37, start + i);
+          vol.gain.linearRampToValueAtTime(v, start + i + 0.014);
+        }
+      }
+      vol.gain.linearRampToValueAtTime(v * 0.74, start + len * 0.94);
+      vol.gain.exponentialRampToValueAtTime(0.0001, start + len + 0.065);
+      osc.connect(filter).connect(vol).connect(ac.destination);
+      osc.start(start);
+      osc.stop(start + len + 0.09);
+      sources.push(osc);
+    }
+
+    function imageAt(name) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(() => resolve(img), () => resolve(img));
+          } else {
+            resolve(img);
+          }
+        };
+        img.onerror = () => reject(new Error("Image load failed: " + name));
+        img.src = a12Src(name);
+      });
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || !imgs) return;
+      finishedFired = true;
+      bookEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function render(face, f) {
+      if (!p || !imgs || !ctx) return;
+      const state = face + 4 * Number(f);
+      if (pose === state) return;
+      pose = state;
+      lastFace = face;
+      lastFrogCall = Boolean(f);
+      ctx.drawImage(imgs[0], 0, 0);
+      if (face === 3) {
+        // Reuse the closed eyelids while returning to the original smiling mouth (no open-eye crossfade).
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(p.xy[0], p.xy[1], 448, 166);
+        ctx.rect(p.xy[0], p.xy[1] + 166, 210, 22);
+        ctx.clip();
+        ctx.drawImage(imgs[2], p.xy[0], p.xy[1]);
+        ctx.restore();
+      } else if (face) {
+        ctx.drawImage(imgs[face], p.xy[0], p.xy[1]);
+      }
+      const [x, y, d] = p.frog;
+      ctx.fillStyle = "#52471d49";
+      ctx.beginPath();
+      ctx.ellipse(x, y - d * 0.013, d * 0.385, d * 0.042, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      const spr = imgs[f ? 4 : 3];
+      const h = (d * spr.height) / spr.width;
+      ctx.drawImage(spr, x - d / 2, y - h * 0.883, d, h);
+    }
+
+    function setLine(s) {
+      if (sayEl.textContent !== s) sayEl.textContent = s;
+    }
+
+    function draw(curT) {
+      if (!p || !imgs) return;
+      const idle = phase === "wait";
+      const still = reduce.matches;
+      const end = curT >= CFG.end && !idle;
+      bookEl.classList.toggle("hush", !idle && curT >= CFG.hush);
+      bookEl.classList.toggle("invite", !idle && curT >= CFG.invite);
+      if (idle) {
+        render(1, false);
+        setLine(WAIT_SAY);
+        for (const n of noteNodes) n.style.opacity = "0";
+        return;
+      }
+      let which = "";
+      let i = 0;
+      let age = 0;
+      while (i + 1 < CFG.notes.length && CFG.notes[i + 1][0] <= curT) i++;
+      if (curT < CFG.notes[0][0]) i = -1;
+      if (i >= 0) {
+        const [at, len, role, pitch] = CFG.notes[i];
+        age = curT - at;
+        if (age < len) {
+          which = role;
+          if (sounded !== i) {
+            if (role !== "g") syllable("f", pitch, len / 1000);
+            if (role !== "f") syllable("g", pitch * (role === "g" ? 1 : 1.5), len / 1000);
+            sounded = i;
+          }
+        } else if (age < len + 100 && curT < CFG.rest) {
+          which = role;
+        }
+      }
+      const both = which === "b";
+      const frog = which === "f" || both;
+      // Keep her eyes closed through the last phrase. Reopen only when looking at the reader.
+      const face = curT >= CFG.meet ? 0 : curT >= CFG.rest ? 3 : (curT >= CFG.chorus || which === "g") ? 2 : 1;
+      render(face, frog && i >= 0 && age < CFG.notes[i][1]);
+
+      let lyric = "";
+      for (const a of CFG.lines) {
+        if (curT >= a[0]) lyric = a[1];
+      }
+      setLine(lyric);
+
+      const [W, H] = p.size;
+      const [cx, cy, d] = p.frog;
+      const [gx, gy] = p.voice;
+      const tall = H > W;
+      for (let j = 0; j < noteNodes.length; j++) {
+        const node = noteNodes[j];
+        const who = j ? "g" : "f";
+        let lastNote = null;
+        for (const n of CFG.notes) {
+          if (
+            curT >= n[0] &&
+            n[0] !== 270 &&
+            n[0] !== 1190 &&
+            n[0] !== 2460 &&
+            n[0] !== 2980 &&
+            n[0] !== 3490 &&
+            (n[2] === "b" || n[2] === who)
+          ) {
+            lastNote = n;
+          }
+        }
+        if (!lastNote || still || end || curT >= CFG.hush) {
+          node.style.opacity = "0";
+          continue;
+        }
+        const u = clamp((curT - lastNote[0]) / 690);
+        const x = j ? gx + d * (0.08 + 0.22 * u) : cx - d * (tall ? 0.08 + 0.12 * u : 0.38 + 0.13 * u);
+        const y = (j ? gy : cy - 0.4 * d) - d * (0.08 + 0.4 * u);
+        node.style.left = (x * 100) / W + "%";
+        node.style.top = (y * 100) / H + "%";
+        node.style.opacity = String(Math.pow(Math.sin(u * Math.PI), 0.62));
+        node.style.transform =
+          "translate(-50%,-50%) rotate(" + (j ? 10 : -12) + "deg) scale(" + (0.75 + 0.22 * u) + ")";
+      }
+      if (end) {
+        phase = "end";
+        againBtn.hidden = false;
+        artEl.setAttribute("aria-label", END_DESC);
+        confirmFinishedOnce();
+        if (accessible) {
+          againBtn.focus({ preventScroll: true });
+          accessible = false;
+        }
+      }
+    }
+
+    function loop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (destroyed || !p || !isActiveView()) return;
+      const time = performance.now();
+      if (last && phase === "play") {
+        const dt = Math.min(Math.max(0, time - last), 100);
+        const next = t + dt;
+        // Even at a low frame rate, reserve a silent beat before the invitation.
+        const edge = [CFG.chorus, CFG.hush, CFG.meet, CFG.invite].find(x => t < x && next >= x);
+        t = edge !== undefined ? edge : next;
+      }
+      last = time;
+      draw(reduce.matches && phase !== "wait" ? CFG.end : t);
+      if (phase === "play") {
+        raf = requestAnimationFrame(loop);
+      }
+    }
+
+    async function resize() {
+      if (destroyed) return;
+      const idRev = ++rev;
+      const w = stageEl.clientWidth;
+      const h = stageEl.clientHeight;
+      if (!w || !h) return;
+      const key = w < h ? "v" : "w";
+      const s = CFG[key];
+      try {
+        if (!cache[key]) {
+          cache[key] = Promise.all(s.images.concat(CFG.guest).map(imageAt)).catch(err => {
+            delete cache[key];
+            throw err;
+          });
+        }
+        const group = await cache[key];
+        if (idRev !== rev || destroyed) return;
+        p = s;
+        currentKey = key;
+        imgs = group;
+        pose = "";
+        const [W, H] = p.size;
+        const scale = Math.min(w / W, h / H);
+        const [x, y, d] = p.frog;
+        bookEl.classList.toggle("tall", key === "v");
+        bookEl.style.width = W * scale + "px";
+        bookEl.style.height = H * scale + "px";
+        artEl.width = W;
+        artEl.height = H;
+        Object.assign(hitBtn.style, {
+          left: (x * 100) / W + "%",
+          top: ((y - d * 0.27) * 100) / H + "%",
+          width: (d * 114) / W + "%",
+          height: (d * 81) / H + "%"
+        });
+        noteEl.hidden = true;
+        bookEl.style.visibility = "visible";
+        last = 0;
+        if (isActiveView()) {
+          loop();
+        } else {
+          draw(reduce.matches && phase !== "wait" ? CFG.end : t);
+        }
+      } catch {
+        if (idRev !== rev || destroyed) return;
+        noteEl.hidden = false;
+        noteEl.textContent = "絵を読み込めませんでした。下の全文はそのまま読めます。";
+      }
+    }
+
+    function play(e) {
+      if (destroyed || !p || phase === "play") return;
+      if (enabled) unlock();
+      stopSound();
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      accessible = Boolean(e && e.detail === 0);
+      phase = "play";
+      hitBtn.hidden = true;
+      againBtn.hidden = true;
+      t = 0;
+      last = 0;
+      pose = "";
+      sounded = -1;
+      loop();
+    }
+
+    function reset(focusHit) {
+      if (destroyed) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      phase = "wait";
+      t = 0;
+      last = 0;
+      pose = "";
+      sounded = -1;
+      accessible = false;
+      hitBtn.hidden = false;
+      againBtn.hidden = true;
+      bookEl.classList.remove("hush", "invite");
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      if (p && imgs) draw(0);
+      if (typeof onReset === "function") onReset(id);
+      if (focusHit) hitBtn.focus({ preventScroll: true });
+    }
+
+    function onAgainActivate(e) {
+      if (destroyed || !p || phase === "play") return;
+      if (reduce.matches) {
+        reset(Boolean(e && e.detail === 0));
+      } else {
+        play(e);
+      }
+    }
+
+    function onSoundClick() {
+      if (destroyed) return;
+      if (!unlock()) {
+        soundBtn.hidden = true;
+        return;
+      }
+      enabled = !enabled;
+      if (!enabled) stopSound();
+      soundBtn.setAttribute("aria-pressed", String(enabled));
+      if (soundWaves) {
+        soundWaves.setAttribute("d", enabled ? "M16 8q4 4 0 8m2-11q7 7 0 14" : "M16 10l5 5m0-5-5 5");
+      }
+      if (soundLabel) {
+        soundLabel.textContent = enabled ? "音 オン" : "音 オフ";
+      }
+    }
+
+    function syncVisibility() {
+      if (destroyed) return;
+      if (!isActiveView()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        stopSound();
+        if (ac) ac.suspend().catch(() => {});
+        return;
+      }
+      if (enabled && ac) ac.resume().catch(() => {});
+      last = 0;
+      if (p && imgs) loop();
+    }
+
+    const onVisChange = () => syncVisibility();
+    const onPageHide = () => { shown = false; syncVisibility(); };
+    const onPageShow = () => { shown = true; syncVisibility(); };
+    const onResize = () => resize();
+    const onReduceChange = () => {
+      if (destroyed) return;
+      last = 0;
+      if (p && imgs) loop();
+    };
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const entry = entries[0];
+        shown = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncVisibility();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      stageResizeObserver = new ResizeObserver(() => resize());
+      stageResizeObserver.observe(stageEl);
+    }
+
+    const unbindHit = bindSafeTap(hitBtn, e => play(e));
+    const unbindAgain = bindSafeTap(againBtn, e => onAgainActivate(e));
+    soundBtn.addEventListener("click", onSoundClick);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof reduce.addEventListener === "function") reduce.addEventListener("change", onReduceChange);
+
+    resize();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v12",
+        phase,
+        t,
+        face: lastFace,
+        frogCalling: lastFrogCall,
+        orientation: currentKey,
+        enabled,
+        hasAudioContext: Boolean(ac),
+        audioState: ac ? ac.state : "none",
+        shown,
+        finishedFired,
+        say: sayEl.textContent,
+        hush: bookEl.classList.contains("hush"),
+        invite: bookEl.classList.contains("invite"),
+        hitHidden: hitBtn.hidden,
+        againHidden: againBtn.hidden,
+        ready: Boolean(p && imgs)
+      }),
+      play: () => play({ detail: 1 }),
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (stageResizeObserver) {
+          stageResizeObserver.disconnect();
+          stageResizeObserver = null;
+        }
+        unbindHit();
+        unbindAgain();
+        soundBtn.removeEventListener("click", onSoundClick);
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof reduce.removeEventListener === "function") reduce.removeEventListener("change", onReduceChange);
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -4370,6 +5770,11 @@
       onScrollToProfile,
       onFallback
     } = opts || {};
+
+    // Route Amane to v12 edition when enabled; flip STORY_BOOK_ENABLED.amane to "v5", "v4" or false to roll back
+    if (id === "amane" && getMode(id) === "v12") {
+      return mountAmaneV12(hostEl, opts);
+    }
 
     // Route Amane to v5.1 edition when enabled; flip STORY_BOOK_ENABLED.amane to "v4" or false to roll back
     if (id === "amane" && getMode(id) === "v5") {
@@ -4392,6 +5797,11 @@
     // Route Tsuyu to v8 edition when enabled; flip STORY_BOOK_ENABLED.tsuyu to "v4" or false to roll back
     if (id === "tsuyu" && getMode(id) === "v8") {
       return mountTsuyuV8(hostEl, opts);
+    }
+
+    // Route Azuri to v9 edition when enabled; flip STORY_BOOK_ENABLED.azuri to "v4" or false to roll back
+    if (id === "azuri" && getMode(id) === "v9") {
+      return mountAzuriV9(hostEl, opts);
     }
 
     const beats = STORY_BEATS[id];
