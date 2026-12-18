@@ -7,8 +7,9 @@
                "v5"  = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
                "v4"  = legacy v4 edition ("ふたりだけの合図")
                false = conventional short-story fallback
-     - minawa: "v6" = v6 portrait/landscape edition ("ひとつぶのお花見")
-               "v4" = legacy v4 edition ("しずくのゆくえ")
+     - minawa: "v13" = v13 canvas bubble edition ("シャボン玉")
+               "v6"  = v6 portrait/landscape edition ("ひとつぶのお花見")
+               "v4"  = legacy v4 edition ("しずくのゆくえ")
                false = conventional short-story fallback
      - frosh:  "v7.1" = v7.1 portrait/landscape edition ("わたしが、いちばん？" / アマガエル)
                "v7"   = v7 portrait/landscape edition ("わたしが、いちばん？" / かたつむり)
@@ -24,7 +25,7 @@
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
     amane: "v12",
-    minawa: "v6",
+    minawa: "v13",
     frosh: "v7.1",
     tsuyu: "v8",
     azuri: "v9",
@@ -52,6 +53,18 @@
     paragraphs: Object.freeze([
       "昼間は、なんだかいつも眠そうな雨音。\nけれど、日が暮れて最初のカエルが鳴いたとき、いちばん先に顔を上げるのは、この子です。",
       "ジウの膝を、指先でとん、とん。\n目だけで、あじさいのほうをちらり。\nジウも葉っぱの間に光る目をふたつ見つけて、雨音の膝に、とん、とん。"
+    ])
+  });
+
+  /* Canonical v13 Minawa metadata (keeps content.json untouched for instant v6/false rollback) */
+  const MINAWA_V13_DATA = Object.freeze({
+    title: "シャボン玉",
+    paragraphs: Object.freeze([
+      "「ひとつ、あげる。」",
+      "泉のほとりで、水沫がシャボン玉の輪を見つめている。",
+      "水沫がふうっと吹くと、透明なシャボン玉が輪を離れ、ひとつだけこちらへ近づいてくる。",
+      "シャボン玉が目の前ではじけて、水沫がこちらを見てほほえむ。",
+      "「……とどいた？」"
     ])
   });
 
@@ -371,6 +384,7 @@
     if (!v) return false;
     if (id === "amane" && v === "v12") return "v12";
     if (id === "amane" && v === "v5") return "v5";
+    if (id === "minawa" && v === "v13") return "v13";
     if (id === "minawa" && v === "v6") return "v6";
     if (id === "frosh" && v === "v7.1") return "v7.1";
     if (id === "frosh" && v === "v7") return "v7";
@@ -395,6 +409,12 @@
       return Object.assign({}, person, {
         title: AMANE_V4_LEGACY.title,
         paragraphs: AMANE_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "minawa" && STORY_BOOK_ENABLED.minawa === "v13") {
+      return Object.assign({}, person, {
+        title: MINAWA_V13_DATA.title,
+        paragraphs: MINAWA_V13_DATA.paragraphs
       });
     }
     if (id === "minawa" && STORY_BOOK_ENABLED.minawa === "v4") {
@@ -5760,6 +5780,588 @@
     };
   }
 
+  /* ==========================================================================
+     Minawa v13 Full-Stage Canvas Picture Book ("シャボン玉")
+     Canonical spec: v13_spec/Muse_Jiu_World_v13/00_START_HERE.md, cues.json & preview/index.html
+     ========================================================================== */
+  function mountMinawaV13(hostEl, opts) {
+    const {
+      id = "minawa",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset,
+      onFallback
+    } = opts || {};
+
+    if (!hostEl) {
+      if (typeof onFallback === "function") onFallback("missing_host");
+      return null;
+    }
+
+    const ASSET_BASE = "stories/minawa_v13/";
+    const m13Src = name => {
+      const raw = resolveAsset(ASSET_BASE + name);
+      if (typeof raw === "string" && !/^data:/i.test(raw)) {
+        return raw + (raw.includes("?") ? "&" : "?") + "v=13";
+      }
+      return raw;
+    };
+
+    const C = {
+      bubble: "bubble.webp",
+      w: {
+        base: "w.webp",
+        look: "w-side.webp",
+        blow: "w-blow.webp",
+        at: [1054, 258],
+        ring: [972, 433],
+        lip: 406,
+        trails: [
+          [0.22, 3.03, 115, 442, 420, 170, 362, -90, 95],
+          [0.6, 3.67, 67, 650, 130, 520, 150, -55, -50],
+          [0.94, 4.08, 148, 325, 354, 275, 30, 485, -99]
+        ],
+        gift: [96, 410, 423, 519, 330, 677, 407, 700]
+      },
+      v: {
+        base: "v.webp",
+        look: "v-side.webp",
+        blow: "v-blow.webp",
+        at: [376, 746],
+        ring: [280, 941],
+        lip: 905,
+        trails: [
+          [0.22, 3.57, 120, 18, 465, 190, 112, 306, -100],
+          [0.6, 3.89, 77, 47, 682, -35, 428, -92, 374],
+          [0.94, 4.31, 147, 92, 560, 300, 135, 557, -107]
+        ],
+        gift: [104, 72, 732, 152, 545, 358, 465, 669]
+      }
+    };
+
+    const WAIT_SAY = "「ひとつ、あげる。」";
+    const END_SAY = "「……とどいた？」";
+    const WAIT_DESC = "泉のほとりで、水沫がシャボン玉の輪を見つめている。";
+    const PLAY_DESC = "水沫がふうっと吹くと、透明なシャボン玉が輪を離れ、ひとつだけこちらへ近づいてくる。";
+    const END_DESC = "シャボン玉が目の前ではじけて、水沫がこちらを見てほほえむ。";
+    const POP_T = 4.54;
+    const BLINK_START = 4.52;
+    const BLINK_END = 4.69;
+    const INVITE_T = 5.02;
+    const END_T = 6.65;
+
+    const bookIconSvg =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+        '<path d="M12 6C9.5 4.2 5.8 4 3 5.2v12.8c2.8-1.2 6.5-1 9 .8m0-12.8c2.5-1.8 6.2-2 9-.8v12.8c-2.8-1.2-6.5-1-9 .8M12 6v12.8"/>' +
+      "</svg>";
+
+    hostEl.innerHTML =
+      '<div class="minawa13-root" data-minawa-v13="true">' +
+        '<div class="minawa13-stage" data-m13="stage">' +
+          '<nav class="minawa13-nav" aria-label="絵本の移動">' +
+            '<a href="#spring">← 泉にもどる</a>' +
+            '<div class="minawa13-nav-right">' +
+              '<button type="button" data-m13="sound" aria-label="音" aria-pressed="false">' +
+                '<svg class="minawa13-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+                  '<path d="M3 9h4l6-5v16l-6-5H3Z"/>' +
+                  '<path data-m13="waves" d="M16 10l5 5m0-5-5 5"/>' +
+                "</svg>" +
+                '<span data-m13="sound-label">音 オフ</span>' +
+              "</button>" +
+              '<a href="#index">' + bookIconSvg + "目次</a>" +
+            "</div>" +
+          "</nav>" +
+          '<div class="minawa13-status" data-m13="note" role="status">雨の泉　　水沫</div>' +
+          '<section class="minawa13-book-plate" data-m13="book" aria-labelledby="minawa13-title">' +
+            '<canvas class="minawa13-art" data-m13="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
+            '<div class="minawa13-caption">' +
+              '<div class="minawa13-name">雨の泉　水沫</div>' +
+              '<h1 class="minawa13-title" id="minawa13-title">シャボン玉</h1>' +
+              '<p class="minawa13-say" data-m13="say" aria-live="polite">' + WAIT_SAY + "</p>" +
+            "</div>" +
+            '<button type="button" class="minawa13-hit" data-m13="hit" aria-label="輪にふれてシャボン玉を吹く"><i></i></button>' +
+            '<button type="button" class="minawa13-again" data-m13="again" title="もう一度" hidden>' +
+              '<svg class="minawa13-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>' +
+              "<span>もう一度</span>" +
+            "</button>" +
+          "</section>" +
+        "</div>" +
+      "</div>";
+
+    const q = key => hostEl.querySelector('[data-m13="' + key + '"]');
+    const stageEl = q("stage");
+    const bookEl = q("book");
+    const artEl = q("art");
+    const ctx = artEl.getContext("2d");
+    const sayEl = q("say");
+    const hitBtn = q("hit");
+    const againBtn = q("again");
+    const soundBtn = q("sound");
+    const soundWaves = q("waves");
+    const soundLabel = q("sound-label");
+    const noteEl = q("note");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const cap = x => Math.min(1, Math.max(0, x));
+    const smooth = x => cap(x) ** 2 * (3 - 2 * cap(x));
+    const curve = (a, b, c, d, t) =>
+      a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * (1 - t) * t * t + d * t ** 3;
+
+    const files = {};
+    function loadImage(name) {
+      if (files[name]) return files[name];
+      const promise = new Promise((resolve, reject) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          if (typeof im.decode === "function") {
+            im.decode().then(() => resolve(im), () => resolve(im));
+          } else {
+            resolve(im);
+          }
+        };
+        im.onerror = () => {
+          delete files[name];
+          reject(new Error("Image load failed: " + name));
+        };
+        im.src = m13Src(name);
+      });
+      files[name] = promise;
+      return promise;
+    }
+
+    let destroyed = false;
+    let shown = true;
+    let state = "ready";
+    let scene = null;
+    let currentKey = "";
+    let generation = 0;
+    let elapsed = 0;
+    let raf = 0;
+    let last = 0;
+    let speaker = null;
+    let enabled = false;
+    let sources = [];
+    let popped = false;
+    let finished = false;
+    let finishedFired = false;
+    let keyboard = false;
+    let lastFace = "side";
+    let stageObserver = null;
+    let stageResizeObserver = null;
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function unlockAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!speaker) speaker = new AudioCtx();
+        speaker.resume().catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopSound() {
+      for (const s of sources) {
+        try { s.stop(); } catch {}
+      }
+      sources = [];
+    }
+
+    function closeSound() {
+      stopSound();
+      if (!speaker) return;
+      const prev = speaker;
+      speaker = null;
+      try { prev.close().catch(() => {}); } catch {}
+    }
+
+    function voice(pop) {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      const a = speaker;
+      const t = a.currentTime;
+      const g = a.createGain();
+      g.connect(a.destination);
+      g.gain.value = 0.0001;
+      if (pop) {
+        const o = a.createOscillator();
+        o.frequency.setValueAtTime(530, t);
+        o.frequency.exponentialRampToValueAtTime(1060, t + 0.075);
+        g.gain.exponentialRampToValueAtTime(0.045, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        o.connect(g);
+        o.onended = () => { sources = sources.filter(x => x !== o); };
+        sources.push(o);
+        o.start(t);
+        o.stop(t + 0.19);
+      } else {
+        const n = a.createBufferSource();
+        const f = a.createBiquadFilter();
+        n.buffer = a.createBuffer(1, Math.floor(1.8 * a.sampleRate), a.sampleRate);
+        const v = n.buffer.getChannelData(0);
+        for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
+        f.type = "bandpass";
+        f.frequency.value = 870;
+        f.Q.value = 1.8;
+        n.connect(f);
+        f.connect(g);
+        g.gain.linearRampToValueAtTime(0.13, t + 0.42);
+        g.gain.linearRampToValueAtTime(0, t + 1.75);
+        n.onended = () => { sources = sources.filter(x => x !== n); };
+        sources.push(n);
+        n.start();
+      }
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || !scene) return;
+      finishedFired = true;
+      bookEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function soap(t) {
+      const { p, bubble } = scene;
+      const [x0, y0] = p.ring;
+      function drawBubble(start, stop, points, gift = false) {
+        if (t <= start || t >= stop + 0.22) return;
+        const [diam, bx, by, cx, cy, dx, dy, final] = points;
+        const age = t - start;
+        const u = cap((age - 0.19) / (stop - start - 0.19));
+        const born = smooth(age / 0.27);
+        const x = curve(x0 - diam * 0.34 * born, bx, cx, dx, u);
+        const y = curve(y0, by, cy, dy, u);
+        const d = born * (diam + (gift ? (final - diam) * (0.44 * u + 0.56 * u ** 3) : diam * 0.25 * u));
+        const opacity = cap(age * 10);
+        if (!gift || t < stop) {
+          ctx.save();
+          ctx.globalAlpha = opacity;
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(age * 1.54 + start * 7) * 0.14);
+          ctx.drawImage(bubble, -d / 2, -d / 2, d, d);
+          ctx.restore();
+        } else {
+          const qPop = cap((t - stop) / 0.22);
+          ctx.save();
+          ctx.globalAlpha = (1 - qPop) ** 2;
+          ctx.lineCap = "round";
+          ctx.lineWidth = 4;
+          for (let j = 0; j < 9; j++) {
+            const theta = j * 0.698;
+            ctx.strokeStyle = ["#fffef2", "#97d9d9", "#fff8c9"][j % 3];
+            ctx.beginPath();
+            ctx.arc(x, y, d * (0.47 + qPop * 0.054), theta + qPop * 0.18, theta + 0.35 - qPop * 0.16);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      for (const [from, to, ...points] of p.trails) drawBubble(from, to, points, false);
+      drawBubble(1.27, POP_T, p.gift, true);
+    }
+
+    function paint() {
+      if (!scene || !ctx) return;
+      const { p, bg, side, blow, clean } = scene;
+      const t = elapsed;
+      const blink = t >= BLINK_START && t < BLINK_END;
+      ctx.drawImage(blink ? clean : bg, 0, 0);
+      if (!blink && t < BLINK_START) {
+        const blowing = t >= 0.105 && t < 2.04;
+        ctx.drawImage(blowing ? blow : side, p.at[0], p.at[1]);
+        lastFace = blowing ? "blow" : "side";
+      } else if (blink) {
+        lastFace = "blink";
+      } else {
+        lastFace = "reader";
+      }
+      if (t > 0 && t < 4.78) soap(t);
+    }
+
+    function finishImmediate() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = END_T;
+      popped = true;
+      finished = true;
+      state = "done";
+      hitBtn.hidden = true;
+      againBtn.hidden = false;
+      bookEl.classList.add("hush", "invite");
+      sayEl.textContent = END_SAY;
+      artEl.setAttribute("aria-label", END_DESC);
+      paint();
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("minawa:end", { bubbles: true }));
+    }
+
+    function frame(now) {
+      if (destroyed || state !== "play" || !isActiveView()) {
+        raf = 0;
+        return;
+      }
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (last) {
+        elapsed += Math.min(0.1, Math.max(0, (now - last) / 1000));
+      }
+      last = now;
+      paint();
+      if (elapsed >= POP_T && !popped) {
+        popped = true;
+        voice(true);
+      }
+      if (elapsed >= INVITE_T && !finished) {
+        finished = true;
+        bookEl.classList.add("invite");
+        artEl.setAttribute("aria-label", END_DESC);
+        sayEl.textContent = END_SAY;
+      }
+      if (elapsed < END_T) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      raf = 0;
+      state = "done";
+      againBtn.hidden = false;
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("minawa:end", { bubbles: true }));
+    }
+
+    async function fit() {
+      if (destroyed) return;
+      const token = ++generation;
+      const w = stageEl.clientWidth;
+      const h = stageEl.clientHeight;
+      if (!w || !h) return;
+      const key = h > w ? "v" : "w";
+      const p = C[key];
+      try {
+        const [bg, side, blow, bubble] = await Promise.all([p.base, p.look, p.blow, C.bubble].map(loadImage));
+        if (token !== generation || destroyed) return;
+        const clean = document.createElement("canvas");
+        clean.width = bg.width;
+        clean.height = bg.height;
+        const g = clean.getContext("2d");
+        g.drawImage(bg, 0, 0);
+        g.drawImage(blow, p.at[0], p.at[1]);
+        // Use only the eyes from the closed expression when blinking.
+        g.drawImage(bg, 0, p.lip, bg.width, bg.height - p.lip, 0, p.lip, bg.width, bg.height - p.lip);
+        scene = { p, bg, side, blow, bubble, clean };
+        currentKey = key;
+        const scale = Math.min(w / bg.width, h / bg.height);
+        artEl.width = bg.width;
+        artEl.height = bg.height;
+        bookEl.style.width = scale * bg.width + "px";
+        bookEl.style.height = scale * bg.height + "px";
+        bookEl.classList.toggle("tall", key === "v");
+        hitBtn.style.left = (100 * p.ring[0]) / bg.width + "%";
+        hitBtn.style.top = (100 * p.ring[1]) / bg.height + "%";
+        paint();
+        bookEl.style.visibility = "visible";
+        noteEl.hidden = true;
+      } catch {
+        if (token === generation && !destroyed) {
+          noteEl.hidden = false;
+          noteEl.textContent = "絵を読み込めませんでした。もう一度開いてください。";
+        }
+      }
+    }
+
+    function play(ev) {
+      if (destroyed || !scene || state !== "ready") return;
+      keyboard = Boolean(ev && ev.detail === 0);
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (enabled) unlockAudio();
+      stopSound();
+      state = "play";
+      hitBtn.hidden = true;
+      againBtn.hidden = true;
+      bookEl.classList.add("hush");
+      sayEl.textContent = "";
+      artEl.setAttribute("aria-label", PLAY_DESC);
+      voice(false);
+      last = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function reset(focusHit) {
+      if (destroyed) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = 0;
+      finished = false;
+      popped = false;
+      state = "ready";
+      keyboard = false;
+      againBtn.hidden = true;
+      bookEl.classList.remove("hush", "invite");
+      hitBtn.hidden = false;
+      sayEl.textContent = WAIT_SAY;
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      paint();
+      if (typeof onReset === "function") onReset(id);
+      if (focusHit) hitBtn.focus({ preventScroll: true });
+    }
+
+    function onAgainActivate(ev) {
+      if (destroyed || state === "play") return;
+      reset(Boolean(ev && ev.detail === 0));
+    }
+
+    function onBookClick(ev) {
+      if (ev.target === bookEl) play(ev);
+    }
+
+    function onSoundClick() {
+      if (destroyed) return;
+      if (!unlockAudio()) {
+        soundBtn.hidden = true;
+        return;
+      }
+      enabled = !enabled;
+      if (enabled) {
+        speaker.resume().catch(() => {});
+      } else {
+        stopSound();
+        speaker.suspend().catch(() => {});
+      }
+      soundBtn.setAttribute("aria-pressed", String(enabled));
+      if (soundWaves) {
+        soundWaves.setAttribute("d", enabled ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 10l5 5m0-5-5 5");
+      }
+      if (soundLabel) {
+        soundLabel.textContent = enabled ? "音 オン" : "音 オフ";
+      }
+    }
+
+    function syncVisibility() {
+      if (destroyed) return;
+      if (!isActiveView()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+        return;
+      }
+      if (enabled && speaker) speaker.resume().catch(() => {});
+      if (state === "play" && scene) {
+        last = performance.now();
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    const onMinawaEnd = () => confirmFinishedOnce();
+    const onVisChange = () => syncVisibility();
+    const onPageHide = () => { shown = false; syncVisibility(); };
+    const onPageShow = () => { shown = true; syncVisibility(); };
+    const onResize = () => fit();
+    const onCalmChange = () => {
+      if (destroyed) return;
+      if (calm.matches && state === "play" && scene) {
+        finishImmediate();
+      }
+    };
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const entry = entries[0];
+        shown = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncVisibility();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      stageResizeObserver = new ResizeObserver(() => fit());
+      stageResizeObserver.observe(stageEl);
+    }
+
+    const unbindHit = bindSafeTap(hitBtn, e => play(e));
+    const unbindAgain = bindSafeTap(againBtn, e => onAgainActivate(e));
+    bookEl.addEventListener("click", onBookClick);
+    bookEl.addEventListener("minawa:end", onMinawaEnd);
+    soundBtn.addEventListener("click", onSoundClick);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof calm.addEventListener === "function") calm.addEventListener("change", onCalmChange);
+
+    fit();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v13",
+        state,
+        elapsed,
+        face: lastFace,
+        orientation: currentKey,
+        enabled,
+        hasAudioContext: Boolean(speaker),
+        audioState: speaker ? speaker.state : "none",
+        shown,
+        popped,
+        finished,
+        finishedFired,
+        say: sayEl.textContent,
+        hush: bookEl.classList.contains("hush"),
+        invite: bookEl.classList.contains("invite"),
+        hitHidden: hitBtn.hidden,
+        againHidden: againBtn.hidden,
+        ready: Boolean(scene)
+      }),
+      play: () => play({ detail: 1 }),
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (stageResizeObserver) {
+          stageResizeObserver.disconnect();
+          stageResizeObserver = null;
+        }
+        unbindHit();
+        unbindAgain();
+        bookEl.removeEventListener("click", onBookClick);
+        bookEl.removeEventListener("minawa:end", onMinawaEnd);
+        soundBtn.removeEventListener("click", onSoundClick);
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof calm.removeEventListener === "function") calm.removeEventListener("change", onCalmChange);
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -5779,6 +6381,11 @@
     // Route Amane to v5.1 edition when enabled; flip STORY_BOOK_ENABLED.amane to "v4" or false to roll back
     if (id === "amane" && getMode(id) === "v5") {
       return mountAmaneV5(hostEl, opts);
+    }
+
+    // Route Minawa to v13 edition when enabled; flip STORY_BOOK_ENABLED.minawa to "v6", "v4" or false to roll back
+    if (id === "minawa" && getMode(id) === "v13") {
+      return mountMinawaV13(hostEl, opts);
     }
 
     // Route Minawa to v6 edition when enabled; flip STORY_BOOK_ENABLED.minawa to "v4" or false to roll back

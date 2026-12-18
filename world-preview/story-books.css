@@ -5178,3 +5178,404 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Minawa v13 Full-Stage Canvas Picture Book ("シャボン玉")
+   Strictly scoped inside .minawa13-host / .minawa13-root / .minawa13-bridge
+   Canonical spec: v13_spec/Muse_Jiu_World_v13/00_START_HERE.md, cues.json & preview/index.html
+   ========================================================================== */
+.minawa13-host {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.minawa13-root {
+  --m13-ink: #284f49;
+  --m13-accent: #1c6664;
+  --m13-paper: #f8eddb;
+  --m13-safe-top: env(safe-area-inset-top, 0px);
+  --m13-safe-right: env(safe-area-inset-right, 0px);
+  --m13-safe-left: env(safe-area-inset-left, 0px);
+  position: relative;
+  width: 100%;
+  color: var(--m13-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.minawa13-root .minawa13-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #fff9ed, #f2e1ca);
+  isolation: isolate;
+}
+
+.minawa13-root .minawa13-nav {
+  position: absolute;
+  top: calc(8px + var(--m13-safe-top));
+  left: calc(14px + var(--m13-safe-left));
+  right: calc(14px + var(--m13-safe-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  pointer-events: none;
+  font-size: clamp(12px, 1.15vw, 15.5px);
+  letter-spacing: 0.07em;
+}
+
+.minawa13-root .minawa13-nav-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.minawa13-root .minawa13-nav a,
+.minawa13-root .minawa13-nav button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(137, 99, 56, 0.25);
+  background: rgba(255, 249, 232, 0.9);
+  color: var(--m13-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #fff8e9;
+  box-shadow: 0 2px 8px rgba(117, 71, 43, 0.14);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.minawa13-root .minawa13-nav a:hover,
+.minawa13-root .minawa13-nav button:hover {
+  background: rgba(255, 252, 242, 0.98);
+  color: var(--m13-accent);
+}
+
+.minawa13-root .minawa13-nav button[aria-pressed="true"] {
+  background: rgba(255, 252, 241, 0.98);
+  border-color: rgba(28, 102, 100, 0.55);
+  color: var(--m13-accent);
+  font-weight: 600;
+}
+
+.minawa13-root .minawa13-icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+.minawa13-root a:focus-visible,
+.minawa13-root button:focus-visible {
+  outline: 2px dashed var(--m13-accent);
+  outline-offset: 1px;
+}
+
+.minawa13-root .minawa13-status {
+  position: absolute;
+  inset: 45% 4% auto;
+  text-align: center;
+  font-size: 15px;
+  color: var(--m13-ink);
+  z-index: 6;
+}
+
+.minawa13-root .minawa13-status[hidden] {
+  display: none !important;
+}
+
+.minawa13-root .minawa13-book-plate {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 7px 24px rgba(101, 56, 34, 0.1);
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--m13-paper);
+}
+
+.minawa13-root .minawa13-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.minawa13-root .minawa13-caption {
+  position: absolute;
+  top: 26%;
+  width: 43%;
+  left: 9%;
+  text-align: center;
+  text-shadow: 0 1px 4px #fff6e1;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.minawa13-root .minawa13-name {
+  font-size: clamp(11px, 1.08cqw, 20px);
+  letter-spacing: 0.32em;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  justify-content: center;
+  margin: 0 auto;
+  transition: opacity 370ms;
+}
+
+.minawa13-root .minawa13-name::before,
+.minawa13-root .minawa13-name::after {
+  content: "";
+  width: 1.75em;
+  height: 1px;
+  background: #a78a5b;
+}
+
+.minawa13-root .minawa13-title {
+  font-size: 3.75cqw;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  margin: 0.35em 0 0.38em;
+  transition: opacity 370ms;
+}
+
+.minawa13-root .minawa13-say {
+  font-size: clamp(13px, 1.62cqw, 34px);
+  letter-spacing: 0.16em;
+  min-height: 1.65em;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.minawa13-root .minawa13-book-plate.hush .minawa13-name,
+.minawa13-root .minawa13-book-plate.hush .minawa13-title {
+  opacity: 0;
+}
+
+.minawa13-root .minawa13-book-plate.invite .minawa13-say {
+  font-size: clamp(15px, 2.37cqw, 48px);
+  letter-spacing: 0.115em;
+  white-space: nowrap;
+  transform: translateY(-4.8cqw);
+  animation: m13-reveal 550ms ease-out both;
+}
+
+.minawa13-root .minawa13-book-plate.tall .minawa13-caption {
+  top: 11%;
+  width: 100%;
+  left: 0;
+}
+
+.minawa13-root .minawa13-book-plate.tall .minawa13-name {
+  font-size: clamp(12px, 3.15cqw, 22px);
+}
+
+.minawa13-root .minawa13-book-plate.tall .minawa13-title {
+  font-size: 7.4cqw;
+  margin: 0.16em 0 0.2em;
+}
+
+.minawa13-root .minawa13-book-plate.tall .minawa13-say {
+  font-size: 4.5cqw;
+}
+
+.minawa13-root .minawa13-book-plate.tall.invite .minawa13-say {
+  font-size: 5.1cqw;
+  transform: translateY(-3cqw);
+}
+
+.minawa13-root .minawa13-hit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 6.1cqw;
+  height: 6.1cqw;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.minawa13-root .minawa13-hit[hidden] {
+  display: none !important;
+}
+
+.minawa13-root .minawa13-hit i {
+  display: block;
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #fffeef;
+  box-shadow: 0 0 7px rgba(123, 165, 174, 0.67), inset 0 0 6px #ffe693;
+  animation: m13-invite 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.minawa13-root .minawa13-book-plate.tall .minawa13-hit {
+  width: 16cqw;
+  height: 16cqw;
+}
+
+.minawa13-root .minawa13-again {
+  position: absolute;
+  left: auto;
+  top: auto;
+  bottom: 5.3%;
+  right: 2.5%;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  transform: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--m13-ink);
+  background: rgba(255, 249, 229, 0.91);
+  border: 1px solid rgba(137, 99, 56, 0.22);
+  box-shadow: 0 2px 6px rgba(117, 71, 43, 0.14);
+  z-index: 9;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: m13-reveal 0.8s ease-out both;
+}
+
+.minawa13-root .minawa13-again[hidden] {
+  display: none !important;
+}
+
+.minawa13-root .minawa13-again span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes m13-invite {
+  0%, 15% { transform: scale(0.5); opacity: 0; }
+  31% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.48); }
+}
+
+@keyframes m13-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Bridge below v13 stage leading to Minawa profile & related works */
+.minawa13-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #f2e1ca 0%, #f8ebd7 48%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.minawa13-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #3e5b53;
+  opacity: 0.56;
+  transform: translateY(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.resident-article[data-story-ended="true"] .minawa13-bridge-cue {
+  opacity: 0.94;
+  transform: none;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .minawa13-root .minawa13-caption {
+    top: 24%;
+  }
+
+  .minawa13-root .minawa13-title {
+    margin: 0.12em 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .minawa13-root .minawa13-nav {
+    left: calc(8px + var(--m13-safe-left));
+    right: calc(8px + var(--m13-safe-right));
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    gap: 4px 6px;
+  }
+
+  .minawa13-root .minawa13-nav-right {
+    gap: 4px 6px;
+  }
+
+  .minawa13-root .minawa13-nav a,
+  .minawa13-root .minawa13-nav button {
+    padding: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minawa13-root .minawa13-hit i {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  .minawa13-root .minawa13-caption *,
+  .minawa13-root .minawa13-again,
+  .minawa13-root .minawa13-book-plate.invite .minawa13-say {
+    transition: none;
+    animation: none;
+  }
+}
