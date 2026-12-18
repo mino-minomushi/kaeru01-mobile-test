@@ -16,7 +16,8 @@
                "v7"   = v7 portrait/landscape edition ("わたしが、いちばん？" / かたつむり)
                "v4"   = legacy v4 edition ("いちばんいい場所")
                false  = conventional short-story fallback
-     - tsuyu:  "v8"   = v8 portrait/landscape edition ("雨がやんだのは、どこ？")
+     - tsuyu:  "v15"  = v15 canvas leaf-piano edition ("ぽん、ぽん。")
+               "v8"   = v8 portrait/landscape edition ("雨がやんだのは、どこ？")
                "v4"   = legacy v4 edition ("ぽん、ぽん。")
                false  = conventional short-story fallback
      - azuri:  "v9"   = v9 portrait/landscape edition ("地図にかけない星")
@@ -28,7 +29,7 @@
     amane: "v12",
     minawa: "v13",
     frosh: "v14",
-    tsuyu: "v8",
+    tsuyu: "v15",
     azuri: "v9",
     riu: true
   };
@@ -114,6 +115,18 @@
       "「えっ。いつから、そこにいたの？」",
       "かたつむりが、ゆっくり、ゆっくり、\nフードの上から、フロッシュの鼻の先まで、おりてきました。",
       "「……あしたは、ここからいっしょにスタートだからね」"
+    ])
+  });
+
+  /* Canonical v15 Tsuyu metadata (keeps content.json untouched for instant v8/v4/false rollback) */
+  const TSUYU_V15_DATA = Object.freeze({
+    title: "ぽん、ぽん。",
+    paragraphs: Object.freeze([
+      "「しっ。きいてて。」",
+      "葉の傘の下で、梅雨が水に浮かぶ三枚の葉っぱを見つめ、耳に手をあてている。",
+      "三枚の葉っぱに雨が落ちて、ぽん、ぽん。梅雨は目を閉じて聴いている。",
+      "梅雨が目を開けて、こちらを見てほほえむ。三枚の葉っぱにふれると、ひとつずつ音が鳴る。",
+      "「ね、雨のピアノ。」"
     ])
   });
 
@@ -475,6 +488,7 @@
     if (id === "frosh" && v === "v14") return "v14";
     if (id === "frosh" && v === "v7.1") return "v7.1";
     if (id === "frosh" && v === "v7") return "v7";
+    if (id === "tsuyu" && v === "v15") return "v15";
     if (id === "tsuyu" && v === "v8") return "v8";
     if (id === "azuri" && v === "v9") return "v9";
     return STORY_BEATS[id] ? "v4" : false;
@@ -526,6 +540,12 @@
       return Object.assign({}, person, {
         title: FROSH_V4_LEGACY.title,
         paragraphs: FROSH_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "tsuyu" && STORY_BOOK_ENABLED.tsuyu === "v15") {
+      return Object.assign({}, person, {
+        title: TSUYU_V15_DATA.title,
+        paragraphs: TSUYU_V15_DATA.paragraphs
       });
     }
     if (id === "tsuyu" && (STORY_BOOK_ENABLED.tsuyu === "v4" || STORY_BOOK_ENABLED.tsuyu === true)) {
@@ -7017,6 +7037,714 @@
     };
   }
 
+  /* ==========================================================================
+     Tsuyu v15 Full-Stage Canvas Picture Book ("ぽん、ぽん。")
+     Canonical spec: v15_spec/Muse_Jiu_World_v15/00_START_HERE.md, source/cues.json & preview/index.html
+     ========================================================================== */
+  function mountTsuyuV15(hostEl, opts) {
+    const {
+      id = "tsuyu",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset
+    } = opts || {};
+
+    if (!hostEl) return null;
+
+    const BASE = "stories/tsuyu_v15/";
+    const t15Src = name => resolveAsset(BASE + name);
+
+    // Exact canonical coordinates, assets, pitches and cues from v15_spec/Muse_Jiu_World_v15/source/cues.json & preview/index.html
+    const C = {
+      leaves: ["leaf2.webp", "leaf1.webp", "leaf0.webp"],
+      look: "eyes-side.webp",
+      blink: "eyes-blink.webp",
+      hz: [523.251, 659.255, 783.991],
+      notes: [[0.72, 0], [1.32, 1], [1.92, 2], [2.82, 1], [3.12, 0]],
+      w: {
+        base: "w.webp",
+        at: [1064, 277],
+        pads: [[216, 789, 267], [425, 709, 219], [592, 780, 176]],
+        fall: 398
+      },
+      v: {
+        base: "v.webp",
+        at: [422, 562],
+        pads: [[188, 1401, 307], [446, 1329, 256], [702, 1424, 215]],
+        fall: 376
+      }
+    };
+
+    const WAIT_SAY = "「しっ。きいてて。」";
+    const END_SAY = "「ね、雨のピアノ。」";
+    const WAIT_DESC = "葉の傘の下で、梅雨が水に浮かぶ三枚の葉っぱを見つめ、耳に手をあてている。";
+    const PLAY_DESC = "三枚の葉っぱに雨が落ちて、ぽん、ぽん。梅雨は目を閉じて聴いている。";
+    const END_DESC = "梅雨が目を開けて、こちらを見てほほえむ。三枚の葉っぱにふれると、ひとつずつ音が鳴る。";
+    const CLOSE_EYES_T = 1.00;
+    const LOOK_UP_T = 3.68;
+    const ANSWER_T = 4.02;
+    const COMPLETE_T = 5.44;
+
+    hostEl.innerHTML =
+      '<div class="tsuyu15-root" data-tsuyu-v15="true">' +
+        '<div class="tsuyu15-stage" data-t15="stage">' +
+          sbTopBarMarkup({ soundAttr: 'data-t15="sound"', soundLabelAttr: 'data-t15="sound-label"' }) +
+          '<div class="tsuyu15-status" data-t15="note" role="status">雨の泉　　梅雨</div>' +
+          '<section class="tsuyu15-book-plate" data-t15="book" aria-labelledby="tsuyu15-title">' +
+            '<canvas class="tsuyu15-art" data-t15="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
+            '<div class="tsuyu15-caption">' +
+              '<div class="tsuyu15-name">雨の泉　梅雨</div>' +
+              '<h1 class="tsuyu15-title" id="tsuyu15-title">ぽん、ぽん。</h1>' +
+              '<p class="tsuyu15-say" data-t15="say" aria-live="polite">' + WAIT_SAY + "</p>" +
+            "</div>" +
+            '<button type="button" class="tsuyu15-hit" data-t15="hit" aria-label="葉っぱにふれて雨の音をきく"><i></i></button>' +
+            '<button type="button" class="tsuyu15-again" data-t15="again" title="もう一度" hidden>' +
+              '<svg class="tsuyu15-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>' +
+              "<span>もう一度</span>" +
+            "</button>" +
+          "</section>" +
+          sbBottomBarMarkup() +
+        "</div>" +
+      "</div>";
+
+    bindStoryChrome(hostEl);
+
+    const q = key => hostEl.querySelector('[data-t15="' + key + '"]');
+    const stageEl = q("stage");
+    const bookEl = q("book");
+    const artEl = q("art");
+    const ctx = artEl.getContext("2d");
+    const sayEl = q("say");
+    const hitBtn = q("hit");
+    const againBtn = q("again");
+    const soundBtn = q("sound");
+    const soundLabel = q("sound-label");
+    const noteEl = q("note");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const keys = ["ド", "ミ", "ソ"].map((pitch, i) => {
+      const key = document.createElement("button");
+      key.type = "button";
+      key.hidden = true;
+      key.className = "tsuyu15-key";
+      key.dataset.t15Key = String(i);
+      key.setAttribute("aria-label", "葉っぱを鳴らす　" + pitch);
+      bookEl.insertBefore(key, againBtn);
+      return key;
+    });
+
+    const cap = x => Math.min(1, Math.max(0, x));
+    const smooth = x => cap(x) ** 2 * (3 - 2 * cap(x));
+
+    const files = {};
+    function loadImage(name) {
+      if (files[name]) return files[name];
+      const promise = new Promise((resolve, reject) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          if (typeof im.decode === "function") {
+            im.decode().then(() => resolve(im), () => resolve(im));
+          } else {
+            resolve(im);
+          }
+        };
+        im.onerror = () => {
+          delete files[name];
+          reject(new Error("Image load failed: " + name));
+        };
+        im.src = t15Src(name);
+      });
+      files[name] = promise;
+      return promise;
+    }
+
+    let destroyed = false;
+    let shown = true;
+    let state = "ready";
+    let scene = null;
+    let currentKey = "";
+    let generation = 0;
+    let elapsed = 0;
+    let raf = 0;
+    let last = 0;
+    let speaker = null;
+    let enabled = Boolean(
+      window.__springUI &&
+      typeof window.__springUI.isAudioEnabled === "function" &&
+      window.__springUI.isAudioEnabled()
+    );
+    let sources = [];
+    let index = 0;
+    let finished = false;
+    let finishedFired = false;
+    let keyboard = false;
+    let pulses = [];
+    let strikeCount = 0;
+    let audiblePingCount = 0;
+    let lastFace = "side";
+    let stageObserver = null;
+    let stageResizeObserver = null;
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function syncSoundUI() {
+      if (!soundBtn) return;
+      soundBtn.setAttribute("aria-pressed", String(enabled));
+      soundBtn.setAttribute(
+        "aria-label",
+        enabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます"
+      );
+      if (soundLabel) {
+        soundLabel.textContent = enabled ? "on" : "off";
+      }
+    }
+    syncSoundUI();
+
+    function unlockAudio() {
+      if (!enabled) return false;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!speaker) speaker = new AudioCtx();
+        if (speaker.state === "suspended") speaker.resume().catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopSound() {
+      for (const s of sources) {
+        try { s.stop(); } catch {}
+      }
+      sources = [];
+    }
+
+    function closeSound() {
+      stopSound();
+      if (!speaker) return;
+      const prev = speaker;
+      speaker = null;
+      try { prev.close().catch(() => {}); } catch {}
+    }
+
+    function ping(i) {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      const a = speaker;
+      const t = a.currentTime;
+      const base = C.hz[i];
+      if (!base) return;
+      audiblePingCount++;
+      for (const [ratio, vol, decay] of [
+        [1, 0.103, 1.23],
+        [2.004, 0.042, 0.68],
+        [3.011, 0.015, 0.28],
+        [4.031, 0.008, 0.15],
+        [0.5, 0.027, 0.58]
+      ]) {
+        const g = a.createGain();
+        const o = a.createOscillator();
+        o.frequency.setValueAtTime(base * ratio, t);
+        g.gain.setValueAtTime(0.00001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(vol * 0.26, t + 0.087);
+        g.gain.exponentialRampToValueAtTime(0.00001, t + decay);
+        o.connect(g);
+        g.connect(a.destination);
+        o.onended = () => { sources = sources.filter(x => x !== o); };
+        sources.push(o);
+        o.start(t);
+        o.stop(t + decay + 0.015);
+      }
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || !scene) return;
+      finishedFired = true;
+      bookEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function oval(x, y, w, h) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, w, h, 0, 0, 2 * Math.PI);
+    }
+
+    function ripple(x, y, w, t) {
+      if (t < 0 || t > 1.2) return;
+      ctx.save();
+      ctx.translate(x, y);
+      for (let j = 0; j < 2; j++) {
+        const age = (t - j * 0.15) / 1.03;
+        if (age <= 0 || age >= 1) continue;
+        const radius = w * (0.32 + 0.5 * (1 - (1 - age) ** 2));
+        ctx.globalAlpha = 0.74 * (1 - age);
+        ctx.strokeStyle = "#426c70";
+        ctx.lineWidth = 2.5;
+        oval(0, 1, radius, radius * 0.265);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffec";
+        ctx.lineWidth = 3;
+        oval(0, 4, radius, radius * 0.265);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function rain(x, y, r, a) {
+      ctx.save();
+      ctx.globalAlpha = cap(a);
+      ctx.translate(x, y);
+      ctx.scale(r, r);
+      const g = ctx.createLinearGradient(-1, -0.5, 0.7, 0.5);
+      g.addColorStop(0, "#fffffa");
+      g.addColorStop(0.3, "#c2f3ee");
+      g.addColorStop(0.73, "#77b6cb");
+      g.addColorStop(1, "#efffff");
+      ctx.fillStyle = g;
+      ctx.lineWidth = 0.13;
+      ctx.strokeStyle = "#5b8994";
+      ctx.beginPath();
+      ctx.moveTo(0, -2.4);
+      ctx.bezierCurveTo(-0.6, -1.18, -1, -0.6, -1, 0);
+      ctx.bezierCurveTo(-1, 1.4, 1, 1.4, 1, 0);
+      ctx.bezierCurveTo(1, -0.6, 0.6, -1.18, 0, -2.4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      oval(-0.38, -0.32, 0.215, 0.46);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function music(x, y, unit, i, t) {
+      if (t < 0 || t > 0.94) return;
+      const qVal = t / 0.94;
+      const little = calm.matches;
+      ctx.save();
+      ctx.globalAlpha = cap(9 * qVal) * smooth((1 - qVal) * 2.25);
+      ctx.translate(
+        x + (little ? 0 : Math.sin(qVal * 4 + i * 2) * unit * 0.37),
+        y - unit * (little ? 1.45 : 0.74 + 2.38 * (1 - (1 - qVal) ** 2))
+      );
+      ctx.rotate(little ? 0 : Math.sin(qVal * 5 + i) * 0.135 + 0.12);
+      ctx.scale(unit / 54, unit / 54);
+      ctx.beginPath();
+      ctx.moveTo(5, 5);
+      ctx.lineTo(5, -37);
+      ctx.quadraticCurveTo(8, -40, 11, -35);
+      ctx.bezierCurveTo(15, -24, 38, -22, 24, -2);
+      ctx.quadraticCurveTo(24, -15, 11, -17);
+      ctx.lineTo(11, 7);
+      ctx.bezierCurveTo(11, 20, -16, 25, -15, 12);
+      ctx.quadraticCurveTo(-14, 2, 5, 5);
+      ctx.closePath();
+      ctx.shadowColor = "#3344326e";
+      ctx.shadowOffsetY = 2.2;
+      ctx.shadowBlur = 2.8;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#fff7d8";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = ["#337d79", "#ac6553", "#71699a"][i];
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function paint() {
+      if (!scene || !ctx) return;
+      const { p, bg, side, blink, leaves } = scene;
+      const t = elapsed;
+      const quiet = calm.matches;
+      ctx.drawImage(bg, 0, 0);
+      if (t < CLOSE_EYES_T) {
+        ctx.drawImage(side, p.at[0], p.at[1]);
+        lastFace = "side";
+      } else if (t < LOOK_UP_T) {
+        ctx.drawImage(blink, p.at[0], p.at[1]);
+        lastFace = "blink";
+      } else {
+        lastFace = "reader";
+      }
+
+      const events = C.notes.concat(pulses);
+      const unit = p === C.v ? 61 : 50;
+      const ages = [100, 100, 100];
+      for (const [when, i] of events) {
+        const a = t - when;
+        if (a < 0 || a > 1.24) continue;
+        const [x, y, w] = p.pads[i];
+        ages[i] = Math.min(ages[i], a);
+        if (!quiet) ripple(x, y + w * 0.07, w, a);
+      }
+      for (const i of [1, 2, 0]) {
+        const [x, y, w] = p.pads[i];
+        const a = ages[i];
+        const h = (w * leaves[i].height) / leaves[i].width;
+        const z = quiet || a > 1 ? 0 : Math.sin(19 * a) * Math.exp(-a * 4.8);
+        ctx.save();
+        ctx.translate(x, y + 0.07 * w);
+        ctx.scale(w * 0.53, w * 0.12);
+        const shade = ctx.createRadialGradient(0, 0, 0.15, 0, 0, 1);
+        shade.addColorStop(0, "#1b493aba");
+        shade.addColorStop(1, "#1b493a00");
+        ctx.fillStyle = shade;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(x, y + 0.074 * w * z);
+        ctx.rotate(z * 0.123 * (i === 1 ? -1 : 1));
+        if (i === 1) ctx.scale(-1, 1);
+        ctx.drawImage(leaves[i], -w / 2, -h / 2, w, h);
+        if (a < 0.26) {
+          ctx.globalCompositeOperation = "source-atop";
+          ctx.globalAlpha = 0.6 * (1 - a / 0.26);
+          const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.25);
+          glow.addColorStop(0, "#fffea7");
+          glow.addColorStop(1, "#fff7be00");
+          ctx.fillStyle = glow;
+          ctx.fillRect(-w * 0.25, -w * 0.25, w * 0.5, w * 0.5);
+        }
+        ctx.restore();
+      }
+      for (const [when, i] of events) {
+        const a = t - when;
+        const [x, y] = p.pads[i];
+        const s = unit / 4.9;
+        if (!quiet && a < 0 && a > -0.51) {
+          const qVal = 1 + a / 0.51;
+          rain(x, y - s - p.fall * (1 - qVal * qVal), s, smooth(qVal * 4));
+        }
+        if (!quiet && a >= 0 && a < 0.24) {
+          const qVal = a / 0.24;
+          for (const d of [-1, 1]) {
+            ctx.save();
+            ctx.globalAlpha = 1 - qVal * qVal;
+            ctx.fillStyle = "#efffff";
+            ctx.strokeStyle = "#69adad";
+            ctx.lineWidth = 1.6;
+            oval(x + d * s * (0.3 + 4.4 * qVal), y - s * (0.3 + 10 * qVal * (1 - qVal)), s * 0.38, s * 0.46);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        music(x, y, unit, i, a);
+      }
+    }
+
+    function finishImmediate() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = COMPLETE_T;
+      index = C.notes.length;
+      pulses = [];
+      finished = true;
+      state = "done";
+      hitBtn.hidden = true;
+      againBtn.hidden = false;
+      keys.forEach(k => { k.hidden = false; });
+      bookEl.classList.add("hush", "invite");
+      sayEl.textContent = END_SAY;
+      artEl.setAttribute("aria-label", END_DESC);
+      paint();
+      if (keyboard) {
+        keys[0].focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("tsuyu:end", { bubbles: true }));
+    }
+
+    function frame(now) {
+      if (destroyed || (state !== "play" && state !== "done") || !isActiveView()) {
+        raf = 0;
+        return;
+      }
+      if (state === "play" && calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (last) {
+        elapsed += Math.max(0, Math.min(0.09, (now - last) / 1000));
+      }
+      last = now;
+      while (index < C.notes.length && C.notes[index][0] <= elapsed) {
+        ping(C.notes[index++][1]);
+      }
+      pulses = pulses.filter(([t]) => elapsed - t < 1.3);
+      paint();
+      if (elapsed >= ANSWER_T && !finished) {
+        finished = true;
+        bookEl.classList.add("invite");
+        artEl.setAttribute("aria-label", END_DESC);
+        sayEl.textContent = END_SAY;
+      }
+      if (elapsed >= COMPLETE_T && state === "play") {
+        state = "done";
+        againBtn.hidden = false;
+        keys.forEach(k => { k.hidden = false; });
+        if (keyboard) {
+          keys[0].focus({ preventScroll: true });
+          keyboard = false;
+        }
+        bookEl.dispatchEvent(new CustomEvent("tsuyu:end", { bubbles: true }));
+      }
+      raf = (state === "play" || pulses.length) ? requestAnimationFrame(frame) : 0;
+    }
+
+    async function fit() {
+      if (destroyed) return;
+      const token = ++generation;
+      const w = stageEl.clientWidth;
+      const h = stageEl.clientHeight;
+      if (!w || !h) return;
+      const key = h > w ? "v" : "w";
+      const p = C[key];
+      try {
+        const [bg, side, blink, ...leaves] = await Promise.all(
+          [p.base, C.look, C.blink, ...C.leaves].map(loadImage)
+        );
+        if (token !== generation || destroyed) return;
+        scene = { p, bg, side, blink, leaves };
+        currentKey = key;
+        const scale = Math.min(w / bg.width, h / bg.height);
+        artEl.width = bg.width;
+        artEl.height = bg.height;
+        bookEl.style.width = scale * bg.width + "px";
+        bookEl.style.height = scale * bg.height + "px";
+        bookEl.classList.toggle("tall", key === "v");
+        function place(node, i) {
+          const [x, y, padW] = p.pads[i];
+          node.style.left = (100 * x) / bg.width + "%";
+          node.style.top = (100 * y) / bg.height + "%";
+          node.style.width = (100 * padW) / bg.width + "%";
+        }
+        place(hitBtn, 0);
+        keys.forEach(place);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        paint();
+        bookEl.style.visibility = "visible";
+        noteEl.hidden = true;
+      } catch {
+        if (token === generation && !destroyed) {
+          noteEl.hidden = false;
+          noteEl.textContent = "絵を読み込めませんでした。もう一度開いてください。";
+        }
+      }
+    }
+
+    function strike(i) {
+      if (destroyed || !scene || state !== "done") return;
+      if (enabled) unlockAudio();
+      ping(i);
+      strikeCount++;
+      pulses = pulses.filter(e => e[1] !== i);
+      pulses.push([elapsed, i]);
+      paint();
+      if (!raf && isActiveView()) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    function play(ev) {
+      if (destroyed || !scene || state !== "ready") return;
+      keyboard = Boolean(ev && ev.detail === 0);
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (enabled) unlockAudio();
+      stopSound();
+      state = "play";
+      hitBtn.hidden = true;
+      againBtn.hidden = true;
+      keys.forEach(k => { k.hidden = true; });
+      bookEl.classList.add("hush");
+      sayEl.textContent = "";
+      artEl.setAttribute("aria-label", PLAY_DESC);
+      last = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function reset(focusHit) {
+      if (destroyed) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = 0;
+      index = 0;
+      finished = false;
+      state = "ready";
+      keyboard = false;
+      pulses = [];
+      againBtn.hidden = true;
+      keys.forEach(k => { k.hidden = true; });
+      bookEl.classList.remove("hush", "invite");
+      hitBtn.hidden = false;
+      sayEl.textContent = WAIT_SAY;
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      paint();
+      if (typeof onReset === "function") onReset(id);
+      if (focusHit) hitBtn.focus({ preventScroll: true });
+    }
+
+    function onAgainActivate(ev) {
+      if (destroyed || state === "play") return;
+      reset(Boolean(ev && ev.detail === 0));
+    }
+
+    function onBookClick(ev) {
+      if (ev.target === bookEl) play(ev);
+    }
+
+    function onSoundClick() {
+      if (destroyed) return;
+      const next = !enabled;
+      if (next) {
+        enabled = true;
+        if (!unlockAudio()) {
+          enabled = false;
+          if (window.__springUI && typeof window.__springUI.setAudioEnabled === "function") {
+            window.__springUI.setAudioEnabled(false);
+          }
+          soundBtn.hidden = true;
+          return;
+        }
+      } else {
+        enabled = false;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+      }
+      if (window.__springUI && typeof window.__springUI.setAudioEnabled === "function") {
+        window.__springUI.setAudioEnabled(enabled);
+      }
+      syncSoundUI();
+    }
+
+    function syncVisibility() {
+      if (destroyed) return;
+      if (!isActiveView()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+        return;
+      }
+      if (enabled && speaker) speaker.resume().catch(() => {});
+      if ((state === "play" || (state === "done" && pulses.length > 0)) && scene) {
+        last = performance.now();
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    const onTsuyuEnd = () => confirmFinishedOnce();
+    const onVisChange = () => syncVisibility();
+    const onPageHide = () => { shown = false; syncVisibility(); };
+    const onPageShow = () => { shown = true; syncVisibility(); };
+    const onResize = () => fit();
+    const onCalmChange = () => {
+      if (destroyed) return;
+      if (calm.matches && state === "play" && scene) {
+        finishImmediate();
+      }
+    };
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const entry = entries[0];
+        shown = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncVisibility();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      stageResizeObserver = new ResizeObserver(() => fit());
+      stageResizeObserver.observe(stageEl);
+    }
+
+    const unbindHit = bindSafeTap(hitBtn, e => play(e));
+    const unbindAgain = bindSafeTap(againBtn, e => onAgainActivate(e));
+    const unbindKeys = keys.map((key, i) => bindSafeTap(key, () => strike(i)));
+    bookEl.addEventListener("click", onBookClick);
+    bookEl.addEventListener("tsuyu:end", onTsuyuEnd);
+    soundBtn.addEventListener("click", onSoundClick);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof calm.addEventListener === "function") calm.addEventListener("change", onCalmChange);
+
+    fit();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v15",
+        state,
+        elapsed,
+        face: lastFace,
+        orientation: currentKey,
+        enabled,
+        hasAudioContext: Boolean(speaker),
+        audioState: speaker ? speaker.state : "none",
+        shown,
+        noteIndex: index,
+        pulsesCount: pulses.length,
+        strikeCount,
+        audiblePingCount,
+        finished,
+        finishedFired,
+        say: sayEl.textContent,
+        hush: bookEl.classList.contains("hush"),
+        invite: bookEl.classList.contains("invite"),
+        hitHidden: hitBtn.hidden,
+        againHidden: againBtn.hidden,
+        keysHidden: keys.map(k => k.hidden),
+        ready: Boolean(scene)
+      }),
+      play: () => play({ detail: 1 }),
+      strike: i => strike(i),
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (stageResizeObserver) {
+          stageResizeObserver.disconnect();
+          stageResizeObserver = null;
+        }
+        unbindHit();
+        unbindAgain();
+        unbindKeys.forEach(fn => fn());
+        bookEl.removeEventListener("click", onBookClick);
+        bookEl.removeEventListener("tsuyu:end", onTsuyuEnd);
+        soundBtn.removeEventListener("click", onSoundClick);
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof calm.removeEventListener === "function") calm.removeEventListener("change", onCalmChange);
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -7059,7 +7787,10 @@
       return mountFroshV7(hostEl, opts);
     }
 
-    // Route Tsuyu to v8 edition when enabled; flip STORY_BOOK_ENABLED.tsuyu to "v4" or false to roll back
+    // Route Tsuyu to v15 or v8 edition; flip STORY_BOOK_ENABLED.tsuyu to "v8", "v4" or false to roll back
+    if (id === "tsuyu" && getMode(id) === "v15") {
+      return mountTsuyuV15(hostEl, opts);
+    }
     if (id === "tsuyu" && getMode(id) === "v8") {
       return mountTsuyuV8(hostEl, opts);
     }
