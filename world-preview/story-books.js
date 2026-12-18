@@ -25,7 +25,9 @@
                "v9"    = v9 portrait/landscape edition ("地図にかけない星")
                "v4"    = legacy v4 edition ("昨日のあの子")
                false   = conventional short-story fallback
-     - Remaining resident (riu) remains on its unchanged v4 implementation.
+     - riu:    "v17.1" = v17.1 canvas puddle-jump edition ("よーい、どん！")
+               "v4"    = legacy v4 edition ("よーい、どん！")
+               false   = conventional short-story fallback
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
     amane: "v12",
@@ -33,7 +35,7 @@
     frosh: "v14",
     tsuyu: "v15",
     azuri: "v16.1",
-    riu: true
+    riu: "v17.1"
   };
 
   /* Preserved v5 Amane manuscript for instant one-flag rollback (amane: "v5") */
@@ -161,6 +163,18 @@
       "よく似たカエルが、葉っぱの上に二匹。\n「この子、昨日もここにいたかしら？」\nアズリが首をかしげると、ジウも一緒に覗きこみます。",
       "背中に小さな点が三つ、三角に並んでいるのが昨日の子。\n「じゃあ、こっちは？」",
       "ふたりで点をつないでみたら、今度は小さなひしゃく星が見つかりました。"
+    ])
+  });
+
+  /* Canonical v17.1 Riu metadata (keeps content.json untouched for instant v4/false rollback) */
+  const RIU_V17_1_DATA = Object.freeze({
+    title: "よーい、どん！",
+    paragraphs: Object.freeze([
+      "「せーのっ！」",
+      "リーウが水たまりのふちで、両手を広げている。",
+      "リーウが水たまりに向かって、ぴょん！",
+      "ぱしゃん！　水たまりの真ん中で、リーウがこっちを見て笑う。",
+      "「つぎは、いっしょに！」"
     ])
   });
 
@@ -622,6 +636,7 @@
     if (id === "azuri" && v === "v16.1") return "v16.1";
     if (id === "azuri" && v === "v16") return "v16";
     if (id === "azuri" && v === "v9") return "v9";
+    if (id === "riu" && v === "v17.1") return "v17.1";
     return STORY_BEATS[id] ? "v4" : false;
   }
 
@@ -695,6 +710,12 @@
       return Object.assign({}, person, {
         title: AZURI_V4_LEGACY.title,
         paragraphs: AZURI_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "riu" && STORY_BOOK_ENABLED.riu === "v17.1") {
+      return Object.assign({}, person, {
+        title: RIU_V17_1_DATA.title,
+        paragraphs: RIU_V17_1_DATA.paragraphs
       });
     }
     return person;
@@ -8441,6 +8462,677 @@
     };
   }
 
+  /* ==========================================================================
+     Riu v17.1 Full-Stage Canvas Picture Book ("よーい、どん！")
+     Canonical spec: v17_spec/Muse_Jiu_World_v17_1/00_START_HERE.md, source/cues.json & preview/index.html
+     - Tap the puddle to watch Riu jump in with a splash ("よーい、どん！").
+     - Riu is animated by translating/scaling the bundled paper-cutout layer (riu.webp)
+       with leg pieces sliding behind the petticoat during knee bend.
+     - Eyes swap strictly via bundled eye patches at (300, 310) (448x252px):
+       down.webp (t < 0.43) -> blink.webp (0.43 <= t < 2.04) -> base riu.webp (t >= 2.04).
+       Zero whole-face regeneration or open-eye crossfade.
+     - Dispatches riu:end on completion; bridges strictly once to onFinished + pond-story-finished.
+     - Respects site-wide sound setting, prefers-reduced-motion, >=44px hit targets,
+       ignores rapid taps during playback, and releases audio/rAF/listeners on leave.
+     ========================================================================== */
+  function mountRiuV17_1(hostEl, opts) {
+    const {
+      id = "riu",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset
+    } = opts || {};
+
+    if (!hostEl) return null;
+
+    const BASE = "stories/riu_v17_1/";
+    const r17Src = name => resolveAsset(BASE + name);
+
+    // Exact canonical coordinates, assets and cues from v17_spec/Muse_Jiu_World_v17_1/source/cues.json & preview/index.html
+    const C = {
+      girl: "riu.webp",
+      look: "down.webp",
+      blink: "blink.webp",
+      w: {
+        base: "w.webp",
+        start: [1080, 609],
+        tip: [1035, 763],
+        scale: [0.323, 0.46],
+        lift: 121
+      },
+      v: {
+        base: "v.webp",
+        start: [470, 1206],
+        tip: [470, 1380],
+        scale: [0.557, 0.718],
+        lift: 286
+      }
+    };
+
+    const WAIT_SAY = "「せーのっ！」";
+    const END_SAY = "「つぎは、いっしょに！」";
+    const WAIT_DESC = "リーウが水たまりのふちで、両手を広げている。";
+    const PLAY_DESC = "リーウが水たまりに向かって、ぴょん！";
+    const END_DESC = "ぱしゃん！　水たまりの真ん中で、リーウがこっちを見て笑う。";
+    const LANDING_T = 1.23;
+    const REVEAL_T = 2.29;
+    const COMPLETE_T = 4.22;
+
+    hostEl.innerHTML =
+      '<div class="riu17-root" data-riu-v17="true" data-riu-edition="v17.1">' +
+        '<div class="riu17-stage" data-r17="stage">' +
+          sbTopBarMarkup({ soundAttr: 'data-r17="sound"', soundLabelAttr: 'data-r17="sound-label"', dark: false }) +
+          '<div class="riu17-status" data-r17="note" role="status">雨の泉　　リーウ</div>' +
+          '<section class="riu17-book-plate" data-r17="book" aria-labelledby="riu17-title">' +
+            '<canvas class="riu17-art" data-r17="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
+            '<div class="riu17-caption">' +
+              '<div class="riu17-name">雨の泉　リーウ</div>' +
+              '<h1 class="riu17-title" id="riu17-title">よーい、どん！</h1>' +
+              '<p class="riu17-say" data-r17="say" aria-live="polite">' + WAIT_SAY + "</p>" +
+            "</div>" +
+            '<button type="button" class="riu17-hit" data-r17="hit" aria-label="水たまりにふれてジャンプ"><i></i></button>' +
+            '<button type="button" class="riu17-again" data-r17="again" title="もう一度" hidden>' +
+              '<svg class="riu17-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>' +
+              "<span>もう一度</span>" +
+            "</button>" +
+          "</section>" +
+          sbBottomBarMarkup({ id, dark: false }) +
+        "</div>" +
+      "</div>";
+
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
+
+    const q = key => hostEl.querySelector('[data-r17="' + key + '"]');
+    const stageEl = q("stage");
+    const bookEl = q("book");
+    const artEl = q("art");
+    const ctx = artEl.getContext("2d");
+    const sayEl = q("say");
+    const hitBtn = q("hit");
+    const againBtn = q("again");
+    const soundBtn = q("sound");
+    const soundLabel = q("sound-label");
+    const noteEl = q("note");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const cap = x => Math.min(1, Math.max(0, x));
+    const smooth = x => cap(x) ** 2 * (3 - 2 * cap(x));
+
+    const files = {};
+    function loadImage(name) {
+      if (files[name]) return files[name];
+      const promise = new Promise((resolve, reject) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          if (typeof im.decode === "function") {
+            im.decode().then(() => resolve(im), () => resolve(im));
+          } else {
+            resolve(im);
+          }
+        };
+        im.onerror = () => {
+          delete files[name];
+          reject(new Error("Image load failed: " + name));
+        };
+        im.src = r17Src(name);
+      });
+      files[name] = promise;
+      return promise;
+    }
+
+    let destroyed = false;
+    let shown = true;
+    let state = "ready";
+    let scene = null;
+    let currentKey = "";
+    let generation = 0;
+    let elapsed = 0;
+    let raf = 0;
+    let last = 0;
+    let speaker = null;
+    let enabled = Boolean(
+      window.__springUI &&
+      typeof window.__springUI.isAudioEnabled === "function" &&
+      window.__springUI.isAudioEnabled()
+    );
+    let sources = [];
+    let lit = false;
+    let finished = false;
+    let finishedFired = false;
+    let keyboard = false;
+    let audibleSoundCount = 0;
+    let lastFace = "down";
+    let stageObserver = null;
+    let stageResizeObserver = null;
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function syncSoundUI() {
+      if (!soundBtn) return;
+      soundBtn.setAttribute("aria-pressed", String(enabled));
+      soundBtn.setAttribute(
+        "aria-label",
+        enabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます"
+      );
+      if (soundLabel) {
+        soundLabel.textContent = enabled ? "on" : "off";
+      }
+    }
+    syncSoundUI();
+
+    function unlockAudio() {
+      if (!enabled) return false;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!speaker) speaker = new AudioCtx();
+        if (speaker.state === "suspended") speaker.resume().catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopSound() {
+      for (const s of sources) {
+        try { s.stop(); } catch {}
+      }
+      sources = [];
+    }
+
+    function closeSound() {
+      stopSound();
+      if (!speaker) return;
+      const prev = speaker;
+      speaker = null;
+      try { prev.close().catch(() => {}); } catch {}
+    }
+
+    function note(f1, f2, len, vol, offset = 0) {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      const a = speaker;
+      const t = a.currentTime + offset;
+      const g = a.createGain();
+      const osc = a.createOscillator();
+      audibleSoundCount++;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f1, t);
+      osc.frequency.exponentialRampToValueAtTime(f2, t + len * 0.62);
+      g.gain.setValueAtTime(0.00001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.00001, t + len);
+      osc.connect(g);
+      g.connect(a.destination);
+      osc.onended = () => { sources = sources.filter(x => x !== osc); };
+      sources.push(osc);
+      osc.start(t);
+      osc.stop(t + len + 0.01);
+    }
+
+    function splashSound() {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      const a = speaker;
+      const b = a.createBuffer(1, Math.floor(a.sampleRate * 0.55), a.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / a.sampleRate;
+        d[i] = (Math.random() * 2 - 1) * Math.min(1, t * 155) * Math.exp(-t * 9) * 0.29;
+      }
+      const n = a.createBufferSource();
+      const filter = a.createBiquadFilter();
+      audibleSoundCount++;
+      n.buffer = b;
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(620, a.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(4250, a.currentTime + 0.37);
+      filter.Q.value = 0.55;
+      n.connect(filter);
+      filter.connect(a.destination);
+      n.onended = () => { sources = sources.filter(x => x !== n); };
+      sources.push(n);
+      n.start();
+      note(155, 72, 0.18, 0.14);
+      for (let i = 0; i < 9; i++) {
+        const f = 395 + ((i * 287) % 860);
+        note(f, f * 1.72, 0.115, 0.032, 0.055 * i + 0.05);
+      }
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || !scene) return;
+      finishedFired = true;
+      bookEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function oval(x, y, a, b, col, edge, w = 1, angle = 0) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, a, b, angle, 0, 2 * Math.PI);
+      if (col) {
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+      if (edge) {
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = w;
+        ctx.stroke();
+      }
+    }
+
+    function rings(x, y, w, t) {
+      if (t < 0 || t > 1.6) return;
+      ctx.save();
+      ctx.globalAlpha = 0.88 * (1 - smooth(t / 1.6));
+      const r = w * (0.15 + 0.84 * (1 - (1 - t / 1.6) ** 2));
+      oval(x, y + 4, r, r * 0.19, null, "#508c9370", 3);
+      oval(x, y, r, r * 0.19, null, "#fffef4", 4);
+      ctx.restore();
+    }
+
+    function splash(z, t) {
+      if (t < 0 || t > 1.14 || calm.matches) return;
+      for (const sign of [-1, 1]) {
+        ctx.save();
+        ctx.scale(sign, 1);
+        ctx.translate(65 * z, 0);
+        ctx.scale(z, z);
+        const u = cap(t / 0.51);
+        const h = 4 * u * (1 - u);
+        if (h > 0) {
+          ctx.save();
+          ctx.scale(0.38 + u, h);
+          ctx.globalAlpha = 1 - smooth((u - 0.64) / 0.36);
+          ctx.beginPath();
+          ctx.moveTo(-82, 0);
+          ctx.bezierCurveTo(5, -14, 28, -44, 37, -113);
+          ctx.bezierCurveTo(45, -157, 51, -40, 93, -77);
+          ctx.bezierCurveTo(130, -107, 197, -205, 210, -165);
+          ctx.bezierCurveTo(220, -135, 76, -34, 191, -61);
+          ctx.bezierCurveTo(279, -87, 221, -26, 289, -17);
+          ctx.quadraticCurveTo(181, 53, -82, 0);
+          const g = ctx.createLinearGradient(0, -145, 0, 13);
+          g.addColorStop(0, "#fffef4");
+          g.addColorStop(0.32, "#a1eff5");
+          g.addColorStop(0.85, "#65bfd9");
+          g.addColorStop(1, "#c6faff");
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#fffff5";
+          ctx.stroke();
+          oval(97, -26, 55, 6, "#fbffff", null, 0, -0.16);
+          oval(202, -16, 11, 6, "#fff");
+          ctx.restore();
+        }
+        for (let i = 0; i < 10; i++) {
+          const seed = ((i * 79 + sign * 7 + 11) % 47) / 47;
+          const b = ((i * 17 + sign * 9 + 19) % 31) / 31;
+          const life = 0.39 + seed * 0.48;
+          const tt = t - 0.015 - (i % 4) * 0.026;
+          if (tt < 0) continue;
+          const f = tt / life;
+          const reach = 135 + 216 * b;
+          const level = ((i % 3) - 1) * 22;
+          if (f >= 1) {
+            rings(reach, level, 39, (tt - life) * 4);
+            continue;
+          }
+          const x = reach * f;
+          const y = level * f - 4 * (life * life * 340) * f * (1 - f);
+          const r = 5 + ((i * 11) % 10);
+          const a = Math.atan2(4 * 340 * life * life * (2 * f - 1) + level, reach);
+          oval(x, y, r * 1.56, r, "#84d8ee", "#fffff7", 2.8, a);
+          oval(x - r * 0.24, y - r * 0.36, r * 0.44, r * 0.28, "white");
+        }
+        ctx.restore();
+      }
+    }
+
+    function paint() {
+      if (!scene || !ctx) return;
+      const { p, bg, girl, blink, side } = scene;
+      const t = elapsed;
+      const quiet = calm.matches;
+      const u = quiet ? Number(t >= LANDING_T) : cap((t - 0.47) / (LANDING_T - 0.47));
+      const arc = 4 * u * (1 - u);
+      const dt = t - LANDING_T;
+      const x = p.start[0] + (p.tip[0] - p.start[0]) * u;
+      const y = p.start[1] + (p.tip[1] - p.start[1]) * u;
+      const s = p.scale[0] + (p.scale[1] - p.scale[0]) * u * u;
+      const bend = quiet
+        ? 0
+        : smooth((t - 0.1) / 0.27) * (1 - smooth((t - 0.37) / 0.1)) * 0.75 +
+          smooth(dt / 0.085) * (1 - smooth((dt - 0.085) / 0.28));
+
+      ctx.drawImage(bg, 0, 0);
+      ctx.save();
+      ctx.translate(x, y);
+      const z = p.scale[1] / 0.45;
+      oval(0, 0, 218 * s * (1 - 0.25 * arc), 27 * s, "rgba(77,55,25," + (0.21 - 0.16 * arc) + ")");
+      if (dt >= 0) {
+        rings(0, 0, Math.min(z * 382, 385), dt);
+        rings(0, 0, Math.min(z * 305, 325), dt - 0.18);
+      }
+      ctx.save();
+      ctx.translate(0, -arc * p.lift + (dt >= 0 ? 5 * z : 0));
+      ctx.scale(s, s);
+      const soles = 1511;
+      const split = 1161;
+      // Two paper pieces slide behind the petticoat when the knees bend.
+      for (let i = 0; i < 2; i++) {
+        const a = i ? 530 : 477;
+        ctx.save();
+        ctx.translate(a - 512, split - soles - 1 - 11 * arc);
+        ctx.rotate((i ? -1 : 1) * (0.19 * arc + 0.05 * bend));
+        ctx.drawImage(girl, i * 512, split, 512, 1536 - split, i * 512 - a, 0, 512, 1536 - split);
+        ctx.restore();
+      }
+      ctx.translate(-512, -soles + 92 * bend);
+      ctx.drawImage(girl, 0, 0, 1024, split + 2, 0, 0, 1024, split + 2);
+      if (t < 0.43) {
+        ctx.drawImage(side, 300, 310);
+        lastFace = "down";
+      } else if (t < 2.04) {
+        ctx.drawImage(blink, 300, 310);
+        lastFace = "blink";
+      } else {
+        lastFace = "reader";
+      }
+      ctx.restore();
+      if (dt >= 0) {
+        for (const a of [-1, 1]) {
+          oval(a * 83 * s, 0, 74 * s, 7 * s, "#b6edee", "#fffdee", 2.2);
+        }
+        splash(Math.min(z, 1.25), dt);
+      }
+      ctx.restore();
+    }
+
+    function finishImmediate() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = COMPLETE_T;
+      lit = true;
+      finished = true;
+      state = "done";
+      hitBtn.hidden = true;
+      againBtn.hidden = false;
+      bookEl.classList.add("hush", "invite");
+      sayEl.textContent = END_SAY;
+      artEl.setAttribute("aria-label", END_DESC);
+      paint();
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("riu:end", { bubbles: true }));
+    }
+
+    function frame(now) {
+      if (destroyed || state !== "play" || !isActiveView()) {
+        raf = 0;
+        return;
+      }
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (last) {
+        elapsed += Math.max(0, Math.min(0.085, (now - last) / 1000));
+      }
+      last = now;
+      paint();
+      if (elapsed >= LANDING_T && !lit) {
+        lit = true;
+        splashSound();
+      }
+      if (elapsed >= REVEAL_T && !finished) {
+        finished = true;
+        bookEl.classList.add("invite");
+        artEl.setAttribute("aria-label", END_DESC);
+        sayEl.textContent = END_SAY;
+      }
+      if (elapsed < COMPLETE_T) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      raf = 0;
+      state = "done";
+      againBtn.hidden = false;
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("riu:end", { bubbles: true }));
+    }
+
+    async function fit() {
+      if (destroyed) return;
+      const token = ++generation;
+      const { w, h } = sbStageViewportSize(stageEl);
+      if (!w || !h) return;
+      const key = h > w ? "v" : "w";
+      const p = C[key];
+      try {
+        const [bg, girl, side, blink] = await Promise.all(
+          [p.base, C.girl, C.look, C.blink].map(loadImage)
+        );
+        if (token !== generation || destroyed) return;
+        scene = { p, bg, girl, side, blink };
+        currentKey = key;
+        const scale = Math.min(w / bg.width, h / bg.height);
+        artEl.width = bg.width;
+        artEl.height = bg.height;
+        bookEl.style.width = scale * bg.width + "px";
+        bookEl.style.height = scale * bg.height + "px";
+        bookEl.classList.toggle("tall", key === "v");
+        hitBtn.style.left = (100 * p.tip[0]) / bg.width + "%";
+        hitBtn.style.top = (100 * p.tip[1]) / bg.height + "%";
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        paint();
+        bookEl.style.visibility = "visible";
+        noteEl.hidden = true;
+      } catch {
+        if (token === generation && !destroyed) {
+          noteEl.hidden = false;
+          noteEl.textContent = "絵を読み込めませんでした。もう一度開いてください。";
+        }
+      }
+    }
+
+    function play(ev) {
+      if (destroyed || !scene || state !== "ready") return;
+      keyboard = Boolean(ev && ev.detail === 0);
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (enabled) unlockAudio();
+      stopSound();
+      state = "play";
+      hitBtn.hidden = true;
+      againBtn.hidden = true;
+      chrome.setEnded(false);
+      bookEl.classList.add("hush");
+      sayEl.textContent = "";
+      artEl.setAttribute("aria-label", PLAY_DESC);
+      last = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function reset(focusHit) {
+      if (destroyed) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = 0;
+      lit = false;
+      finished = false;
+      state = "ready";
+      keyboard = false;
+      againBtn.hidden = true;
+      chrome.setEnded(false);
+      bookEl.classList.remove("hush", "invite");
+      hitBtn.hidden = false;
+      sayEl.textContent = WAIT_SAY;
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      paint();
+      if (typeof onReset === "function") onReset(id);
+      if (focusHit) hitBtn.focus({ preventScroll: true });
+    }
+
+    function onAgainActivate(ev) {
+      if (destroyed || state === "play") return;
+      reset(Boolean(ev && ev.detail === 0));
+    }
+
+    function onBookClick(ev) {
+      if (ev.target === bookEl) play(ev);
+    }
+
+    function onSoundClick() {
+      if (destroyed) return;
+      const next = !enabled;
+      if (next) {
+        enabled = true;
+        if (!unlockAudio()) {
+          enabled = false;
+          if (window.__springUI && typeof window.__springUI.setAudioEnabled === "function") {
+            window.__springUI.setAudioEnabled(false);
+          }
+          soundBtn.hidden = true;
+          return;
+        }
+      } else {
+        enabled = false;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+      }
+      if (window.__springUI && typeof window.__springUI.setAudioEnabled === "function") {
+        window.__springUI.setAudioEnabled(enabled);
+      }
+      syncSoundUI();
+    }
+
+    function syncVisibility() {
+      if (destroyed) return;
+      if (!isActiveView()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+        return;
+      }
+      if (enabled && speaker) speaker.resume().catch(() => {});
+      if (state === "play" && scene) {
+        last = performance.now();
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    const onRiuEnd = () => {
+      chrome.setEnded(true);
+      confirmFinishedOnce();
+    };
+    const onVisChange = () => syncVisibility();
+    const onPageHide = () => { shown = false; syncVisibility(); };
+    const onPageShow = () => { shown = true; syncVisibility(); };
+    const onResize = () => fit();
+    const onCalmChange = () => {
+      if (destroyed) return;
+      if (calm.matches && state === "play" && scene) {
+        finishImmediate();
+      }
+    };
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const entry = entries[0];
+        shown = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncVisibility();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      stageResizeObserver = new ResizeObserver(() => fit());
+      stageResizeObserver.observe(stageEl);
+    }
+
+    const unbindHit = bindSafeTap(hitBtn, e => play(e));
+    const unbindAgain = bindSafeTap(againBtn, e => onAgainActivate(e));
+    bookEl.addEventListener("click", onBookClick);
+    bookEl.addEventListener("riu:end", onRiuEnd);
+    soundBtn.addEventListener("click", onSoundClick);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof calm.addEventListener === "function") calm.addEventListener("change", onCalmChange);
+
+    fit();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v17.1",
+        state,
+        elapsed,
+        face: lastFace,
+        orientation: currentKey,
+        enabled,
+        hasAudioContext: Boolean(speaker),
+        audioState: speaker ? speaker.state : "none",
+        shown,
+        lit,
+        audibleSoundCount,
+        finished,
+        finishedFired,
+        say: sayEl.textContent,
+        hush: bookEl.classList.contains("hush"),
+        invite: bookEl.classList.contains("invite"),
+        hitHidden: hitBtn.hidden,
+        againHidden: againBtn.hidden,
+        ready: Boolean(scene)
+      }),
+      play: () => play({ detail: 1 }),
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (stageResizeObserver) {
+          stageResizeObserver.disconnect();
+          stageResizeObserver = null;
+        }
+        unbindHit();
+        unbindAgain();
+        chrome.destroy();
+        bookEl.removeEventListener("click", onBookClick);
+        bookEl.removeEventListener("riu:end", onRiuEnd);
+        soundBtn.removeEventListener("click", onSoundClick);
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof calm.removeEventListener === "function") calm.removeEventListener("change", onCalmChange);
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -8500,6 +9192,11 @@
     }
     if (id === "azuri" && getMode(id) === "v9") {
       return mountAzuriV9(hostEl, opts);
+    }
+
+    // Route Riu to v17.1 edition; flip STORY_BOOK_ENABLED.riu to "v4" or false to roll back
+    if (id === "riu" && getMode(id) === "v17.1") {
+      return mountRiuV17_1(hostEl, opts);
     }
 
     const beats = STORY_BEATS[id];

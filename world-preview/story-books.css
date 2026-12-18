@@ -7132,3 +7132,336 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Riu v17.1 Full-Stage Canvas Picture Book ("よーい、どん！")
+   Strictly scoped inside .riu17-host / .riu17-root / .riu17-bridge
+   Canonical spec: v17_spec/Muse_Jiu_World_v17_1/00_START_HERE.md, source/cues.json & preview/index.html
+   ========================================================================== */
+.riu17-host {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.riu17-root {
+  --r17-ink: #653b20;
+  --r17-bg: #fbf4d8;
+  position: relative;
+  width: 100%;
+  color: var(--r17-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.riu17-root .riu17-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #fffde7, #eee1c8);
+  isolation: isolate;
+}
+
+.riu17-root .riu17-icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+.riu17-root .riu17-book-plate button:focus-visible {
+  outline: 2px dashed #2a7269;
+  outline-offset: 1px;
+}
+
+.riu17-root .riu17-status {
+  position: absolute;
+  inset: 45% 4% auto;
+  text-align: center;
+  font-size: 15px;
+  color: var(--r17-ink);
+  z-index: 6;
+}
+
+.riu17-root .riu17-status[hidden] {
+  display: none !important;
+}
+
+.riu17-root .riu17-book-plate {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 7px 24px rgba(101, 56, 34, 0.1);
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--r17-bg);
+}
+
+.riu17-root .riu17-book-plate:not(.hush) {
+  cursor: pointer;
+}
+
+.riu17-root .riu17-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.riu17-root .riu17-caption {
+  position: absolute;
+  pointer-events: none;
+  top: 18%;
+  width: 42%;
+  left: 2%;
+  text-align: center;
+  text-shadow: 0 1px 4px #fff9e5;
+  z-index: 5;
+}
+
+.riu17-root .riu17-name {
+  font-size: clamp(11px, 1.08cqw, 20px);
+  letter-spacing: 0.32em;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  justify-content: center;
+  margin: 0 auto;
+  transition: opacity 370ms;
+}
+
+.riu17-root .riu17-name::before,
+.riu17-root .riu17-name::after {
+  content: "";
+  width: 1.75em;
+  height: 1px;
+  background: #eacc85;
+}
+
+.riu17-root .riu17-title {
+  font-size: 3.75cqw;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  margin: 0.35em 0 0.38em;
+  transition: opacity 370ms;
+}
+
+.riu17-root .riu17-say {
+  font-size: clamp(13px, 1.62cqw, 34px);
+  letter-spacing: 0.16em;
+  min-height: 1.65em;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.riu17-root .riu17-book-plate.hush .riu17-name,
+.riu17-root .riu17-book-plate.hush .riu17-title {
+  opacity: 0;
+}
+
+.riu17-root .riu17-book-plate.invite .riu17-say {
+  font-size: clamp(15px, 2.46cqw, 48px);
+  letter-spacing: 0.115em;
+  white-space: nowrap;
+  transform: translateY(-4.8cqw);
+  color: #643418;
+  text-shadow: 0 1px 4px #fff9e5, 0 0 1.5em rgba(255, 227, 167, 0.33);
+  animation: r17-reveal 550ms ease-out both;
+}
+
+/* Portrait layout aligned with v17.1 preview/index.html */
+.riu17-root .riu17-book-plate.tall .riu17-caption {
+  top: 7%;
+  width: 100%;
+  left: 0;
+}
+
+.riu17-root .riu17-book-plate.tall .riu17-name {
+  font-size: clamp(12px, 3.15cqw, 22px);
+}
+
+.riu17-root .riu17-book-plate.tall .riu17-title {
+  font-size: 7.4cqw;
+  margin: 0.16em 0 0.2em;
+}
+
+.riu17-root .riu17-book-plate.tall .riu17-say {
+  font-size: 4.5cqw;
+}
+
+.riu17-root .riu17-book-plate.tall.invite .riu17-say {
+  font-size: 5.55cqw;
+  position: absolute;
+  top: 3cqw;
+  width: 100%;
+  transform: none;
+}
+
+.riu17-root .riu17-hit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 18cqw;
+  height: 7cqw;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.riu17-root .riu17-hit[hidden] {
+  display: none !important;
+}
+
+.riu17-root .riu17-hit i {
+  display: block;
+  border-radius: 50%;
+  width: 88%;
+  aspect-ratio: 3.8;
+  align-self: center;
+  border: 1.6px solid #fffeef;
+  box-shadow: 0 0 7px rgba(255, 243, 153, 0.4), inset 0 0 6px #ffe693;
+  animation: r17-invite 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.riu17-root .riu17-book-plate.tall .riu17-hit {
+  width: 40cqw;
+  height: 16cqw;
+}
+
+.riu17-root .riu17-again {
+  position: absolute;
+  left: auto;
+  top: auto;
+  bottom: 5.3%;
+  right: 2.5%;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  transform: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--r17-ink);
+  background: rgba(255, 255, 233, 0.925);
+  border: 1px solid rgba(137, 100, 53, 0.27);
+  box-shadow: 0 2px 6px rgba(117, 71, 43, 0.125);
+  z-index: 9;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: r17-reveal 0.8s ease-out both;
+}
+
+.riu17-root .riu17-again[hidden] {
+  display: none !important;
+}
+
+.riu17-root .riu17-again span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes r17-invite {
+  0%, 15% { transform: scale(0.5); opacity: 0; }
+  31% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+@keyframes r17-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Bridge below v17.1 stage leading to Riu profile, related works & game */
+.riu17-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #eee1c8 0%, #f6ebd5 48%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.riu17-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #653b20;
+  opacity: 0.56;
+  transform: translateY(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.resident-article[data-story-ended="true"] .riu17-bridge-cue {
+  opacity: 0.94;
+  transform: none;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .riu17-root .riu17-caption {
+    top: 18%;
+  }
+
+  .riu17-root .riu17-title {
+    margin: 0.12em 0;
+  }
+
+  .riu17-root .riu17-name {
+    font-size: 1.45cqw;
+  }
+
+  .riu17-root .riu17-say {
+    font-size: 2cqw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riu17-root .riu17-hit i {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  .riu17-root .riu17-caption *,
+  .riu17-root .riu17-again,
+  .riu17-root .riu17-book-plate.invite .riu17-say {
+    transition: none;
+    animation: none;
+  }
+}
