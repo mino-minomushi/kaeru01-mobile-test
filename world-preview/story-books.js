@@ -20,7 +20,8 @@
                "v8"   = v8 portrait/landscape edition ("雨がやんだのは、どこ？")
                "v4"   = legacy v4 edition ("ぽん、ぽん。")
                false  = conventional short-story fallback
-     - azuri:  "v9"   = v9 portrait/landscape edition ("地図にかけない星")
+     - azuri:  "v16"  = v16 canvas firefly edition ("ほたるび")
+               "v9"   = v9 portrait/landscape edition ("地図にかけない星")
                "v4"   = legacy v4 edition ("昨日のあの子")
                false  = conventional short-story fallback
      - Remaining resident (riu) remains on its unchanged v4 implementation.
@@ -30,7 +31,7 @@
     minawa: "v13",
     frosh: "v14",
     tsuyu: "v15",
-    azuri: "v9",
+    azuri: "v16",
     riu: true
   };
 
@@ -137,6 +138,18 @@
       "大きな雨粒が、葉っぱをぽん、ぽん。\n梅雨は目を閉じて、その音を聞いています。\nそばにいると、ジウまでのんびりしてしまいます。",
       "雨脚が弱まって、「ぽん」から次の「ぽん」までがずいぶん長くなりました。",
       "待ちきれずにジウが小声で「ぽん」。\n梅雨の肩が、くすくす揺れました。"
+    ])
+  });
+
+  /* Canonical v16 Azuri metadata (keeps content.json untouched for instant v9/v4/false rollback) */
+  const AZURI_V16_DATA = Object.freeze({
+    title: "ほたるび",
+    paragraphs: Object.freeze([
+      "「……おいで。」",
+      "夜の泉。アズリが、ほたるにそっと指をさしだしている。",
+      "ほたるが、アズリの指先へ。",
+      "指先のほたるが、ふわっと光る。アズリと目が合う。",
+      "「……ちいさな、お星さま。」"
     ])
   });
 
@@ -605,6 +618,7 @@
     if (id === "frosh" && v === "v7") return "v7";
     if (id === "tsuyu" && v === "v15") return "v15";
     if (id === "tsuyu" && v === "v8") return "v8";
+    if (id === "azuri" && v === "v16") return "v16";
     if (id === "azuri" && v === "v9") return "v9";
     return STORY_BEATS[id] ? "v4" : false;
   }
@@ -667,6 +681,12 @@
       return Object.assign({}, person, {
         title: TSUYU_V4_LEGACY.title,
         paragraphs: TSUYU_V4_LEGACY.paragraphs
+      });
+    }
+    if (id === "azuri" && STORY_BOOK_ENABLED.azuri === "v16") {
+      return Object.assign({}, person, {
+        title: AZURI_V16_DATA.title,
+        paragraphs: AZURI_V16_DATA.paragraphs
       });
     }
     if (id === "azuri" && (STORY_BOOK_ENABLED.azuri === "v4" || STORY_BOOK_ENABLED.azuri === true)) {
@@ -7804,6 +7824,619 @@
     };
   }
 
+  /* ==========================================================================
+     Azuri v16 Full-Stage Canvas Picture Book ("ほたるび")
+     Canonical spec: v16_spec/Muse_Jiu_World_v16/00_START_HERE.md, source/cues.json & preview/index.html
+     ========================================================================== */
+  function mountAzuriV16(hostEl, opts) {
+    const {
+      id = "azuri",
+      resolveAsset = rel => assetUrl(rel),
+      onFinished,
+      onReset
+    } = opts || {};
+
+    if (!hostEl) return null;
+
+    const BASE = "stories/azuri_v16/";
+    const a16Src = name => resolveAsset(BASE + name);
+
+    // Exact canonical coordinates, assets and cues from v16_spec/Muse_Jiu_World_v16/source/cues.json & preview/index.html
+    const C = {
+      w: {
+        base: "w.webp",
+        look: "w-side.webp",
+        blink: "w-blink.webp",
+        at: [266, 250],
+        start: [1271, 485],
+        tip: [901, 387],
+        size: 1.39,
+        water: 690
+      },
+      v: {
+        base: "v.webp",
+        look: "v-side.webp",
+        blink: "v-blink.webp",
+        at: [182, 770],
+        start: [787, 655],
+        tip: [760, 885],
+        size: 1.34,
+        water: 1152
+      }
+    };
+
+    const WAIT_SAY = "「……おいで。」";
+    const END_SAY = "「……ちいさな、お星さま。」";
+    const WAIT_DESC = "夜の泉。アズリが、ほたるにそっと指をさしだしている。";
+    const PLAY_DESC = "ほたるが、アズリの指先へ。";
+    const END_DESC = "指先のほたるが、ふわっと光る。アズリと目が合う。";
+    const LANDING_T = 2.48;
+    const CLOSE_EYES_T = 3.47;
+    const OPEN_EYES_T = 3.68;
+    const REVEAL_T = 3.96;
+    const COMPLETE_T = 5.84;
+
+    hostEl.innerHTML =
+      '<div class="azuri16-root" data-azuri-v16="true">' +
+        '<div class="azuri16-stage" data-a16="stage">' +
+          sbTopBarMarkup({ soundAttr: 'data-a16="sound"', soundLabelAttr: 'data-a16="sound-label"', dark: true }) +
+          '<div class="azuri16-status" data-a16="note" role="status">雨の泉　　アズリ</div>' +
+          '<section class="azuri16-book-plate" data-a16="book" aria-labelledby="azuri16-title">' +
+            '<canvas class="azuri16-art" data-a16="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
+            '<div class="azuri16-caption">' +
+              '<div class="azuri16-name">雨の泉　アズリ</div>' +
+              '<h1 class="azuri16-title" id="azuri16-title">ほたるび</h1>' +
+              '<p class="azuri16-say" data-a16="say" aria-live="polite">' + WAIT_SAY + "</p>" +
+            "</div>" +
+            '<button type="button" class="azuri16-hit" data-a16="hit" aria-label="ほたるにふれる"><i></i></button>' +
+            '<button type="button" class="azuri16-again" data-a16="again" title="もう一度" hidden>' +
+              '<svg class="azuri16-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>' +
+              "<span>もう一度</span>" +
+            "</button>" +
+          "</section>" +
+          sbBottomBarMarkup({ id, dark: true }) +
+        "</div>" +
+      "</div>";
+
+    const chrome = bindStoryChrome(hostEl, { onReplay: () => reset(true) });
+
+    const q = key => hostEl.querySelector('[data-a16="' + key + '"]');
+    const stageEl = q("stage");
+    const bookEl = q("book");
+    const artEl = q("art");
+    const ctx = artEl.getContext("2d");
+    const sayEl = q("say");
+    const hitBtn = q("hit");
+    const againBtn = q("again");
+    const soundBtn = q("sound");
+    const soundLabel = q("sound-label");
+    const noteEl = q("note");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const cap = x => Math.min(1, Math.max(0, x));
+    const smooth = x => cap(x) ** 2 * (3 - 2 * cap(x));
+
+    const files = {};
+    function loadImage(name) {
+      if (files[name]) return files[name];
+      const promise = new Promise((resolve, reject) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          if (typeof im.decode === "function") {
+            im.decode().then(() => resolve(im), () => resolve(im));
+          } else {
+            resolve(im);
+          }
+        };
+        im.onerror = () => {
+          delete files[name];
+          reject(new Error("Image load failed: " + name));
+        };
+        im.src = a16Src(name);
+      });
+      files[name] = promise;
+      return promise;
+    }
+
+    let destroyed = false;
+    let shown = true;
+    let state = "ready";
+    let scene = null;
+    let currentKey = "";
+    let generation = 0;
+    let elapsed = 0;
+    let raf = 0;
+    let last = 0;
+    let speaker = null;
+    let enabled = Boolean(
+      window.__springUI &&
+      typeof window.__springUI.isAudioEnabled === "function" &&
+      window.__springUI.isAudioEnabled()
+    );
+    let sources = [];
+    let lit = false;
+    let finished = false;
+    let finishedFired = false;
+    let keyboard = false;
+    let audibleNoteCount = 0;
+    let lastFace = "side";
+    let stageObserver = null;
+    let stageResizeObserver = null;
+    const isActiveView = () => !destroyed && shown && !document.hidden;
+
+    function syncSoundUI() {
+      if (!soundBtn) return;
+      soundBtn.setAttribute("aria-pressed", String(enabled));
+      soundBtn.setAttribute(
+        "aria-label",
+        enabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます"
+      );
+      if (soundLabel) {
+        soundLabel.textContent = enabled ? "on" : "off";
+      }
+    }
+    syncSoundUI();
+
+    function unlockAudio() {
+      if (!enabled) return false;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!speaker) speaker = new AudioCtx();
+        if (speaker.state === "suspended") speaker.resume().catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function stopSound() {
+      for (const s of sources) {
+        try { s.stop(); } catch {}
+      }
+      sources = [];
+    }
+
+    function closeSound() {
+      stopSound();
+      if (!speaker) return;
+      const prev = speaker;
+      speaker = null;
+      try { prev.close().catch(() => {}); } catch {}
+    }
+
+    function note(f1, f2, len, vol, offset = 0) {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      const a = speaker;
+      const t = a.currentTime + offset;
+      const g = a.createGain();
+      const osc = a.createOscillator();
+      audibleNoteCount++;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f1, t);
+      osc.frequency.exponentialRampToValueAtTime(f2, t + len * 0.62);
+      g.gain.setValueAtTime(0.00001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.00001, t + len);
+      osc.connect(g);
+      g.connect(a.destination);
+      osc.onended = () => { sources = sources.filter(x => x !== osc); };
+      sources.push(osc);
+      osc.start(t);
+      osc.stop(t + len + 0.01);
+    }
+
+    function confirmFinishedOnce() {
+      if (destroyed || finishedFired || !scene) return;
+      finishedFired = true;
+      bookEl.dataset.finished = "true";
+      if (typeof onFinished === "function") onFinished(id);
+      document.dispatchEvent(new CustomEvent("pond-story-finished", { detail: { id } }));
+    }
+
+    function glow(x, y, r, a, squash = 1) {
+      if (a <= 0) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, squash);
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = cap(a);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      for (const [n, c] of [
+        [0, "#fffeca"],
+        [0.12, "#fff983ec"],
+        [0.3, "#ffe947a6"],
+        [0.55, "#ffc73747"],
+        [1, "#ffad2400"]
+      ]) {
+        g.addColorStop(n, c);
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, 2 * r, 2 * r);
+      ctx.restore();
+    }
+
+    function leafOval(x, y, w, h, a, fill, edge, weight = 0.7) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, w, h, a, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (edge) {
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = weight;
+        ctx.stroke();
+      }
+    }
+
+    function firefly(t) {
+      const { p } = scene;
+      const { tip, start } = p;
+      const quiet = calm.matches;
+      const f = quiet ? Number(t >= LANDING_T) : smooth((t - 0.14) / (LANDING_T - 0.14));
+      const arc = Math.sin(f * Math.PI);
+      const s = p.size;
+      const x = start[0] + (tip[0] - start[0]) * f + arc * s * 18;
+      const y = start[1] + (tip[1] - start[1]) * f - arc * s * (54 + 30 * f) + s * 18 * Math.sin(f * Math.PI * 2);
+      const wings = quiet ? 1 - f : 1 - smooth((t - LANDING_T + 0.12) / 0.27);
+      const pulse = quiet ? 0.86 : 0.78 + 0.17 * Math.cos(t * 5.8);
+      const light =
+        (1 - smooth((t - 1.83) / 0.67)) * pulse +
+        smooth((t - LANDING_T - 0.02) / 0.72) * (1 - 0.38 * smooth((t - 3.36) / 1.48));
+      const size = s * (0.87 + 0.13 * f);
+
+      if (f < 0.48) glow(x, p.water, 58 * s, 0.34 * light * (1 - f / 0.48), 0.12);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      ctx.rotate((-0.28 + 0.16 * Math.sin(f * Math.PI * 3)) * (1 - f) - 0.36 * f);
+      // The six feet meet the pad of the finger at y=0.
+      ctx.translate(0, -10);
+      glow(11, -1, 111, light * 0.88);
+      if (f > 0.94) glow(-1, 9, 49, light * 0.33);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      function pen(col, width, pts) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.stroke();
+      }
+      for (let i = -1; i <= 1; i++) {
+        pen("#514341", 1.05, [[i * 5 - 1, 3], [i * 7 + 1, 7], [i * 9 + 2, 9]]);
+        pen("#312432", 1.2, [[i * 5 - 2, 3], [i * 7 - 3, 8], [i * 9 - 4, 10]]);
+      }
+      pen("#493343", 1, [[-12, -3], [-16, -8], [-20, -9]]);
+      pen("#493343", 1, [[-12, -2], [-19, -5], [-21, -4]]);
+      leafOval(4, 0, 13, 5.9, -0.04, "#423447", "#ffebae");
+      leafOval(13, 0, 8.7, 5.7, -0.07, "#fff4a0", "#ffdd54", 1.3);
+      leafOval(-11, 0, 4.8, 4.3, 0, "#211e32", "#edc794");
+      leafOval(-12.5, -1.6, 1, 1, 0, "#fff2da");
+      leafOval(-6, -1, 5.2, 5.7, 0.12, "#c35032", "#ffdf98");
+      leafOval(-6, -3, 2.8, 2.1, 0.1, "#482c39");
+      if (wings > 0) {
+        const fl = quiet ? 0.6 : 0.5 + 0.49 * Math.cos(50 * t);
+        for (const h of [0.62, 1]) {
+          ctx.save();
+          ctx.translate(-4, -2);
+          ctx.rotate(-wings * (0.42 + 0.82 * fl) * h);
+          leafOval(12, -1, 12.7, 3.7, 0, "#ffefbaaf", "#fff8d4", 0.85);
+          pen("#fff8d0", 0.7, [[0, 0], [11, -1], [20, -1]]);
+          ctx.restore();
+        }
+      }
+      leafOval(3, -3, 10.7, 4.6, -0.04 - 0.34 * wings, "#252945", "#ffedbd", 0.83);
+      leafOval(2, -5, 5.1, 0.67, -0.05 - 0.34 * wings, "#797994");
+      glow(15, 0, 32, light);
+      glow(15, 0, 13, light);
+      ctx.restore();
+    }
+
+    function paint() {
+      if (!scene || !ctx) return;
+      const { p, bg, side, blink } = scene;
+      const t = elapsed;
+      ctx.drawImage(bg, 0, 0);
+      if (t < CLOSE_EYES_T) {
+        ctx.drawImage(side, p.at[0], p.at[1]);
+        lastFace = "side";
+      } else if (t < OPEN_EYES_T) {
+        ctx.drawImage(blink, p.at[0], p.at[1]);
+        lastFace = "blink";
+      } else {
+        lastFace = "reader";
+      }
+      firefly(t);
+    }
+
+    function finishImmediate() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = COMPLETE_T;
+      lit = true;
+      finished = true;
+      state = "done";
+      hitBtn.hidden = true;
+      againBtn.hidden = false;
+      bookEl.classList.add("hush", "invite");
+      sayEl.textContent = END_SAY;
+      artEl.setAttribute("aria-label", END_DESC);
+      paint();
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("azuri:end", { bubbles: true }));
+    }
+
+    function frame(now) {
+      if (destroyed || state !== "play" || !isActiveView()) {
+        raf = 0;
+        return;
+      }
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (last) {
+        elapsed += Math.max(0, Math.min(0.085, (now - last) / 1000));
+      }
+      last = now;
+      paint();
+      if (elapsed >= LANDING_T + 0.21 && !lit) {
+        lit = true;
+        note(987.77, 987.77, 1.75, 0.043);
+        note(1480, 1480, 1.5, 0.016, 0.07);
+        note(1975.53, 1975.53, 1.1, 0.014, 0.15);
+      }
+      if (elapsed >= REVEAL_T && !finished) {
+        finished = true;
+        bookEl.classList.add("invite");
+        artEl.setAttribute("aria-label", END_DESC);
+        sayEl.textContent = END_SAY;
+      }
+      if (elapsed < COMPLETE_T) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      raf = 0;
+      state = "done";
+      againBtn.hidden = false;
+      if (keyboard) {
+        againBtn.focus({ preventScroll: true });
+        keyboard = false;
+      }
+      bookEl.dispatchEvent(new CustomEvent("azuri:end", { bubbles: true }));
+    }
+
+    async function fit() {
+      if (destroyed) return;
+      const token = ++generation;
+      const { w, h } = sbStageViewportSize(stageEl);
+      if (!w || !h) return;
+      const key = h > w ? "v" : "w";
+      const p = C[key];
+      try {
+        const [bg, side, blink] = await Promise.all(
+          [p.base, p.look, p.blink].map(loadImage)
+        );
+        if (token !== generation || destroyed) return;
+        scene = { p, bg, side, blink };
+        currentKey = key;
+        const scale = Math.min(w / bg.width, h / bg.height);
+        artEl.width = bg.width;
+        artEl.height = bg.height;
+        bookEl.style.width = scale * bg.width + "px";
+        bookEl.style.height = scale * bg.height + "px";
+        bookEl.classList.toggle("tall", key === "v");
+        hitBtn.style.left = (100 * p.start[0]) / bg.width + "%";
+        hitBtn.style.top = (100 * p.start[1]) / bg.height + "%";
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        paint();
+        bookEl.style.visibility = "visible";
+        noteEl.hidden = true;
+      } catch {
+        if (token === generation && !destroyed) {
+          noteEl.hidden = false;
+          noteEl.textContent = "絵を読み込めませんでした。もう一度開いてください。";
+        }
+      }
+    }
+
+    function play(ev) {
+      if (destroyed || !scene || state !== "ready") return;
+      keyboard = Boolean(ev && ev.detail === 0);
+      if (calm.matches) {
+        finishImmediate();
+        return;
+      }
+      if (enabled) unlockAudio();
+      stopSound();
+      state = "play";
+      hitBtn.hidden = true;
+      againBtn.hidden = true;
+      chrome.setEnded(false);
+      bookEl.classList.add("hush");
+      sayEl.textContent = "";
+      artEl.setAttribute("aria-label", PLAY_DESC);
+      last = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function reset(focusHit) {
+      if (destroyed) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stopSound();
+      elapsed = 0;
+      lit = false;
+      finished = false;
+      state = "ready";
+      keyboard = false;
+      againBtn.hidden = true;
+      chrome.setEnded(false);
+      bookEl.classList.remove("hush", "invite");
+      hitBtn.hidden = false;
+      sayEl.textContent = WAIT_SAY;
+      artEl.setAttribute("aria-label", WAIT_DESC);
+      paint();
+      if (typeof onReset === "function") onReset(id);
+      if (focusHit) hitBtn.focus({ preventScroll: true });
+    }
+
+    function onAgainActivate(ev) {
+      if (destroyed || state === "play") return;
+      reset(Boolean(ev && ev.detail === 0));
+    }
+
+    function onBookClick(ev) {
+      if (ev.target === bookEl) play(ev);
+    }
+
+    function onSoundClick() {
+      if (destroyed) return;
+      const next = !enabled;
+      if (next) {
+        enabled = true;
+        if (!unlockAudio()) {
+          enabled = false;
+          if (window.__springUI && typeof window.__springUI.setAudioEnabled === "function") {
+            window.__springUI.setAudioEnabled(false);
+          }
+          soundBtn.hidden = true;
+          return;
+        }
+      } else {
+        enabled = false;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+      }
+      if (window.__springUI && typeof window.__springUI.setAudioEnabled === "function") {
+        window.__springUI.setAudioEnabled(enabled);
+      }
+      syncSoundUI();
+    }
+
+    function syncVisibility() {
+      if (destroyed) return;
+      if (!isActiveView()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        stopSound();
+        if (speaker) speaker.suspend().catch(() => {});
+        return;
+      }
+      if (enabled && speaker) speaker.resume().catch(() => {});
+      if (state === "play" && scene) {
+        last = performance.now();
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    const onAzuriEnd = () => {
+      chrome.setEnded(true);
+      confirmFinishedOnce();
+    };
+    const onVisChange = () => syncVisibility();
+    const onPageHide = () => { shown = false; syncVisibility(); };
+    const onPageShow = () => { shown = true; syncVisibility(); };
+    const onResize = () => fit();
+    const onCalmChange = () => {
+      if (destroyed) return;
+      if (calm.matches && state === "play" && scene) {
+        finishImmediate();
+      }
+    };
+
+    if ("IntersectionObserver" in window) {
+      stageObserver = new IntersectionObserver(entries => {
+        if (destroyed || !entries || !entries[0]) return;
+        const entry = entries[0];
+        shown = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncVisibility();
+      }, { threshold: [0, 0.35] });
+      stageObserver.observe(stageEl);
+    }
+
+    if (window.ResizeObserver) {
+      stageResizeObserver = new ResizeObserver(() => fit());
+      stageResizeObserver.observe(stageEl);
+    }
+
+    const unbindHit = bindSafeTap(hitBtn, e => play(e));
+    const unbindAgain = bindSafeTap(againBtn, e => onAgainActivate(e));
+    bookEl.addEventListener("click", onBookClick);
+    bookEl.addEventListener("azuri:end", onAzuriEnd);
+    soundBtn.addEventListener("click", onSoundClick);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("resize", onResize);
+    if (typeof calm.addEventListener === "function") calm.addEventListener("change", onCalmChange);
+
+    fit();
+
+    return {
+      getState: () => ({
+        id,
+        mode: "v16",
+        state,
+        elapsed,
+        face: lastFace,
+        orientation: currentKey,
+        enabled,
+        hasAudioContext: Boolean(speaker),
+        audioState: speaker ? speaker.state : "none",
+        shown,
+        lit,
+        audibleNoteCount,
+        finished,
+        finishedFired,
+        say: sayEl.textContent,
+        hush: bookEl.classList.contains("hush"),
+        invite: bookEl.classList.contains("invite"),
+        hitHidden: hitBtn.hidden,
+        againHidden: againBtn.hidden,
+        ready: Boolean(scene)
+      }),
+      play: () => play({ detail: 1 }),
+      reset: () => reset(false),
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        closeSound();
+        if (stageObserver) {
+          stageObserver.disconnect();
+          stageObserver = null;
+        }
+        if (stageResizeObserver) {
+          stageResizeObserver.disconnect();
+          stageResizeObserver = null;
+        }
+        unbindHit();
+        unbindAgain();
+        chrome.destroy();
+        bookEl.removeEventListener("click", onBookClick);
+        bookEl.removeEventListener("azuri:end", onAzuriEnd);
+        soundBtn.removeEventListener("click", onSoundClick);
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("resize", onResize);
+        if (typeof calm.removeEventListener === "function") calm.removeEventListener("change", onCalmChange);
+      }
+    };
+  }
+
   function mountStoryBook(hostEl, opts) {
     const {
       id,
@@ -7854,7 +8487,10 @@
       return mountTsuyuV8(hostEl, opts);
     }
 
-    // Route Azuri to v9 edition when enabled; flip STORY_BOOK_ENABLED.azuri to "v4" or false to roll back
+    // Route Azuri to v16 or v9 edition; flip STORY_BOOK_ENABLED.azuri to "v9", "v4" or false to roll back
+    if (id === "azuri" && getMode(id) === "v16") {
+      return mountAzuriV16(hostEl, opts);
+    }
     if (id === "azuri" && getMode(id) === "v9") {
       return mountAzuriV9(hostEl, opts);
     }

@@ -6801,3 +6801,334 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Azuri v16 Full-Stage Canvas Picture Book ("ほたるび")
+   Strictly scoped inside .azuri16-host / .azuri16-root / .azuri16-bridge
+   Canonical spec: v16_spec/Muse_Jiu_World_v16/00_START_HERE.md, source/cues.json & preview/index.html
+   ========================================================================== */
+.azuri16-host {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.azuri16-root {
+  --a16-ink: #fff3ce;
+  --a16-bg: #080f27;
+  position: relative;
+  width: 100%;
+  color: var(--a16-ink);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  letter-spacing: 0.06em;
+}
+
+.azuri16-root .azuri16-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #203967, #060d20);
+  isolation: isolate;
+}
+
+.azuri16-root .azuri16-icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+.azuri16-root .azuri16-book-plate button:focus-visible {
+  outline: 2px dashed #fff0ba;
+  outline-offset: 1px;
+}
+
+.azuri16-root .azuri16-status {
+  position: absolute;
+  inset: 45% 4% auto;
+  text-align: center;
+  font-size: 15px;
+  color: var(--a16-ink);
+  z-index: 6;
+}
+
+.azuri16-root .azuri16-status[hidden] {
+  display: none !important;
+}
+
+.azuri16-root .azuri16-book-plate {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 7px 24px rgba(101, 56, 34, 0.1);
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--a16-bg);
+}
+
+.azuri16-root .azuri16-book-plate:not(.hush) {
+  cursor: pointer;
+}
+
+.azuri16-root .azuri16-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.azuri16-root .azuri16-caption {
+  position: absolute;
+  pointer-events: none;
+  top: 20%;
+  width: 42%;
+  left: 55%;
+  text-align: center;
+  text-shadow: 0 1px 4px #041436;
+  z-index: 5;
+}
+
+.azuri16-root .azuri16-name {
+  font-size: clamp(11px, 1.08cqw, 20px);
+  letter-spacing: 0.32em;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  justify-content: center;
+  margin: 0 auto;
+  transition: opacity 370ms;
+}
+
+.azuri16-root .azuri16-name::before,
+.azuri16-root .azuri16-name::after {
+  content: "";
+  width: 1.75em;
+  height: 1px;
+  background: #eacc85;
+}
+
+.azuri16-root .azuri16-title {
+  font-size: 3.75cqw;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  margin: 0.35em 0 0.38em;
+  transition: opacity 370ms;
+}
+
+.azuri16-root .azuri16-say {
+  font-size: clamp(13px, 1.62cqw, 34px);
+  letter-spacing: 0.16em;
+  min-height: 1.65em;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.azuri16-root .azuri16-book-plate.hush .azuri16-name,
+.azuri16-root .azuri16-book-plate.hush .azuri16-title {
+  opacity: 0;
+}
+
+.azuri16-root .azuri16-book-plate.invite .azuri16-say {
+  font-size: clamp(15px, 2.46cqw, 48px);
+  letter-spacing: 0.115em;
+  white-space: nowrap;
+  transform: translateY(-4.8cqw);
+  color: #fff4c8;
+  text-shadow: 0 1px 4px #041436, 0 0 1.5em rgba(255, 227, 167, 0.33);
+  animation: a16-reveal 550ms ease-out both;
+}
+
+/* Portrait layout aligned with v16 preview/index.html */
+.azuri16-root .azuri16-book-plate.tall .azuri16-caption {
+  top: 9%;
+  width: 100%;
+  left: 0;
+}
+
+.azuri16-root .azuri16-book-plate.tall .azuri16-name {
+  font-size: clamp(12px, 3.15cqw, 22px);
+}
+
+.azuri16-root .azuri16-book-plate.tall .azuri16-title {
+  font-size: 7.4cqw;
+  margin: 0.16em 0 0.2em;
+}
+
+.azuri16-root .azuri16-book-plate.tall .azuri16-say {
+  font-size: 4.5cqw;
+}
+
+.azuri16-root .azuri16-book-plate.tall.invite .azuri16-say {
+  font-size: 5.55cqw;
+  transform: translateY(-3cqw);
+}
+
+.azuri16-root .azuri16-hit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 10cqw;
+  height: 8cqw;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.azuri16-root .azuri16-hit[hidden] {
+  display: none !important;
+}
+
+.azuri16-root .azuri16-hit i {
+  display: block;
+  border-radius: 50%;
+  width: 56%;
+  aspect-ratio: 1;
+  align-self: center;
+  border: 1.6px solid #fffeef;
+  box-shadow: 0 0 7px rgba(255, 243, 153, 0.4), inset 0 0 6px #ffe693;
+  animation: a16-invite 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.azuri16-root .azuri16-book-plate.tall .azuri16-hit {
+  width: 21cqw;
+  height: 21cqw;
+}
+
+.azuri16-root .azuri16-again {
+  position: absolute;
+  left: auto;
+  top: auto;
+  bottom: 5.3%;
+  right: 2.5%;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  transform: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--a16-ink);
+  background: rgba(12, 35, 73, 0.79);
+  border: 1px solid rgba(255, 239, 187, 0.38);
+  box-shadow: 0 2px 6px rgba(117, 71, 43, 0.13);
+  z-index: 9;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: a16-reveal 0.8s ease-out both;
+}
+
+.azuri16-root .azuri16-again[hidden] {
+  display: none !important;
+}
+
+.azuri16-root .azuri16-again span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes a16-invite {
+  0%, 15% { transform: scale(0.5); opacity: 0; }
+  31% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+@keyframes a16-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Bridge below v16 stage leading to Azuri profile & related works */
+.azuri16-bridge {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #060d20 0%, #2b3f68 34%, #a8b6ce 68%, #fcf5e6 100%);
+  padding: clamp(22px, 4svh, 46px) 22px clamp(8px, 1.8svh, 18px);
+  text-align: center;
+}
+
+.azuri16-bridge-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #243353;
+  text-shadow: 0 0 8px rgba(255, 248, 235, 0.9);
+  opacity: 0.62;
+  transform: translateY(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.resident-article[data-story-ended="true"] .azuri16-bridge-cue {
+  opacity: 0.96;
+  transform: none;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .azuri16-root .azuri16-caption {
+    top: 20%;
+  }
+
+  .azuri16-root .azuri16-title {
+    margin: 0.12em 0;
+  }
+
+  .azuri16-root .azuri16-name {
+    font-size: 1.45cqw;
+  }
+
+  .azuri16-root .azuri16-say {
+    font-size: 2cqw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .azuri16-root .azuri16-hit i {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  .azuri16-root .azuri16-caption *,
+  .azuri16-root .azuri16-again,
+  .azuri16-root .azuri16-book-plate.invite .azuri16-say {
+    transition: none;
+    animation: none;
+  }
+}
