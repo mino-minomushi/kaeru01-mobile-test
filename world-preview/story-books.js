@@ -368,6 +368,79 @@
 
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
+  const SB_MENU_SVG =
+    '<svg class="sb-menu-icon" viewBox="0 0 24 14" width="24" height="14" aria-hidden="true" focusable="false">' +
+      '<line x1="1" y1="3" x2="23" y2="3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<line x1="1" y1="11" x2="23" y2="11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+    "</svg>";
+
+  function sbTopBarMarkup({ soundAttr = "", soundLabelAttr = "", dark = false } = {}) {
+    const cls = dark ? "sb-topbar sb-on-dark" : "sb-topbar";
+    const audioOn = !soundAttr && window.__springUI && typeof window.__springUI.isAudioEnabled === "function"
+      ? window.__springUI.isAudioEnabled()
+      : false;
+    const btnAttr = soundAttr ? soundAttr : 'data-sb-audio="true"';
+    const lblAttr = soundLabelAttr ? soundLabelAttr : 'data-sb-audio-label="true"';
+    return (
+      '<header class="' + cls + '">' +
+        '<a class="sb-brand" href="#spring">Ama Yadori</a>' +
+        '<div class="sb-top-actions">' +
+          '<button type="button" class="sb-text-btn sb-audio-btn" ' + btnAttr + ' aria-pressed="' + String(audioOn) + '" aria-label="' + (audioOn ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます") + '">' +
+            '<span class="sb-audio-ja">音</span>' +
+            '<span class="sb-audio-state" ' + lblAttr + '>' + (audioOn ? "on" : "off") + "</span>" +
+          "</button>" +
+          '<button type="button" class="sb-icon-btn sb-menu-btn" data-sb-menu="true" aria-expanded="false" aria-controls="spring-toc-dialog" aria-label="目次を開く">' +
+            SB_MENU_SVG +
+          "</button>" +
+        "</div>" +
+      "</header>"
+    );
+  }
+
+  function sbBottomBarMarkup({ extraRight = "", dark = false } = {}) {
+    const cls = dark ? "sb-bottombar sb-on-dark" : "sb-bottombar";
+    return (
+      '<nav class="' + cls + '" aria-label="絵本の移動">' +
+        '<a class="sb-text-btn sb-back-link" href="#spring">← 泉にもどる</a>' +
+        '<div class="sb-bottom-right">' +
+          extraRight +
+          '<a class="sb-text-btn sb-toc-link" href="#index">目次</a>' +
+        "</div>" +
+      "</nav>"
+    );
+  }
+
+  function bindStoryChrome(root) {
+    if (!root) return;
+    const menuBtn = root.querySelector('[data-sb-menu="true"]');
+    if (menuBtn) {
+      menuBtn.onclick = () => {
+        if (window.__springUI && typeof window.__springUI.openToc === "function") {
+          window.__springUI.openToc(menuBtn);
+        } else {
+          location.hash = "#index";
+        }
+      };
+    }
+    const fallbackAudioBtn = root.querySelector('[data-sb-audio="true"]');
+    if (fallbackAudioBtn) {
+      const lbl = root.querySelector('[data-sb-audio-label="true"]');
+      fallbackAudioBtn.onclick = () => {
+        const ui = window.__springUI;
+        const next = ui && typeof ui.isAudioEnabled === "function"
+          ? !ui.isAudioEnabled()
+          : fallbackAudioBtn.getAttribute("aria-pressed") !== "true";
+        if (ui && typeof ui.setAudioEnabled === "function") ui.setAudioEnabled(next);
+        fallbackAudioBtn.setAttribute("aria-pressed", String(next));
+        fallbackAudioBtn.setAttribute(
+          "aria-label",
+          next ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます"
+        );
+        if (lbl) lbl.textContent = next ? "on" : "off";
+      };
+    }
+  }
+
   function assetUrl(rel, resolver) {
     if (typeof resolver === "function") return resolver(rel);
     if (typeof images !== "undefined" && images && images[rel]) return images[rel];
@@ -1561,13 +1634,7 @@
     hostEl.innerHTML =
       '<div class="amane5-root" data-amane-v5="true">' +
         '<section class="amane5-stage" aria-label="雨音の絵本　とん、とん。だあれ？">' +
-          '<nav class="amane5-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="amane5-nav-right">' +
-              '<button type="button" data-am5="again" hidden>もう一度</button>' +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup() +
           '<div class="amane5-page" data-am5="page" data-n="0">' +
             '<div class="amane5-sheet is-active" data-am5="sheet-0" aria-hidden="false">' +
               picMarkup("amane5-base-pic", "amane-01.webp", "amane-01-v.webp", "夕暮れの葉っぱに、雨音が人差し指を近づけています。", 'fetchpriority="high" decoding="async" data-am5-img="s0"') +
@@ -1610,8 +1677,11 @@
             '<button type="button" class="amane5-touch" data-am5="touch" aria-label="雨音の指先の下の葉をたたく"></button>' +
             '<span class="amane5-sr" data-am5="sr" role="status" aria-live="polite"></span>' +
           "</div>" +
+          sbBottomBarMarkup({ extraRight: '<button type="button" class="sb-text-btn" data-am5="again" hidden>もう一度</button>' }) +
         "</section>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = k => hostEl.querySelector('[data-am5="' + k + '"]');
     const pageEl = q("page");
@@ -2063,14 +2133,7 @@
     hostEl.innerHTML =
       '<div class="minawa6-root" data-minawa-v6="true">' +
         '<section class="minawa6-stage" aria-label="水沫の絵本　ひとつぶのお花見">' +
-          '<nav class="minawa6-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="minawa6-nav-right">' +
-              '<button type="button" data-m6="again" hidden>もう一度</button>' +
-              '<button type="button" data-m6="to-book">全文を読む ↓</button>' +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup() +
           '<div class="minawa6-page" data-m6="page" data-n="0" data-step="wait">' +
             '<div class="minawa6-sheet" data-m6="sheet-0" aria-hidden="false">' +
               picMarkup("minawa6-base-pic", "minawa-01.webp", "minawa-01-v.webp", "たった一輪の桜を見上げる水沫。小さくたたんだ敷物から、おしりがはみ出ている。", 'fetchpriority="high" decoding="async" data-m6-img="s0"') +
@@ -2105,8 +2168,15 @@
             '<div class="minawa6-notice" data-m6="notice" role="status" hidden></div>' +
             '<span class="minawa6-sr" data-m6="sr" role="status" aria-live="polite"></span>' +
           "</div>" +
+          sbBottomBarMarkup({
+            extraRight:
+              '<button type="button" class="sb-text-btn" data-m6="again" hidden>もう一度</button>' +
+              '<button type="button" class="sb-text-btn" data-m6="to-book">全文を読む ↓</button>'
+          }) +
         "</section>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = k => hostEl.querySelector('[data-m6="' + k + '"]');
     const pageEl = q("page");
@@ -2601,14 +2671,7 @@
     hostEl.innerHTML =
       '<div class="frosh7-root" data-frosh-v7="true">' +
         '<section class="frosh7-stage" data-f7="stage" aria-label="フロッシュの触れる絵本　わたしが、いちばん？">' +
-          '<nav class="frosh7-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="frosh7-nav-right">' +
-              '<button type="button" data-f7="reset" hidden>もう一度</button>' +
-              '<button type="button" data-f7="to-book">全文を読む ↓</button>' +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup() +
           '<div class="frosh7-page" data-f7="page" data-page="1" data-step="start">' +
             '<div class="frosh7-sheet" data-f7="sheet-1" aria-hidden="false">' +
               picMarkup("frosh7-base-pic", "frosh-01.webp", "frosh-01-v.webp", "山の端に光がひとすじ。丘の上でフロッシュは両手を腰に当て、得意げに笑っています。", 'fetchpriority="high" decoding="async" data-f7-img="s1"') +
@@ -2639,8 +2702,15 @@
             '<div class="frosh7-notice" data-f7="notice" role="status" hidden></div>' +
             '<span class="frosh7-sr" data-f7="sr" role="status" aria-live="polite"></span>' +
           "</div>" +
+          sbBottomBarMarkup({
+            extraRight:
+              '<button type="button" class="sb-text-btn" data-f7="reset" hidden>もう一度</button>' +
+              '<button type="button" class="sb-text-btn" data-f7="to-book">全文を読む ↓</button>'
+          }) +
         "</section>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = k => hostEl.querySelector('[data-f7="' + k + '"]');
     const stageEl = q("stage");
@@ -3133,14 +3203,7 @@
     hostEl.innerHTML =
       '<div class="frosh71-root" data-frosh-v71="true">' +
         '<section class="frosh71-stage" data-f71="stage" aria-label="フロッシュの触れる絵本　わたしが、いちばん？">' +
-          '<nav class="frosh71-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="frosh71-nav-right">' +
-              '<button type="button" data-f71="reset" hidden>もう一度</button>' +
-              '<button type="button" data-f71="to-book">全文を読む ↓</button>' +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup() +
           '<div class="frosh71-page" data-f71="page" data-page="1" data-step="start">' +
             '<div class="frosh71-sheet" data-f71="sheet-1" aria-hidden="false">' +
               picMarkup("frosh71-base-pic", "frosh-01.webp", "frosh-01-v.webp", "山の端に光がひとすじ。丘の上でフロッシュは両手を腰に当て、得意げに笑っています。", 'fetchpriority="high" decoding="async" data-f71-img="s1"') +
@@ -3168,8 +3231,15 @@
             '<div class="frosh71-notice" data-f71="notice" hidden></div>' +
             '<span class="frosh71-sr" data-f71="sr" aria-live="polite" aria-atomic="true"></span>' +
           "</div>" +
+          sbBottomBarMarkup({
+            extraRight:
+              '<button type="button" class="sb-text-btn" data-f71="reset" hidden>もう一度</button>' +
+              '<button type="button" class="sb-text-btn" data-f71="to-book">全文を読む ↓</button>'
+          }) +
         "</section>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = k => hostEl.querySelector('[data-f71="' + k + '"]');
     const stageEl = q("stage");
@@ -3746,15 +3816,7 @@
     hostEl.innerHTML =
       '<div class="tsuyu8-root" data-tsuyu-v8="true">' +
         '<section class="tsuyu8-stage" data-t8="stage" aria-label="梅雨の触れる絵本　雨がやんだのは、どこ？">' +
-          '<nav class="tsuyu8-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="tsuyu8-nav-right">' +
-              '<button type="button" data-t8="sound" aria-pressed="false">音 オフ</button>' +
-              '<button type="button" data-t8="reset" hidden>もう一度</button>' +
-              '<button type="button" data-t8="to-book">全文を読む ↓</button>' +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup({ soundAttr: 'data-t8="sound"', soundLabelAttr: 'data-t8="sound-label"' }) +
           '<div class="tsuyu8-page" data-t8="page" data-page="1" data-step="start">' +
             picMarkup(1, "tsuyu-01.webp", "tsuyu-01-v.webp", "大きな葉の屋根の下。金色のふち飾りをつけた梅雨が、胸に両手を寄せて空をうかがっています。", 'fetchpriority="high" decoding="async" data-t8-img="s1"') +
             picMarkup(2, "tsuyu-02.webp", "tsuyu-02-v.webp", "目を閉じて、波を越える舟の歌を歌う梅雨。", 'loading="lazy" decoding="async" data-t8-img="s2"') +
@@ -3774,9 +3836,15 @@
             "</button>" +
             '<div class="tsuyu8-notice" data-t8="notice" hidden></div>' +
           "</div>" +
+          sbBottomBarMarkup({
+            extraRight:
+              '<button type="button" class="sb-text-btn" data-t8="reset" hidden>もう一度</button>' +
+              '<button type="button" class="sb-text-btn" data-t8="to-book">全文を読む ↓</button>'
+          }) +
         "</section>" +
       "</div>";
 
+    bindStoryChrome(hostEl);
     const q = k => hostEl.querySelector('[data-t8="' + k + '"]');
     const stageEl = q("stage");
     const pageEl = q("page");
@@ -3789,6 +3857,7 @@
     const boatBtn = q("boat");
     const resetBtn = q("reset");
     const soundBtn = q("sound");
+    const soundLabel = q("sound-label");
     const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const s1Img = hostEl.querySelector('[data-t8-img="s1"]');
@@ -4266,7 +4335,8 @@
         audible = !audible;
         gain.gain.setTargetAtTime(audible ? 1 : 0, ac.currentTime, 0.025);
         soundBtn.setAttribute("aria-pressed", String(audible));
-        soundBtn.textContent = audible ? "音 オン" : "音 オフ";
+        soundBtn.setAttribute("aria-label", audible ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます");
+        if (soundLabel) soundLabel.textContent = audible ? "on" : "off";
         if (audible && isActiveView()) {
           await ac.resume();
         }
@@ -4569,15 +4639,7 @@
     hostEl.innerHTML =
       '<div class="azuri9-root" data-azuri-v9="true">' +
         '<section class="azuri9-stage" data-a9="stage" aria-label="アズリの触れる絵本　地図にかけない星">' +
-          '<nav class="azuri9-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="azuri9-nav-right">' +
-              '<button type="button" data-a9="sound" aria-pressed="false">音 オフ</button>' +
-              '<button type="button" data-a9="reset" hidden>もう一度</button>' +
-              '<button type="button" data-a9="to-book">全文を読む ↓</button>' +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup({ soundAttr: 'data-a9="sound"', soundLabelAttr: 'data-a9="sound-label"', dark: true }) +
           '<div class="azuri9-page" data-a9="page" data-page="1" data-step="start">' +
             picMarkup(1, "azuri-01.webp", "azuri-01-v.webp", "星が映る泉で、アズリがあしの葉のペンを地図に当てています。白いすいれんの右に光がひとつ。", 'fetchpriority="high" decoding="async" data-a9-img="s1"') +
             picMarkup(2, "azuri-02.webp", "azuri-02-v.webp", "アズリはペンを止めて首をかしげ、花のそばをじっと見ています。", 'loading="lazy" decoding="async" data-a9-img="s2"') +
@@ -4598,9 +4660,16 @@
             "</div>" +
             '<div class="azuri9-notice" data-a9="notice" hidden></div>' +
           "</div>" +
+          sbBottomBarMarkup({
+            dark: true,
+            extraRight:
+              '<button type="button" class="sb-text-btn" data-a9="reset" hidden>もう一度</button>' +
+              '<button type="button" class="sb-text-btn" data-a9="to-book">全文を読む ↓</button>'
+          }) +
         "</section>" +
       "</div>";
 
+    bindStoryChrome(hostEl);
     const q = k => hostEl.querySelector('[data-a9="' + k + '"]');
     const stageEl = q("stage");
     const pageEl = q("page");
@@ -4613,6 +4682,7 @@
     const frogEl = q("frog");
     const resetBtn = q("reset");
     const soundBtn = q("sound");
+    const soundLabel = q("sound-label");
     const toBookBtn = q("to-book");
     const noticeEl = q("notice");
     const s1Img = hostEl.querySelector('[data-a9-img="s1"]');
@@ -5016,7 +5086,8 @@
         audible = !audible;
         gain.gain.setTargetAtTime(audible ? 1 : 0, ac.currentTime, 0.025);
         soundBtn.setAttribute("aria-pressed", String(audible));
-        soundBtn.textContent = audible ? "音 オン" : "音 オフ";
+        soundBtn.setAttribute("aria-label", audible ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます");
+        if (soundLabel) soundLabel.textContent = audible ? "on" : "off";
         if (audible && isActiveView()) {
           await ac.resume();
         }
@@ -5283,19 +5354,7 @@
     hostEl.innerHTML =
       '<div class="amane12-root" data-amane-v12="true">' +
         '<div class="amane12-stage" data-a12="stage">' +
-          '<nav class="amane12-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="amane12-nav-right">' +
-              '<button type="button" data-a12="sound" aria-label="音" aria-pressed="false">' +
-                '<svg class="amane12-icon" viewBox="0 0 24 24" aria-hidden="true">' +
-                  '<path d="M3 9h4l6-5v16l-6-5H3Z"/>' +
-                  '<path data-a12="waves" d="M16 10l5 5m0-5-5 5"/>' +
-                "</svg>" +
-                '<span data-a12="sound-label">音 オフ</span>' +
-              "</button>" +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup({ soundAttr: 'data-a12="sound"', soundLabelAttr: 'data-a12="sound-label"' }) +
           '<div class="amane12-status" data-a12="note" role="status">雨の泉　　雨音</div>' +
           '<section class="amane12-book-plate" data-a12="book" aria-labelledby="amane12-title">' +
             '<canvas class="amane12-art" data-a12="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
@@ -5311,8 +5370,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
+          sbBottomBarMarkup() +
         "</div>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = key => hostEl.querySelector('[data-a12="' + key + '"]');
     const stageEl = q("stage");
@@ -5692,11 +5754,12 @@
       enabled = !enabled;
       if (!enabled) stopSound();
       soundBtn.setAttribute("aria-pressed", String(enabled));
+      soundBtn.setAttribute("aria-label", enabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます");
       if (soundWaves) {
         soundWaves.setAttribute("d", enabled ? "M16 8q4 4 0 8m2-11q7 7 0 14" : "M16 10l5 5m0-5-5 5");
       }
       if (soundLabel) {
-        soundLabel.textContent = enabled ? "音 オン" : "音 オフ";
+        soundLabel.textContent = enabled ? "on" : "off";
       }
     }
 
@@ -5878,19 +5941,7 @@
     hostEl.innerHTML =
       '<div class="minawa13-root" data-minawa-v13="true">' +
         '<div class="minawa13-stage" data-m13="stage">' +
-          '<nav class="minawa13-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="minawa13-nav-right">' +
-              '<button type="button" data-m13="sound" aria-label="音" aria-pressed="false">' +
-                '<svg class="minawa13-icon" viewBox="0 0 24 24" aria-hidden="true">' +
-                  '<path d="M3 9h4l6-5v16l-6-5H3Z"/>' +
-                  '<path data-m13="waves" d="M16 10l5 5m0-5-5 5"/>' +
-                "</svg>" +
-                '<span data-m13="sound-label">音 オフ</span>' +
-              "</button>" +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup({ soundAttr: 'data-m13="sound"', soundLabelAttr: 'data-m13="sound-label"' }) +
           '<div class="minawa13-status" data-m13="note" role="status">雨の泉　　水沫</div>' +
           '<section class="minawa13-book-plate" data-m13="book" aria-labelledby="minawa13-title">' +
             '<canvas class="minawa13-art" data-m13="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
@@ -5905,8 +5956,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
+          sbBottomBarMarkup() +
         "</div>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = key => hostEl.querySelector('[data-m13="' + key + '"]');
     const stageEl = q("stage");
@@ -6264,11 +6318,12 @@
         speaker.suspend().catch(() => {});
       }
       soundBtn.setAttribute("aria-pressed", String(enabled));
+      soundBtn.setAttribute("aria-label", enabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます");
       if (soundWaves) {
         soundWaves.setAttribute("d", enabled ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 10l5 5m0-5-5 5");
       }
       if (soundLabel) {
-        soundLabel.textContent = enabled ? "音 オン" : "音 オフ";
+        soundLabel.textContent = enabled ? "on" : "off";
       }
     }
 
@@ -6450,19 +6505,7 @@
     hostEl.innerHTML =
       '<div class="frosh14-root" data-frosh-v14="true">' +
         '<div class="frosh14-stage" data-f14="stage">' +
-          '<nav class="frosh14-nav" aria-label="絵本の移動">' +
-            '<a href="#spring">← 泉にもどる</a>' +
-            '<div class="frosh14-nav-right">' +
-              '<button type="button" data-f14="sound" aria-label="音" aria-pressed="false">' +
-                '<svg class="frosh14-icon" viewBox="0 0 24 24" aria-hidden="true">' +
-                  '<path d="M3 9h4l6-5v16l-6-5H3Z"/>' +
-                  '<path data-f14="waves" d="M16 10l5 5m0-5-5 5"/>' +
-                "</svg>" +
-                '<span data-f14="sound-label">音 オフ</span>' +
-              "</button>" +
-              '<a href="#index">' + bookIconSvg + "目次</a>" +
-            "</div>" +
-          "</nav>" +
+          sbTopBarMarkup({ soundAttr: 'data-f14="sound"', soundLabelAttr: 'data-f14="sound-label"' }) +
           '<div class="frosh14-status" data-f14="note" role="status">雨の泉　　フロッシュ</div>' +
           '<section class="frosh14-book-plate" data-f14="book" aria-labelledby="frosh14-title">' +
             '<canvas class="frosh14-art" data-f14="art" role="img" aria-label="' + WAIT_DESC + '"></canvas>' +
@@ -6477,8 +6520,11 @@
               "<span>もう一度</span>" +
             "</button>" +
           "</section>" +
+          sbBottomBarMarkup() +
         "</div>" +
       "</div>";
+
+    bindStoryChrome(hostEl);
 
     const q = key => hostEl.querySelector('[data-f14="' + key + '"]');
     const stageEl = q("stage");
@@ -6850,11 +6896,12 @@
         speaker.suspend().catch(() => {});
       }
       soundBtn.setAttribute("aria-pressed", String(enabled));
+      soundBtn.setAttribute("aria-label", enabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます");
       if (soundWaves) {
         soundWaves.setAttribute("d", enabled ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 10l5 5m0-5-5 5");
       }
       if (soundLabel) {
-        soundLabel.textContent = enabled ? "音 オン" : "音 オフ";
+        soundLabel.textContent = enabled ? "on" : "off";
       }
     }
 

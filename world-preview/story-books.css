@@ -5981,3 +5981,262 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Unified Episode 1-Aligned Story Outer Chrome (.sb-topbar & .sb-bottombar)
+   No pill buttons, plain Mincho text controls in sumi-green ink on paper.
+   ========================================================================== */
+.sb-topbar,
+.sb-bottombar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  color: var(--ink, #2c4534);
+  font-family: var(--font-ja, "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif CJK JP", "Noto Serif JP", "Times New Roman", Georgia, serif);
+}
+
+.sb-topbar {
+  top: calc(1px + env(safe-area-inset-top, 0px));
+  padding: 0 calc(28px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px));
+}
+
+.sb-bottombar {
+  bottom: calc(1px + env(safe-area-inset-bottom, 0px));
+  padding: 0 calc(28px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px));
+}
+
+.sb-topbar a,
+.sb-topbar button,
+.sb-bottombar a,
+.sb-bottombar button {
+  pointer-events: auto;
+}
+
+.sb-brand {
+  font-family: var(--font-latin, "Cormorant Garamond", "Baskerville", "Georgia", "Yu Mincho", "Noto Serif CJK JP", serif);
+  font-size: clamp(14px, 1.35vw, 18px);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border-radius: 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 0 12px rgba(252, 241, 226, 0.92);
+  transition: opacity 0.2s ease;
+}
+
+.sb-brand:hover {
+  opacity: 0.72;
+}
+
+.sb-top-actions,
+.sb-bottom-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.sb-text-btn,
+.sb-icon-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  font-family: var(--font-ja, "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif CJK JP", "Noto Serif JP", "Times New Roman", Georgia, serif);
+  font-size: clamp(13.5px, 1.25vw, 16px);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-shadow: 0 0 12px rgba(252, 241, 226, 0.94), 0 1px 4px rgba(252, 241, 226, 0.88);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.22s ease, background-color 0.22s ease, transform 0.22s ease;
+}
+
+.sb-back-link {
+  margin-left: -10px;
+}
+
+.sb-toc-link {
+  margin-right: -10px;
+}
+
+@media (hover: hover) {
+  .sb-text-btn:hover,
+  .sb-icon-btn:hover {
+    background-color: rgba(255, 249, 240, 0.44);
+  }
+}
+
+.sb-text-btn:active,
+.sb-icon-btn:active {
+  transform: translateY(1px);
+}
+
+.sb-text-btn[hidden],
+.sb-icon-btn[hidden] {
+  display: none !important;
+}
+
+.sb-audio-btn {
+  gap: 7px;
+  min-width: 68px;
+}
+
+.sb-audio-state {
+  font-family: var(--font-latin, "Cormorant Garamond", "Baskerville", "Georgia", "Yu Mincho", "Noto Serif CJK JP", serif);
+  font-size: 0.96em;
+  letter-spacing: 0.08em;
+  min-width: 24px;
+  text-align: left;
+}
+
+.sb-audio-btn[aria-pressed="true"] {
+  color: #1f4b32;
+}
+
+.sb-audio-btn[aria-pressed="true"] .sb-audio-state {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.sb-menu-btn {
+  min-width: 44px;
+  padding: 6px 8px;
+  margin-right: -8px;
+}
+
+.sb-menu-icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+.sb-topbar a:focus-visible,
+.sb-topbar button:focus-visible,
+.sb-bottombar a:focus-visible,
+.sb-bottombar button:focus-visible {
+  outline: 2px solid var(--focus-ring, #2e5d3e);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(216, 215, 151, 0.72);
+}
+
+/* Legible text-only controls over dark night-sky stages (Azuri / Frosh dawn) */
+.sb-topbar.sb-on-dark,
+.sb-bottombar.sb-on-dark,
+.frosh7-stage:not(.is-day) .sb-topbar,
+.frosh7-stage:not(.is-day) .sb-bottombar,
+.frosh71-stage:not(.is-day) .sb-topbar,
+.frosh71-stage:not(.is-day) .sb-bottombar {
+  color: #f5ead4;
+}
+
+.sb-topbar.sb-on-dark .sb-brand,
+.sb-topbar.sb-on-dark .sb-text-btn,
+.sb-topbar.sb-on-dark .sb-icon-btn,
+.sb-bottombar.sb-on-dark .sb-text-btn,
+.frosh7-stage:not(.is-day) .sb-brand,
+.frosh7-stage:not(.is-day) .sb-text-btn,
+.frosh7-stage:not(.is-day) .sb-icon-btn,
+.frosh71-stage:not(.is-day) .sb-brand,
+.frosh71-stage:not(.is-day) .sb-text-btn,
+.frosh71-stage:not(.is-day) .sb-icon-btn {
+  text-shadow: 0 1px 8px rgba(9, 14, 41, 0.72);
+}
+
+@media (hover: hover) {
+  .sb-topbar.sb-on-dark .sb-text-btn:hover,
+  .sb-topbar.sb-on-dark .sb-icon-btn:hover,
+  .sb-bottombar.sb-on-dark .sb-text-btn:hover {
+    background-color: rgba(255, 249, 240, 0.14);
+  }
+}
+
+.sb-topbar.sb-on-dark .sb-audio-btn[aria-pressed="true"] {
+  color: #fff6d6;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .sb-topbar {
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    padding: 0 calc(20px + env(safe-area-inset-right, 0px)) 0 calc(20px + env(safe-area-inset-left, 0px));
+  }
+
+  .sb-bottombar {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 0 calc(20px + env(safe-area-inset-right, 0px)) 0 calc(20px + env(safe-area-inset-left, 0px));
+  }
+
+  .sb-brand {
+    font-size: clamp(14px, 3.8vw, 17px);
+  }
+
+  .sb-top-actions {
+    gap: 10px;
+  }
+
+  .sb-bottom-right {
+    gap: 8px;
+  }
+
+  .sb-text-btn,
+  .sb-icon-btn {
+    font-size: clamp(13.5px, 3.6vw, 15.5px);
+    letter-spacing: 0.1em;
+    padding: 6px 8px;
+  }
+
+  .sb-back-link {
+    margin-left: -8px;
+  }
+
+  .sb-toc-link {
+    margin-right: -8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .sb-topbar,
+  .sb-bottombar {
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
+    padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  }
+
+  .sb-top-actions,
+  .sb-bottom-right {
+    gap: 6px;
+  }
+
+  .sb-text-btn,
+  .sb-icon-btn {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+}

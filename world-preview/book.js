@@ -73,13 +73,18 @@
   const icon = k => '<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>';
 
   const nav = [
-    ["stories", "おはなし", "book"],
-    ["album", "アルバム", "pic"],
-    ["songs", "うたと動画", "music"],
-    ["games", "あそびば", "game"]
+    ["stories", "おはなし"],
+    ["album", "アルバム"],
+    ["songs", "うたと動画"],
+    ["games", "あそびば"]
   ];
-  const menus = nav.map(([k, n, i]) => '<a href="#' + k + '">' + icon(i) + n + "</a>").join("");
+  const menus = nav.map(([k, n]) => '<a href="#' + k + '">' + n + "</a>").join("");
   const ext = ' target="_blank" rel="noopener"';
+  const MENU_ICON_SVG =
+    '<svg class="menu-icon" viewBox="0 0 24 14" width="24" height="14" aria-hidden="true" focusable="false">' +
+      '<line x1="1" y1="3" x2="23" y2="3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<line x1="1" y1="11" x2="23" y2="11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+    "</svg>";
   const GAME_URLS = Object.freeze({
     jumper: people.amane.game,
     kaerudama: people.jiu.game
@@ -98,6 +103,13 @@
   let labels = loadLabels();
   let lastSpringTarget = loadTarget();
   let visitedSpring = false;
+  let globalAudioEnabled = false;
+  let sharedTocBackdrop = null;
+  let sharedTocDialog = null;
+  let sharedTocCloseBtn = null;
+  let sharedTocOpen = false;
+  let sharedTocTrigger = null;
+  let sharedTocCloseTimer = null;
 
   let galleries = {};
   let items = [];
@@ -212,7 +224,176 @@
     document.querySelectorAll(".page-turn-veil").forEach(el => el.remove());
   }
 
+  function syncAudioButton(btn, stateEl, enabled) {
+    if (!btn) return;
+    const on = Boolean(enabled);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute(
+      "aria-label",
+      on ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます"
+    );
+    if (stateEl) stateEl.textContent = on ? "on" : "off";
+  }
+
+  function renderTopBar() {
+    return (
+      '<header class="ui-topbar">' +
+        '<a class="brand-link" href="#spring">Ama Yadori</a>' +
+        '<div class="top-actions">' +
+          '<button type="button" class="text-btn audio-btn" data-ui="audio-btn" aria-pressed="' + String(globalAudioEnabled) + '" aria-label="' + (globalAudioEnabled ? "効果音：オン。押すとオフに切り替えます" : "効果音：オフ。押すとオンに切り替えます") + '">' +
+            '<span class="audio-label-ja">音</span>' +
+            '<span class="audio-state" data-ui="audio-state">' + (globalAudioEnabled ? "on" : "off") + "</span>" +
+          "</button>" +
+          '<button type="button" class="icon-btn menu-btn" data-ui="menu-btn" aria-expanded="false" aria-controls="spring-toc-dialog" aria-label="目次を開く">' +
+            MENU_ICON_SVG +
+          "</button>" +
+        "</div>" +
+      "</header>"
+    );
+  }
+
+  function ensureSharedToc() {
+    if (sharedTocBackdrop) return;
+    const wrap = document.createElement("div");
+    wrap.className = "ui-toc-backdrop";
+    wrap.id = "spring-toc-backdrop";
+    wrap.hidden = true;
+    wrap.innerHTML =
+      '<div id="spring-toc-dialog" class="ui-toc-dialog" role="dialog" aria-modal="true" aria-labelledby="spring-toc-heading">' +
+        '<div class="ui-toc-header">' +
+          '<h2 id="spring-toc-heading" class="ui-toc-heading">目次</h2>' +
+          '<button type="button" class="icon-btn ui-toc-close-btn" id="spring-toc-close-btn" aria-label="目次を閉じる">' +
+            '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">' +
+              '<line x1="3" y1="3" x2="17" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+              '<line x1="17" y1="3" x2="3" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+            "</svg>" +
+          "</button>" +
+        "</div>" +
+        '<p class="ui-toc-sub">雨の泉に暮らす、ジウと仲間たち</p>' +
+        '<nav aria-label="雨の泉の目次">' +
+          '<ul class="ui-toc-list">' +
+            '<li><a href="#spring">泉にもどる</a></li>' +
+            '<li><a href="#index">泉の目次（住人の紹介）</a></li>' +
+            '<li><a href="#stories">おはなし</a></li>' +
+            '<li><a href="#album">アルバム</a></li>' +
+            '<li><a href="#songs">うたと動画</a></li>' +
+            '<li><a href="#games">あそびば</a></li>' +
+            '<li class="ui-toc-divider" aria-hidden="true"></li>' +
+            '<li><a href="' + GAME_URLS.kaerudama + '"' + ext + ">ジウちゃんのカエル玉</a></li>" +
+            '<li><a href="' + GAME_URLS.jumper + '"' + ext + ">かえるジャンパー</a></li>" +
+            '<li class="ui-toc-divider" aria-hidden="true"></li>' +
+            '<li><a href="https://ru-amayadori.com/"' + ext + ">Ama Yadori へ</a></li>" +
+          "</ul>" +
+        "</nav>" +
+      "</div>";
+    document.body.appendChild(wrap);
+    sharedTocBackdrop = wrap;
+    sharedTocDialog = wrap.querySelector("#spring-toc-dialog");
+    sharedTocCloseBtn = wrap.querySelector("#spring-toc-close-btn");
+
+    sharedTocCloseBtn.addEventListener("click", () => closeSharedToc(true));
+    sharedTocBackdrop.addEventListener("click", e => {
+      if (e.target === sharedTocBackdrop) closeSharedToc(true);
+    });
+    sharedTocDialog.querySelectorAll("a[href]").forEach(a => {
+      a.addEventListener("click", () => closeSharedToc(false));
+    });
+    document.addEventListener("keydown", e => {
+      if (!sharedTocOpen) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSharedToc(true);
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = Array.from(sharedTocDialog.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !sharedTocDialog.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !sharedTocDialog.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+
+  function openSharedToc(triggerEl) {
+    ensureSharedToc();
+    if (sharedTocOpen) return;
+    sharedTocOpen = true;
+    sharedTocTrigger = triggerEl || document.activeElement;
+    if (sharedTocTrigger && typeof sharedTocTrigger.setAttribute === "function") {
+      sharedTocTrigger.setAttribute("aria-expanded", "true");
+    }
+    if (sharedTocCloseTimer) {
+      window.clearTimeout(sharedTocCloseTimer);
+      sharedTocCloseTimer = null;
+    }
+    sharedTocBackdrop.hidden = false;
+    requestAnimationFrame(() => {
+      if (sharedTocOpen) sharedTocBackdrop.classList.add("is-open");
+    });
+    sharedTocCloseBtn.focus();
+  }
+
+  function closeSharedToc(restoreFocus) {
+    if (!sharedTocOpen || !sharedTocBackdrop) return;
+    sharedTocOpen = false;
+    const trigger = sharedTocTrigger;
+    sharedTocTrigger = null;
+    if (trigger && typeof trigger.setAttribute === "function") {
+      trigger.setAttribute("aria-expanded", "false");
+    }
+    sharedTocBackdrop.classList.remove("is-open");
+    const finish = () => {
+      if (!sharedTocOpen && sharedTocBackdrop) sharedTocBackdrop.hidden = true;
+    };
+    if (motion.matches) {
+      finish();
+    } else {
+      if (sharedTocCloseTimer) window.clearTimeout(sharedTocCloseTimer);
+      sharedTocCloseTimer = window.setTimeout(finish, 220);
+    }
+    if (restoreFocus && trigger && document.contains(trigger) && typeof trigger.focus === "function") {
+      trigger.focus();
+    }
+  }
+
+  function bindTopBar(root) {
+    if (!root) return;
+    const audioBtn = root.querySelector('[data-ui="audio-btn"]');
+    const audioState = root.querySelector('[data-ui="audio-state"]');
+    const menuBtn = root.querySelector('[data-ui="menu-btn"]');
+    if (audioBtn) {
+      syncAudioButton(audioBtn, audioState, globalAudioEnabled);
+      audioBtn.onclick = () => {
+        globalAudioEnabled = !globalAudioEnabled;
+        syncAudioButton(audioBtn, audioState, globalAudioEnabled);
+      };
+    }
+    if (menuBtn) {
+      menuBtn.onclick = () => openSharedToc(menuBtn);
+    }
+  }
+
+  window.__springUI = {
+    openToc: openSharedToc,
+    closeToc: closeSharedToc,
+    isAudioEnabled: () => globalAudioEnabled,
+    setAudioEnabled(val) {
+      globalAudioEnabled = Boolean(val);
+    },
+    syncAudioButton
+  };
+
   function teardownActiveView({ keepVeil = false } = {}) {
+    closeSharedToc(false);
     if (ep1Instance) {
       try { ep1Instance.destroy(); } catch {}
       ep1Instance = null;
@@ -312,7 +493,7 @@
       '<div class="ep1-root">' +
         '<div class="ep1-stage" data-ep1="stage" data-state="idle" data-layout="wide" data-face="base" data-controls="pre">' +
           '<header class="top-bar">' +
-            '<a class="brand-link" href="#spring">← 泉にもどる</a>' +
+            '<a class="brand-link" href="#spring">Ama Yadori</a>' +
             '<div class="top-actions">' +
               '<button type="button" class="text-btn audio-btn" data-ep1="audio-btn" aria-pressed="false" aria-label="効果音：オフ。押すとオンに切り替えます">' +
                 '<span class="audio-label-ja">音</span>' +
@@ -506,23 +687,25 @@
 
           '<nav class="bottom-bar" aria-label="お話の操作と目次">' +
             '<div class="bottom-inner">' +
-              '<button type="button" class="text-btn toc-btn" data-ep1="toc-btn" aria-expanded="false" aria-controls="ep1-toc-dialog">' +
-                '<svg class="book-icon" viewBox="0 0 26 20" width="24" height="18" aria-hidden="true" focusable="false">' +
-                  '<path d="M13 4.2C10.4 2.4 6.2 2 2.4 3.2L1.5 16.2C5.4 15 9.8 15.4 13 17.6M13 4.2C15.6 2.4 19.8 2 23.6 3.2L24.5 16.2C20.6 15 16.2 15.4 13 17.6M13 4.2V17.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
-                "</svg>" +
-                "<span>目次</span>" +
-              "</button>" +
-              '<a class="text-btn next-link" data-ep1="next-link" href="' + storyHash("amane") + '" aria-label="つぎのお話　雨音・ふたりだけの合図" hidden>' +
-                "<span>つぎのお話</span>" +
-                '<span class="next-arrow" aria-hidden="true">→</span>' +
-              "</a>" +
-              '<button type="button" class="text-btn replay-btn" data-ep1="replay-btn" hidden aria-label="もういちど最初から見る">' +
-                '<svg class="ctrl-icon" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" focusable="false">' +
-                  '<path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
-                  '<path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
-                "</svg>" +
-                "<span>もういちど</span>" +
-              "</button>" +
+              '<div class="bottom-left">' +
+                '<a class="text-btn spring-back-link" href="#spring">← 泉にもどる</a>' +
+                '<button type="button" class="text-btn toc-btn" data-ep1="toc-btn" aria-expanded="false" aria-controls="ep1-toc-dialog">' +
+                  "<span>目次</span>" +
+                "</button>" +
+              "</div>" +
+              '<div class="bottom-right">' +
+                '<a class="text-btn next-link" data-ep1="next-link" href="' + storyHash("amane") + '" aria-label="つぎのお話　雨音・ふたりだけの合図" hidden>' +
+                  "<span>つぎのお話</span>" +
+                  '<span class="next-arrow" aria-hidden="true">→</span>' +
+                "</a>" +
+                '<button type="button" class="text-btn replay-btn" data-ep1="replay-btn" hidden aria-label="もういちど最初から見る">' +
+                  '<svg class="ctrl-icon" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" focusable="false">' +
+                    '<path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
+                    '<path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+                  "</svg>" +
+                  "<span>もういちど</span>" +
+                "</button>" +
+              "</div>" +
             "</div>" +
           "</nav>" +
         "</div>" +
@@ -531,9 +714,6 @@
           '<div id="ep1-toc-dialog" class="toc-dialog" data-ep1="toc-dialog" role="dialog" aria-modal="true" aria-labelledby="ep1-toc-heading">' +
             '<div class="toc-header">' +
               '<h2 id="ep1-toc-heading" class="toc-heading">' +
-                '<svg class="book-icon" viewBox="0 0 26 20" width="22" height="17" aria-hidden="true" focusable="false">' +
-                  '<path d="M13 4.2C10.4 2.4 6.2 2 2.4 3.2L1.5 16.2C5.4 15 9.8 15.4 13 17.6M13 4.2C15.6 2.4 19.8 2 23.6 3.2L24.5 16.2C20.6 15 16.2 15.4 13 17.6M13 4.2V17.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
-                "</svg>" +
                 "<span>目次</span>" +
               "</h2>" +
               '<button type="button" class="icon-btn toc-close-btn" data-ep1="toc-close-btn" aria-label="目次を閉じる">' +
@@ -1469,7 +1649,8 @@
      Reusable UI Components
      ========================================================================== */
   const pageShell = inside =>
-    '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+    renderTopBar() +
+    '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">目次</a></div>' +
     '<div class="page">' + inside + "</div>";
 
   const heading = t => '<div class="head"><h1>' + t + "</h1></div>";
@@ -1768,7 +1949,8 @@
   function renderJiuProfile() {
     galleries = {};
     app.innerHTML =
-      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+      renderTopBar() +
+      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">目次</a></div>' +
       '<article class="resident-article page" data-resident="jiu" data-mode="profile">' +
         '<section class="resident-profile">' +
           renderProfileSpread("jiu", { isPrimaryHeading: true, includeStoryLink: true }) +
@@ -1778,6 +1960,7 @@
         renderGameSection("jiu") +
         renderTurnNav("jiu", "profile") +
       "</article>";
+    bindTopBar(app);
   }
 
   function renderShortStoryFallback(k) {
@@ -1785,7 +1968,8 @@
     const c = storyPerson(k);
     const paragraphsHtml = c.paragraphs.map(p => "<p>" + p + "</p>").join("");
     app.innerHTML =
-      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+      renderTopBar() +
+      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">目次</a></div>' +
       '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-fallback="true">' +
         '<section class="short-story-stage" style="--color:' + c.color + '">' +
           '<div class="short-story-card">' +
@@ -1807,6 +1991,7 @@
           renderTurnNav(k, "story") +
         "</div>" +
       "</article>";
+    bindTopBar(app);
   }
 
   function renderShortResident(k, startMode) {
@@ -2404,7 +2589,8 @@
 
       if (mode) {
         app.innerHTML =
-          '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+          renderTopBar() +
+          '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="' + profileHash(k) + '">' + c.name + 'の紹介</a><a href="#index">目次</a></div>' +
           '<article class="resident-article" data-resident="' + k + '" data-mode="story" data-story-ended="false">' +
             '<section class="pb-host" id="pb-host" aria-label="' + c.name + 'の小さな絵本"></section>' +
             '<div class="pb-continuation" id="pb-continuation" hidden>' +
@@ -2455,6 +2641,7 @@
             renderShortStoryFallback(k);
           }
         });
+        bindTopBar(app);
         return;
       }
 
@@ -2465,7 +2652,8 @@
 
     // Entered from Index, Co-star name, or #<id>: Profile FIRST, Short story ONCE below (not duplicated in profile)
     app.innerHTML =
-      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">' + icon("book") + " 目次</a></div>" +
+      renderTopBar() +
+      '<div class="bar"><a href="#spring">← 泉にもどる</a><a href="#index">目次</a></div>' +
       '<article class="resident-article page" data-resident="' + k + '" data-mode="profile">' +
         '<section class="resident-profile">' +
           renderProfileSpread(k, { isPrimaryHeading: true, includeStoryLink: false }) +
@@ -2479,6 +2667,7 @@
         renderGameSection(k) +
         renderTurnNav(k, "profile") +
       "</article>";
+    bindTopBar(app);
   }
 
   /* ==========================================================================
@@ -2600,10 +2789,7 @@
 
     app.innerHTML =
       '<div id="front">' +
-        "<header>" +
-          '<a class="brand" href="#index">' + icon("book") + "目次</a>" +
-          '<button type="button" class="toggle" aria-pressed="' + labels + '">' + icon("tag") + "名前を" + (labels ? "かくす" : "見る") + "</button>" +
-        "</header>" +
+        renderTopBar() +
         '<div class="map">' +
           '<div class="pan">' +
             '<div class="print ' + (labels ? "labeled" : "") + '">' +
@@ -2619,9 +2805,14 @@
             "<span>左右にめくって、住人にふれてみて</span>" +
             '<button type="button" aria-label="右の岸へ">→</button>' +
           "</div>" +
+          '<div class="front-labels-wrap">' +
+            '<button type="button" class="toggle" aria-pressed="' + labels + '">名前を' + (labels ? "かくす" : "見る") + "</button>" +
+          "</div>" +
         "</div>" +
         "<footer>" + menus + "</footer>" +
       "</div>";
+
+    bindTopBar(app);
 
     const front = app.querySelector("#front");
     const pan = app.querySelector(".pan");
@@ -2720,7 +2911,7 @@
       saveLabels();
       print.classList.toggle("labeled", labels);
       btn.setAttribute("aria-pressed", String(labels));
-      btn.innerHTML = icon("tag") + "名前を" + (labels ? "かくす" : "見る");
+      btn.textContent = "名前を" + (labels ? "かくす" : "見る");
     };
   }
 
@@ -2886,6 +3077,7 @@
 
     if (out) {
       app.innerHTML = pageShell(out);
+      bindTopBar(app);
       const select = app.querySelector("select");
       if (select) {
         select.onchange = () => {
