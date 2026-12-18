@@ -687,25 +687,23 @@
 
           '<nav class="bottom-bar" aria-label="お話の操作と目次">' +
             '<div class="bottom-inner">' +
-              '<div class="bottom-left">' +
-                '<a class="text-btn spring-back-link" href="#spring">← 泉にもどる</a>' +
-                '<button type="button" class="text-btn toc-btn" data-ep1="toc-btn" aria-expanded="false" aria-controls="ep1-toc-dialog">' +
-                  "<span>目次</span>" +
-                "</button>" +
-              "</div>" +
-              '<div class="bottom-right">' +
-                '<a class="text-btn next-link" data-ep1="next-link" href="' + storyHash("amane") + '" aria-label="つぎのお話　雨音・ふたりだけの合図" hidden>' +
-                  "<span>つぎのお話</span>" +
-                  '<span class="next-arrow" aria-hidden="true">→</span>' +
-                "</a>" +
-                '<button type="button" class="text-btn replay-btn" data-ep1="replay-btn" hidden aria-label="もういちど最初から見る">' +
-                  '<svg class="ctrl-icon" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" focusable="false">' +
-                    '<path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
-                    '<path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
-                  "</svg>" +
-                  "<span>もういちど</span>" +
-                "</button>" +
-              "</div>" +
+              '<button type="button" class="text-btn toc-btn" data-ep1="toc-btn" aria-expanded="false" aria-controls="ep1-toc-dialog">' +
+                '<svg class="book-icon" viewBox="0 0 26 20" width="24" height="18" aria-hidden="true" focusable="false">' +
+                  '<path d="M13 4.2C10.4 2.4 6.2 2 2.4 3.2L1.5 16.2C5.4 15 9.8 15.4 13 17.6M13 4.2C15.6 2.4 19.8 2 23.6 3.2L24.5 16.2C20.6 15 16.2 15.4 13 17.6M13 4.2V17.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+                "</svg>" +
+                "<span>目次</span>" +
+              "</button>" +
+              '<a class="text-btn next-link" data-ep1="next-link" href="' + storyHash("amane") + '" aria-label="つぎのお話　雨音・ふたりだけの合図" hidden>' +
+                "<span>つぎのお話</span>" +
+                '<span class="next-arrow" aria-hidden="true">→</span>' +
+              "</a>" +
+              '<button type="button" class="text-btn replay-btn" data-ep1="replay-btn" hidden aria-label="もういちど最初から見る">' +
+                '<svg class="ctrl-icon" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" focusable="false">' +
+                  '<path d="M3.5 9a5.5 5.5 0 1 1 1.4 3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
+                  '<path d="M3.5 5.3V9h3.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+                "</svg>" +
+                "<span>もういちど</span>" +
+              "</button>" +
             "</div>" +
           "</nav>" +
         "</div>" +
@@ -1031,11 +1029,12 @@
       const hasVerticalSpace = nextLayout === "wide" && !isShortLandscape && aspect < artAspect - 0.06;
       stageEl.classList.toggle("has-vertical-space", hasVerticalSpace);
 
+      const isPhonePortrait = nextLayout === "tall" && vw <= 599;
       const projectedTallW = Math.min(vw, (vh - 170) * artAspect);
-      const hasHorizontalMargins = nextLayout === "tall" && vw - projectedTallW > 36;
+      const hasHorizontalMargins = nextLayout === "tall" && !isPhonePortrait && vw - projectedTallW > 36;
 
       artFrameEl.classList.toggle("feather-top", hasVerticalSpace);
-      artFrameEl.classList.toggle("feather-both", nextLayout === "tall" && !hasHorizontalMargins);
+      artFrameEl.classList.toggle("feather-both", nextLayout === "tall" && (isPhonePortrait || !hasHorizontalMargins));
       artFrameEl.classList.toggle("book-plate", hasHorizontalMargins);
 
       fxSvg.setAttribute("viewBox", "0 0 " + cfg.vbW + " " + cfg.vbH);
