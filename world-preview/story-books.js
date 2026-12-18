@@ -5182,7 +5182,7 @@
     const a12Src = name => {
       const raw = resolveAsset(ASSET_BASE + name);
       if (typeof raw === "string" && !/^data:/i.test(raw)) {
-        return raw + (raw.includes("?") ? "&" : "?") + "v=12";
+        return raw + (raw.includes("?") ? "&" : "?") + "v=12.1";
       }
       return raw;
     };
