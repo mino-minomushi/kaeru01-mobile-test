@@ -7154,6 +7154,7 @@
     // Exact canonical coordinates, assets, pitches and cues from v15_spec/Muse_Jiu_World_v15/source/cues.json & preview/index.html
     const C = {
       leaves: ["leaf2.webp", "leaf1.webp", "leaf0.webp"],
+      samples: ["leaf_c5.mp3", "leaf_e5.mp3", "leaf_g5.mp3"],
       look: "eyes-side.webp",
       blink: "eyes-blink.webp",
       hz: [523.251, 659.255, 783.991],
@@ -7271,6 +7272,11 @@
       typeof window.__springUI.isAudioEnabled === "function" &&
       window.__springUI.isAudioEnabled()
     );
+    const LEAF_SAMPLE_GAIN = 0.6;
+    const sampleBytes = [null, null, null];
+    const sampleBytesPromises = [null, null, null];
+    let sampleBuffers = [null, null, null];
+    let sampleDecodeInFlight = [false, false, false];
     let sources = [];
     let index = 0;
     let finished = false;
@@ -7279,6 +7285,8 @@
     let pulses = [];
     let strikeCount = 0;
     let audiblePingCount = 0;
+    let samplePingCount = 0;
+    let fallbackPingCount = 0;
     let lastFace = "side";
     let stageObserver = null;
     let stageResizeObserver = null;
@@ -7297,6 +7305,79 @@
     }
     syncSoundUI();
 
+    function dataUrlToArrayBuffer(url) {
+      const comma = url.indexOf(",");
+      if (comma < 0) throw new Error("Invalid data URL");
+      const bin = atob(url.slice(comma + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      return bytes.buffer;
+    }
+
+    function decodeAudio(audioCtx, arrayBuffer) {
+      const copy = arrayBuffer.slice(0);
+      return new Promise((resolve, reject) => {
+        try {
+          const res = audioCtx.decodeAudioData(copy, resolve, reject);
+          if (res && typeof res.then === "function") {
+            res.then(resolve, reject);
+          }
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function fetchSampleBytes(i) {
+      if (sampleBytes[i]) return Promise.resolve(sampleBytes[i]);
+      if (sampleBytesPromises[i]) return sampleBytesPromises[i];
+      const name = C.samples[i];
+      if (!name) return Promise.resolve(null);
+      const url = t15Src(name);
+      const p = (
+        typeof url === "string" && url.startsWith("data:")
+          ? Promise.resolve().then(() => dataUrlToArrayBuffer(url))
+          : fetch(url).then(res => {
+              if (!res.ok) throw new Error("Sample HTTP " + res.status);
+              return res.arrayBuffer();
+            })
+      ).then(buf => {
+        sampleBytes[i] = buf;
+        return buf;
+      }).catch(() => {
+        sampleBytesPromises[i] = null;
+        return null;
+      });
+      sampleBytesPromises[i] = p;
+      return p;
+    }
+
+    function preloadSampleBytes() {
+      for (let i = 0; i < C.samples.length; i++) {
+        fetchSampleBytes(i);
+      }
+    }
+
+    function ensureSamplesDecoded(audioCtx) {
+      if (!audioCtx || destroyed) return;
+      for (let i = 0; i < C.samples.length; i++) {
+        if (sampleBuffers[i] || sampleDecodeInFlight[i]) continue;
+        sampleDecodeInFlight[i] = true;
+        fetchSampleBytes(i).then(raw => {
+          if (!raw || destroyed || speaker !== audioCtx) return null;
+          return decodeAudio(audioCtx, raw);
+        }).then(decoded => {
+          if (decoded && !destroyed && speaker === audioCtx) {
+            sampleBuffers[i] = decoded;
+          }
+        }).catch(() => {
+          // Decode failure falls back to synth ping automatically
+        }).finally(() => {
+          sampleDecodeInFlight[i] = false;
+        });
+      }
+    }
+
     function unlockAudio() {
       if (!enabled) return false;
       try {
@@ -7304,6 +7385,7 @@
         if (!AudioCtx) return false;
         if (!speaker) speaker = new AudioCtx();
         if (speaker.state === "suspended") speaker.resume().catch(() => {});
+        ensureSamplesDecoded(speaker);
         return true;
       } catch {
         return false;
@@ -7313,25 +7395,24 @@
     function stopSound() {
       for (const s of sources) {
         try { s.stop(); } catch {}
+        try { s.disconnect(); } catch {}
       }
       sources = [];
     }
 
     function closeSound() {
       stopSound();
+      sampleBuffers = [null, null, null];
+      sampleDecodeInFlight = [false, false, false];
       if (!speaker) return;
       const prev = speaker;
       speaker = null;
       try { prev.close().catch(() => {}); } catch {}
     }
 
-    function ping(i) {
-      if (!enabled || !speaker || destroyed || !isActiveView()) return;
-      const a = speaker;
-      const t = a.currentTime;
+    function pingSynth(a, t, i) {
       const base = C.hz[i];
-      if (!base) return;
-      audiblePingCount++;
+      if (!base) return false;
       for (const [ratio, vol, decay] of [
         [1, 0.103, 1.23],
         [2.004, 0.042, 0.68],
@@ -7348,10 +7429,49 @@
         g.gain.exponentialRampToValueAtTime(0.00001, t + decay);
         o.connect(g);
         g.connect(a.destination);
-        o.onended = () => { sources = sources.filter(x => x !== o); };
+        o.onended = () => {
+          sources = sources.filter(x => x !== o);
+          try { o.disconnect(); g.disconnect(); } catch {}
+        };
         sources.push(o);
         o.start(t);
         o.stop(t + decay + 0.015);
+      }
+      fallbackPingCount++;
+      return true;
+    }
+
+    function ping(i) {
+      if (!enabled || !speaker || destroyed || !isActiveView()) return;
+      if (i < 0 || i >= C.hz.length) return;
+      const a = speaker;
+      const t = a.currentTime;
+      const buf = sampleBuffers[i];
+      if (buf) {
+        try {
+          const g = a.createGain();
+          g.gain.setValueAtTime(LEAF_SAMPLE_GAIN, t);
+          const src = a.createBufferSource();
+          src.buffer = buf;
+          src.connect(g);
+          g.connect(a.destination);
+          src.onended = () => {
+            sources = sources.filter(x => x !== src);
+            try { src.disconnect(); g.disconnect(); } catch {}
+          };
+          sources.push(src);
+          src.start(t);
+          samplePingCount++;
+          audiblePingCount++;
+          return;
+        } catch {
+          // Fall through to synth ping if sample playback fails
+        }
+      } else {
+        ensureSamplesDecoded(a);
+      }
+      if (pingSynth(a, t, i)) {
+        audiblePingCount++;
       }
     }
 
@@ -7786,6 +7906,7 @@
     window.addEventListener("resize", onResize);
     if (typeof calm.addEventListener === "function") calm.addEventListener("change", onCalmChange);
 
+    if (enabled) preloadSampleBytes();
     fit();
 
     return {
@@ -7804,6 +7925,10 @@
         pulsesCount: pulses.length,
         strikeCount,
         audiblePingCount,
+        samplePingCount,
+        fallbackPingCount,
+        samplesLoaded: sampleBuffers.map(b => Boolean(b)),
+        sampleGain: LEAF_SAMPLE_GAIN,
         finished,
         finishedFired,
         say: sayEl.textContent,
