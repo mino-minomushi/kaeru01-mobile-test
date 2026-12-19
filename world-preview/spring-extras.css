@@ -73,15 +73,16 @@
 }
 
 /* Time-of-day light & drizzle layers (scoped to spring frontispiece .print) */
-/* Note: no z-index/isolation here so mix-blend-mode layers blend directly with the base artwork inside .print */
 .pond-atmosphere{
  position:absolute;
  inset:0;
  width:100%;
  height:100%;
  pointer-events:none;
+ z-index:1;
+ overflow:hidden;
 }
-.pond-time-svg,.pond-rain-svg,.pond-fireflies-svg,.pond-night-svg{
+.pond-time-svg,.pond-rain-svg{
  position:absolute;
  inset:0;
  width:100%;
@@ -89,11 +90,10 @@
  display:block;
  pointer-events:none;
 }
-.pond-night-mult{mix-blend-mode:multiply}
-.pond-night-glow{mix-blend-mode:screen}
 .pond-time-group{
  opacity:0;
  transition:opacity 8s ease-in-out;
+ will-change:opacity;
 }
 .pond-atmosphere.is-instant .pond-time-group{
  transition:none;
@@ -101,83 +101,6 @@
 .pond-atmosphere[data-period="morning"] .pond-time-morning{opacity:1}
 .pond-atmosphere[data-period="evening"] .pond-time-evening{opacity:1}
 .pond-atmosphere[data-period="night"] .pond-time-night{opacity:1}
-
-/* Night-only title & catchcopy color (pale cream against indigo-violet night sky) */
-.print .title h1,
-.print .title p{
- transition:color 8s ease-in-out,text-shadow 8s ease-in-out;
-}
-.print.is-period-instant .title h1,
-.print.is-period-instant .title p{
- transition:none;
-}
-.print[data-period="night"] .title h1{
- color:#fcf4df;
- text-shadow:0 2px 14px rgba(14,22,50,.62),0 0 22px rgba(250,238,204,.22);
-}
-.print[data-period="night"] .title p{
- color:#f5ebd2;
- text-shadow:0 1px 10px rgba(14,22,50,.68);
-}
-
-/* Night moonlight water shimmer */
-.pond-moon-shimmer{
- transform-box:fill-box;
- transform-origin:center;
- opacity:var(--moon-a,.52);
- animation:pond-moon-wave var(--moon-dur,6.8s) ease-in-out var(--moon-delay,0s) infinite;
- will-change:transform,opacity;
-}
-@keyframes pond-moon-wave{
- 0%,100%{opacity:calc(var(--moon-a,.52) * .58);transform:translateX(calc(var(--moon-dx,5px) * -1)) scaleX(.90)}
- 50%{opacity:var(--moon-a,.52);transform:translateX(var(--moon-dx,5px)) scaleX(1.10)}
-}
-
-/* Night fireflies: irregular slow wandering via non-harmonic X/Y cycles + soft gentle blink */
-.pond-ff-x{
- animation:pond-ff-drift-x var(--fx-dur,19.3s) ease-in-out var(--fx-delay,0s) infinite;
- will-change:transform;
-}
-.pond-ff-y{
- animation:pond-ff-drift-y var(--fy-dur,13.7s) ease-in-out var(--fy-delay,0s) infinite;
- will-change:transform;
-}
-.pond-ff-glow{
- opacity:.72;
- animation:pond-ff-blink var(--fb-dur,6.5s) ease-in-out var(--fb-delay,0s) infinite;
- will-change:opacity;
-}
-@keyframes pond-ff-drift-x{
- 0%,100%{transform:translateX(calc(var(--fx,22px) * -1))}
- 34%{transform:translateX(calc(var(--fx,22px) * .72))}
- 68%{transform:translateX(calc(var(--fx,22px) * -.28))}
- 86%{transform:translateX(var(--fx,22px))}
-}
-@keyframes pond-ff-drift-y{
- 0%,100%{transform:translateY(calc(var(--fy,16px) * -.7))}
- 29%{transform:translateY(var(--fy,16px))}
- 61%{transform:translateY(calc(var(--fy,16px) * -.95))}
- 83%{transform:translateY(calc(var(--fy,16px) * .45))}
-}
-@keyframes pond-ff-blink{
- 0%,100%{opacity:.22}
- 28%{opacity:.82}
- 46%{opacity:.96}
- 68%{opacity:.38}
- 84%{opacity:.18}
-}
-
-/* Pause night motion when not active or during story transition freeze */
-.pond-atmosphere:not([data-period="night"]) .pond-moon-shimmer,
-.pond-atmosphere:not([data-period="night"]) .pond-ff-x,
-.pond-atmosphere:not([data-period="night"]) .pond-ff-y,
-.pond-atmosphere:not([data-period="night"]) .pond-ff-glow,
-.pond-atmosphere.is-frozen .pond-moon-shimmer,
-.pond-atmosphere.is-frozen .pond-ff-x,
-.pond-atmosphere.is-frozen .pond-ff-y,
-.pond-atmosphere.is-frozen .pond-ff-glow{
- animation-play-state:paused;
-}
 
 /* Drizzle streaks (subtle white paper-cut lines behind characters & foliage) */
 .pond-drizzle-line{
@@ -215,24 +138,9 @@
  100%{opacity:0;transform:scale(1)}
 }
 
-/* Reduced motion: static rain streaks, static ripple, static moonlight & fireflies, instant switch */
+/* Reduced motion: static rain streaks + static broken ripple, instant time-of-day switch */
 @media(prefers-reduced-motion:reduce){
- .pond-time-group,
- .print .title h1,
- .print .title p{transition:none!important}
- .pond-moon-shimmer{
-  animation:none!important;
-  transform:none!important;
-  opacity:calc(var(--moon-a,.48) * .82);
- }
- .pond-ff-x,.pond-ff-y{
-  animation:none!important;
-  transform:none!important;
- }
- .pond-ff-glow{
-  animation:none!important;
-  opacity:.72;
- }
+ .pond-time-group{transition:none!important}
  .pond-drizzle-line{
   animation:none!important;
   opacity:0;
@@ -251,10 +159,5 @@
 
 /* High contrast / forced colors: omit decorative sky/water tint to preserve readability */
 @media(prefers-contrast:more),(forced-colors:active){
- .pond-time-svg,.pond-night-svg,.pond-fireflies-svg{display:none}
- .print[data-period="night"] .title h1,
- .print[data-period="night"] .title p{
-  color:inherit;
-  text-shadow:none;
- }
+ .pond-time-svg{display:none}
 }
