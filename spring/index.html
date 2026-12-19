@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-edition="public">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -140,6 +140,18 @@ h1,h2,h3,p,figure{margin:0;font-weight:400}
 .links a:hover,.turn a:hover,.turn button:hover,.line:hover,.chapter:hover,.bar a:hover{color:#1f4b32;opacity:.78}
 button{min-height:44px}
 .panbar{display:none;color:var(--ink-soft);font-family:var(--font-ja);letter-spacing:.1em}
+.pond-entry{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:4px auto 0;padding:0 12px;pointer-events:none;text-align:center}
+.pond-book{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 10px;color:var(--ink);font-family:var(--font-ja);font-size:clamp(14px,1.2vw,16px);letter-spacing:.1em;line-height:1.45;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:rgba(44,69,52,.55);border-radius:6px;transition:color .2s ease,opacity .2s ease,background-color .2s ease}
+.pond-book:hover{color:#1f4b32;background-color:rgba(255,249,240,.48)}
+.pond-book-arrow{display:inline-block;font-family:var(--font-latin);transition:transform .2s ease}
+.pond-book:hover .pond-book-arrow{transform:translateX(3px)}
+.pond-hint{margin:0;font-size:12.5px;line-height:1.5;letter-spacing:.08em;color:var(--ink-soft);pointer-events:none}
+@media(min-width:741px) and (min-aspect-ratio:6/5){.pond-entry{padding:0 128px}}
+@media(max-width:800px),(max-height:620px){.pond-hint{display:none}}
+@media(max-width:360px){.pond-book{font-size:13px;letter-spacing:.04em;padding:6px 6px}}
+.game-play-cta{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.game-play-icon{display:inline-flex;align-items:center;flex-shrink:0}
+.game-play-icon svg{width:40px;height:auto;fill:none;stroke:none;display:block}
 
 .bar{max-width:1110px;padding:6px 3% 10px;font-size:clamp(13.5px,1.15vw,15px);letter-spacing:.12em;color:var(--ink)}
 .bar a{padding:6px 8px;border-radius:6px;transition:background-color .2s ease,opacity .2s ease}
@@ -160,8 +172,12 @@ button{min-height:44px}
 .identity h1 small,.identity h2 small{font-size:14px;letter-spacing:.1em}
 .story h2{font-size:23px;margin:12px 0}
 .story p{font-size:15px;white-space:pre-line;line-height:1.95;margin-bottom:10px;letter-spacing:.045em}
+.profile-lines{font-size:16px;line-height:1.8;margin:4px 0 14px;color:var(--ink)}
+.profile-lines p{margin:0}
 .profile-lead-body{font-size:15px;line-height:2;margin:10px 0 6px;color:#355143}
+html[data-edition="public"] .profile-lead-body{font-size:14px;line-height:1.9;color:var(--ink-soft)}
 .line{display:flex;justify-content:space-between;border-top:1px dashed var(--line);align-items:center;gap:8px;padding-top:12px;margin-top:20px;min-height:46px;font-size:15px}
+.volume.profile-only button.line{width:100%;text-align:left}
 .line svg.ui-icon{flex-shrink:0}
 
 /* Short story stage (for the 6 residents when opened from Spring or Stories) */
@@ -315,6 +331,7 @@ button{min-height:44px}
 .photos button:hover img,.photos button:focus-visible img{transform:rotate(-1deg) translateY(-3px)}
 .photos small{font-size:13px;display:block;margin-top:8px}
 .cast{display:block;font-size:12px;color:#506750;margin-top:2px}
+.memory-note{display:block;font-size:13px;line-height:1.7;color:var(--ink);margin-top:6px}
 
 .stack{display:grid;grid-template-columns:1fr 1fr;gap:12px 40px}
 .chapter{display:grid;grid-template-columns:74px auto 20px;gap:15px;align-items:center;border-bottom:1px dashed var(--line);padding:12px 0;min-height:90px}
@@ -323,9 +340,11 @@ button{min-height:44px}
 .chapter strong{font-weight:500;font-size:19px}
 .links{display:flex;gap:14px 30px;flex-wrap:wrap;margin:22px 0;font-size:15px}
 .links a{padding:8px 0;border-bottom:1px solid var(--line)}
+.links a.game-inline-link,.links a.world-story-link{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 .feature{display:flex;align-items:center;gap:6%;margin:20px 0;padding:18px 6%;background:#e3ead6;border-radius:2px}
 .feature img{width:27%;mix-blend-mode:multiply;max-height:250px;object-fit:contain}
 .feature h2{font-size:clamp(20px,3.2vw,31px);margin:9px 0}
+.feature-copy{font-size:15px;line-height:1.8;color:var(--ink-soft);margin:0 0 10px}
 .feature b{font-size:14px}
 .select{font:inherit;font-size:15px;max-width:45%;border:none;color:inherit;background:#f4ecd8;padding:10px;border-radius:0}
 
@@ -698,6 +717,8 @@ dialog .row button{min-width:44px}
  .title p{font-size:13px;letter-spacing:.08em}
  .panbar{display:flex;justify-content:center;align-items:center;gap:10px;font-size:13px;padding:6px 0 0}
  .panbar button{min-width:44px;font-size:20px}
+ .pond-entry{margin:2px auto 0;padding:0 10px}
+ .pond-hint{display:none}
  .front-labels-wrap{position:static;justify-content:center;margin-top:0}
  .spot span{font-size:13px;padding:2px 10px}
  .toggle{font-size:13px}
@@ -724,7 +745,10 @@ dialog .row button{min-width:44px}
  .story h2{margin:7px 0 10px;font-size:20px}
  .story p{font-size:14px}
  .profile-lead-body{order:3;padding:8px 23px 16px;font-size:14px;text-align:center;margin:0}
+ .volume.profile-only .profile-lines{order:3;padding:10px 23px 4px;font-size:16px;line-height:1.8;margin:0;text-align:left}
+ html[data-edition="public"] .volume.profile-only .profile-lead-body{order:4;padding:6px 23px 14px;font-size:14px;line-height:1.9;text-align:left;margin:0}
  .volume.profile-only .line{order:5;margin:10px 23px 20px}
+ .volume.profile-only button.line{width:auto}
  .short-story-stage{padding:6px 17px 26px}
  .short-story-card{grid-template-columns:1fr;padding:20px 20px 24px;gap:14px}
  .short-story-art img{height:clamp(180px,28svh,260px)}
@@ -757,25 +781,36 @@ dialog .row button{min-width:44px}
  .leaf-focus-veil,.page-turn-veil{display:none!important}
 }
 </style>
-<link rel="stylesheet" href="spring-extras.css">
-<link rel="stylesheet" href="story-books.css?v=9">
+<link rel="stylesheet" href="spring-extras.css?v=12">
 </head>
 <body>
 <main id="app">
 <noscript>
 <div class="page">
   <div class="head"><h1>雨の泉　ジウと仲間たち</h1></div>
-  <section class="short-story-below"><h2>ジウ「ねえ、見て。」</h2><p>雨の泉のほとりで、カエルたちと暮らしている女の子です。</p><p>雨が降りはじめると、水面を覗きこんで。雨がやむころには、今度は空を見上げて。</p><p>今日は、どんな子に会えるかな。今日は、虹が見られるかな。</p><p>いいものを見つけたとき、ジウが次に探すのは、一緒に見てくれる誰かです。</p></section>
-  <section class="short-story-below"><h2>雨音「とん、とん。だあれ？」</h2><p>雨音には、まだ一度も顔を見たことのない友だちがいます。</p><p>夕方、いつもの葉っぱを、指の先で、とん、とん。すると、どこかで、とん、とん。</p><p>きのうは、あじさいの花をひとふさずつ、のぞきました。おとといは、日が暮れるまで、石のすきまを。</p><p>「きょうこそ、みつける」雨音は葉っぱをたたくと、すぐに、ぺたん。ほっぺをくっつけて、耳をすませました。</p><p>とん。ほっぺに、ひとつ。</p><p>とん。もう、ひとつ。</p><p>「……そこ、くすぐったい」</p><p>雨音は、ほっぺをくっつけたまま、指の先で、もういちど。</p></section>
-  <section class="short-story-below"><h2>水沫「ひとつぶのお花見」</h2><p>水沫がずっと楽しみにしていた、お花見の日。ゆうべの大雨で、桜はほとんど散っていました。</p><p>残ったのは、枝のいちばん先に、たった一輪。木の下には、大きな大きな、お花見の敷物。</p><p>水沫は、敷物を半分にたたみました。もう半分。もう半分。とうとう、おしりが、はみだしました。</p><p>そこへ、泉の泡が、ひとつ、ふわり。つるんとしたおなかに、桜が一輪、うつっています。</p><p>水沫は、両手で水をすくいました。指のあいだにできた、小さな泡のひとつひとつに、あの花が、ちゃんと、咲いています。</p><p>ふうっ。</p><p>見上げても、見下ろしても、桜、桜、桜。</p><p>水沫は、大いそぎで、敷物をひろげました。はしから、はしまで。</p></section>
-  <section class="short-story-below"><h2>フロッシュ「わたしが、いちばん？」</h2><p>「きょうこそ、朝日にいちばんのり！」</p><p>フロッシュは、まだ星の出ているうちに、丘をのぼりはじめました。草をくぐって、石をよじのぼって。草むらで、かさっ。フードに、ぽすっ。さいごの坂は、うしろむき。足が、ちょっぴり、くたびれたので。</p><p>てっぺんには、だあれもいません。両手を腰に、おひさまがのぞくのを待ちました。</p><p>山のむこうが、ぽっ、と金色になって。フロッシュのおでこは、まだ、ひんやり。</p><p>「いっちばー……」「けろっ」</p><p>声は、頭のてっぺんから。フードの上で、ちいさなアマガエルの背中が、もう、金色に光っていました。</p><p>「えっ。きみ、いつから乗ってたの？」アマガエルは、ひとっとび。フロッシュの鼻の先に、ぴとっ。</p><p>「……あしたは、よこに並んでね。うえは、だめだよ」</p></section>
-  <section class="short-story-below"><h2>梅雨「雨がやんだのは、どこ？」</h2><p>梅雨は、歌うのがすきです。ずいぶん大きな声が出るので、歌うのは、どしゃぶりの日だけです。</p><p>葉っぱの屋根に、雨が、ざああああ。これなら、だいじょうぶ。</p><p>梅雨は、すうっと息をすって、いちばんすきな歌を、いちばんはじめから歌いました。</p><p>一番は、舟をこぐ歌。二番は、舟で、海へ出る歌。三番の、大きな波を、ぐうんとこえたところで。</p><p>ぱた。</p><p>屋根から、しずくが、ひとつ。青い空に、梅雨の声が、ひとりで、ながあく、のびていました。</p><p>「……歌のどこから、雨、やんでたの？」</p><p>梅雨は、両手で、あついほっぺをはさみました。それから、もう一度、すうっと息をすって。</p><p>四番は、舟で、おうちへ帰る歌。</p></section>
-  <section class="short-story-below"><h2>アズリ「地図にかけない星」</h2><p>アズリは、泉にうつる星の地図をかいています。あしの葉を一本、ペンにして。</p><p>大きな石のそばに、三つ。まがった枝の先に、四つ。それから、すいれんの花の右に、ひとつ。</p><p>右に、ひとつ。……さっき、右に、いたのに。</p><p>その星は、花の左で光っていました。点をひとつ、かきなおすと、もう、となりの葉っぱです。</p><p>「ちょっと、そこでじっとしていてくださる？」</p><p>星は、ぴょん、と岸にあがりました。</p><p>小さなカエルが、鼻のあたまに、水の玉をのっけています。その玉の中で、星が、ちかっ。</p><p>アズリは、点をかくのをやめて、地図のすみっこに、こんなふうに書きました。</p><p>〈この星は、ときどき、りくにあがります。〉</p></section>
-  <section class="short-story-below"><h2>リーウ「よーい、どん！」</h2><p>雨が降ってきた！　水たまりができた！リーウはもう、端っこに立って準備万端。ジウが追いつくころには、次の遊びを見つけています。</p><p>「ねえ、ジウもこっちに来て！」</p><p>水たまりを跳びこすつもりで走ってきたジウ。今度はリーウと手をつないで、せーので、ど真ん中へ！</p></section>
+  <section class="short-story-below" id="story-jiu">
+    <h2>ジウ　第一話『ねえ、見て。』</h2>
+    <p>「ねえ、見て。」</p>
+    <p>ジウと小さなカエルが、葉っぱの先を見ています。</p>
+    <p>ひとしずく、ぽちゃん。水面にひろがる輪に、虹がかかりました。</p>
+    <p>「ほら、にじ。」</p>
+    <p>絵を動かして遊ぶには、JavaScriptを有効にしてください。</p>
+    <div class="links"><a href="/world/#residents">7人の住人図鑑へ →</a></div>
+  </section>
+  <div class="head"><h2>住人の紹介</h2></div>
+  <section class="short-story-below" id="jiu"><h3>ジウ</h3><p>雨の泉のほとりで、カエルたちと暮らしている女の子です。</p><p>雨が降りはじめると、水面を覗きこんで。
+雨がやむころには、今度は空を見上げて。</p><p>今日は、どんな子に会えるかな。
+今日は、虹が見られるかな。</p><p>いいものを見つけたとき、ジウが次に探すのは、一緒に見てくれる誰かです。</p></section>
+  <section class="short-story-below" id="amane"><h3>雨音（あまね）</h3><p>あじさいの上で、うとうと。</p><p>けろっ、と聞こえると、片方の目だけ、ぱちっ。</p></section>
+  <section class="short-story-below" id="minawa"><h3>水沫（ミナワ）</h3><p>まあるい泡を、両手でそっと。</p><p>手をひらくのは、風がやんでから。</p></section>
+  <section class="short-story-below" id="frosh"><h3>フロッシュ</h3><p>いちごを、ぎゅっ。</p><p>となりにすわれるように、ちょっとだけ、つめてくれます。</p></section>
+  <section class="short-story-below" id="tsuyu"><h3>梅雨（つゆ）</h3><p>葉っぱの傘から、ひとしずく。</p><p>もうひとしずく、目をつむって待っています。</p></section>
+  <section class="short-story-below" id="azuri"><h3>アズリ</h3><p>ほっぺに、ひとさし指。</p><p>きのう会った子は、背中の点が、いくつだったかしら。</p></section>
+  <section class="short-story-below" id="riu"><h3>リーウ</h3><p>みんなが水たまりをよけるとき、</p><p>リーウは、まんなかをさがしています。</p></section>
 </div>
 </noscript>
 </main>
 <dialog id="light" aria-label="作品を見る"></dialog>
-<script src="catalog.js?v=9"></script><script src="spring-extras.js"></script><script src="story-books.js?v=9"></script><script src="book.js?v=9"></script>
+<script src="catalog.js?v=12"></script><script src="spring-extras.js?v=12"></script><script src="book.js?v=12"></script>
 </body>
 </html>

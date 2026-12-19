@@ -1,4 +1,4 @@
-.map:has(.pond-games){position:relative;isolation:isolate}
+.map:has(.pond-games),.map:has(.pond-entry){position:relative;isolation:isolate}
 .pond-games{display:flex;gap:clamp(6px,6vw,90px);position:relative;z-index:3;justify-content:center;align-items:flex-start;margin:-19px auto 0;pointer-events:none}
 .pond-games a{--paper1:#edf2c5;--paper2:#cfdc98;background:linear-gradient(177deg,var(--paper2),var(--paper1) 16%,var(--paper1) 84%,var(--paper2));color:#304833;box-shadow:0 3px 0 #7d8156,0 6px 9px #624a3029;border:1px solid #978e5e;position:relative;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:5px 5px 12px 12px;transform:rotate(-1deg);pointer-events:auto;min-height:49px;padding:3px 13px 4px 8px;font:bold clamp(12px,1.1vw,16px)/1.25 'Yu Mincho','Noto Serif CJK JP',serif;letter-spacing:.03em;white-space:nowrap;text-decoration:none;touch-action:manipulation}
 .pond-games a+a{--paper1:#ffebc8;--paper2:#edc998;transform:rotate(1deg);box-shadow:0 3px 0 #997345,0 6px 9px #624a3029;color:#634126;min-width:clamp(140px,14vw,210px)}
@@ -25,14 +25,15 @@
 @keyframes pond-glint{0%,10%,100%{opacity:0}5%{opacity:1}}
 @keyframes pond-hop{50%{transform:translateY(-4px) rotate(4deg)}}
 @media(hover:hover){.pond-games a:hover svg,.pond-games a:focus-visible svg{animation:pond-hop .45s ease-out}.pond-flower:hover{background:radial-gradient(#fffde772,transparent 68%)}}
-@media(min-width:801px) and (min-aspect-ratio:1/1){#front:has(.pond-games) .map{width:min(100%,calc((100svh - 187px)*1.777))}}
+@media(min-width:801px) and (min-aspect-ratio:1/1){#front:has(.pond-games) .map{width:min(100%,calc((100svh - 187px)*1.777))}#front:has(.pond-entry) .map{width:min(100%,calc((100svh - 216px)*1.777))}}
+@media(min-width:801px) and (min-aspect-ratio:1/1) and (max-height:620px){#front:has(.pond-entry) .map{width:min(100%,calc((100svh - 187px)*1.777))}}
 @media(max-width:540px){.pond-games{gap:8px;margin-top:-12px;margin-bottom:5px}.pond-games a{min-height:46px;padding:3px 7px;gap:2px;letter-spacing:0}.pond-games a+a{min-width:0;padding-right:10px}.pond-games svg{width:33px}.pond-games b{font-size:12px}.pond-say{font-size:13px}}
 @media(max-width:330px){.pond-games svg{width:26px}.pond-games a{padding:3px 5px}}
 @media(prefers-reduced-motion:reduce){.pond-games *,.pond-fx,.pond-flower *,.pond-flower:before{animation:none!important}.pond-petals{top:-20%}.pond-petals i:not(:first-child){display:none}}
 .pond-sky{mix-blend-mode:multiply}
 .pond-rainbow svg{opacity:.56}
 .pond-rainbow{mask-image:linear-gradient(black 34%,transparent 66%)}
-@media(max-width:360px){.map:has(.pond-games) .panbar{gap:2px;font-size:12px;letter-spacing:0}}
+@media(max-width:360px){.map:has(.pond-games) .panbar,.map:has(.pond-entry) .panbar{gap:2px;font-size:12px;letter-spacing:0}}
 
 /* v3 — water, bubbles, a falling drop */
 .pond-point{position:absolute;transform:translate(-50%,-50%);background:transparent;border:0;padding:0;min-width:44px;min-height:44px;border-radius:50%;touch-action:auto;cursor:pointer}
@@ -66,10 +67,10 @@
  .pond-orb b,.pond-wave i:nth-child(3){display:none}.pond-wave i:nth-child(2){inset:25%}
 }
 @media(max-height:535px) and (orientation:landscape){
- #front:has(.pond-games) .map{width:100%}
- #front:has(.pond-games) .print{min-width:620px}
- #front:has(.pond-games) .title h1{font-size:26px}
- #front:has(.pond-games) .title p{font-size:11px}
+ #front:has(.pond-games) .map,#front:has(.pond-entry) .map{width:100%}
+ #front:has(.pond-games) .print,#front:has(.pond-entry) .print{min-width:620px}
+ #front:has(.pond-games) .title h1,#front:has(.pond-entry) .title h1{font-size:26px}
+ #front:has(.pond-games) .title p,#front:has(.pond-entry) .title p{font-size:11px}
 }
 
 /* Time-of-day light & drizzle layers (scoped to spring frontispiece .print) */

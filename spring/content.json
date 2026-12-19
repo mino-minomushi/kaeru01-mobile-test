@@ -29,7 +29,16 @@
       "motif": "アカメアマガエル",
       "color": "#F88373",
       "lead": "赤い実の房に、紺色のリボン。ポシェットは、葉っぱの形。",
-      "title": "かえると合唱",
+      "profileLines": [
+        "あじさいの上で、うとうと。",
+        "けろっ、と聞こえると、片方の目だけ、ぱちっ。"
+      ],
+      "memoryNote": {
+        "thumb": "jiu_amane_peek_t.webp",
+        "text": "まんなか、あいてるよ。"
+      },
+      "worldHeading": "ふたりだけの合図",
+      "title": "",
       "paragraphs": [],
       "game": "https://jumper.ru-amayadori.com/",
       "art": "amane.webp",
@@ -47,7 +56,16 @@
       "motif": "モリアオガエル",
       "color": "#8B8A4B",
       "lead": "深緑のフードとケープに、泡玉の飾り。髪は片側だけ三つ編みに。",
-      "title": "ひとつぶのお花見",
+      "profileLines": [
+        "まあるい泡を、両手でそっと。",
+        "手をひらくのは、風がやんでから。"
+      ],
+      "memoryNote": {
+        "thumb": "minawa_plush_t.webp",
+        "text": "両手のあいだに、泡をひとつ、のせられそう。"
+      },
+      "worldHeading": "しずくのゆくえ",
+      "title": "",
       "paragraphs": [],
       "game": "https://jumper.ru-amayadori.com/",
       "art": "minawa.webp",
@@ -65,7 +83,16 @@
       "motif": "イチゴヤドクガエル",
       "color": "#F65050",
       "lead": "赤地に黒いぶち模様。イチゴの飾りと、口もとからのぞく小さな牙。",
-      "title": "わたしが、いちばん？",
+      "profileLines": [
+        "いちごを、ぎゅっ。",
+        "となりにすわれるように、ちょっとだけ、つめてくれます。"
+      ],
+      "memoryNote": {
+        "thumb": "world_trio_jump_t.webp",
+        "text": "左の子、両手をぎゅっ。"
+      },
+      "worldHeading": "いちばんいい場所",
+      "title": "",
       "paragraphs": [],
       "game": "https://jumper.ru-amayadori.com/",
       "art": "frosh.webp",
@@ -83,7 +110,16 @@
       "motif": "ウシガエル",
       "color": "#CBB47A",
       "lead": "オリーブ色のフードに、金色でふちどった鼓膜の飾り。大きなリボンも目印です。",
-      "title": "雨がやんだのは、どこ？",
+      "profileLines": [
+        "葉っぱの傘から、ひとしずく。",
+        "もうひとしずく、目をつむって待っています。"
+      ],
+      "memoryNote": {
+        "thumb": "tsuyu_plush_t.webp",
+        "text": "フードのよこに、金色の丸がふたつ。"
+      },
+      "worldHeading": "ぽん、ぽん。",
+      "title": "",
       "paragraphs": [],
       "game": "https://jumper.ru-amayadori.com/",
       "art": "tsuyu.webp",
@@ -101,7 +137,16 @@
       "motif": "コバルトヤドクガエル",
       "color": "#8098D2",
       "lead": "やさしい猫目に、姫カット。頬に指を添えて、こてんと首をかしげています。",
-      "title": "地図にかけない星",
+      "profileLines": [
+        "ほっぺに、ひとさし指。",
+        "きのう会った子は、背中の点が、いくつだったかしら。"
+      ],
+      "memoryNote": {
+        "thumb": "world_trio_jump_t.webp",
+        "text": "右の子の指、ほっぺから離れたね。"
+      },
+      "worldHeading": "昨日のあの子",
+      "title": "",
       "paragraphs": [],
       "game": "https://jumper.ru-amayadori.com/",
       "art": "azuri.webp",
@@ -119,7 +164,16 @@
       "motif": "キオビヤドクガエル",
       "color": "#F9E792",
       "lead": "黄色と黒の太いしましま。両手をぎゅっと握って、元気いっぱいに振り上げています。",
-      "title": "よーい、どん！",
+      "profileLines": [
+        "みんなが水たまりをよけるとき、",
+        "リーウは、まんなかをさがしています。"
+      ],
+      "memoryNote": {
+        "thumb": "world_trio_jump_t.webp",
+        "text": "まんなかで、両手をぱっ。"
+      },
+      "worldHeading": "よーい、どん！",
+      "title": "",
       "paragraphs": [],
       "game": "https://jumper.ru-amayadori.com/",
       "art": "riu.webp",
@@ -457,5 +511,8 @@
       "url": "https://img.ru-amayadori.com/videos/jiu_glass.mp4"
     }
   ],
-  "episode": "https://ru-amayadori.com/jiu_ep1/"
+  "episode": "https://ru-amayadori.com/jiu_ep1/",
+  "storyIds": [
+    "jiu"
+  ]
 }

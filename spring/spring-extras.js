@@ -11,6 +11,11 @@
     <path d="M-13 2h3M10 2h3" stroke="#e78976" stroke-width="3" stroke-linecap="round"/></g>`;
   const jump = svg('<g stroke="#546438" stroke-linecap="round"><path d="M5 40Q10 32 31 36L28 40L39 37Q54 36 58 40Q47 47 22 45Q6 44 5 40Z" fill="#9bbb68"/><path d="M17 32l-6 -7M24 32l-1 -4M51 24l6 -6" stroke-width="2"/></g>' + frog(33, 17, .94, '#a3c961'));
   const balls = svg(frog(32, 13, .77, '#edaa86') + frog(18, 31, .83, '#b7cf68') + frog(46, 31, .83, '#f5d16a'));
+  window.getSpringGameIcon = function (gameId) {
+    if (gameId === 'kaerudama' || gameId === 'balls') return balls;
+    if (gameId === 'jumper' || gameId === 'jump') return jump;
+    return '';
+  };
   function rainbow() {
     return svg(['#ea9188', '#f4b371', '#f7db86', '#a7cb87', '#83c9cc', '#98afd9', '#c5a2cc'].map((c, i) => {
       const r = 30 - i * 1.28;
@@ -359,9 +364,10 @@
 
   window.mountSpringExtras = function (map, opts) {
     const pan = map?.querySelector('.pan'), print = pan?.querySelector('.print');
-    if (!print || map.querySelector('.pond-games')) return null;
+    const isPublic = Boolean((opts && opts.publicEdition) || document.documentElement.dataset.edition === 'public');
+    if (!print || map.dataset.extrasMounted === 'true' || (!isPublic && map.querySelector('.pond-games'))) return null;
     const games = resolveGames(opts);
-    if (!games || !games.jumper || !games.kaerudama) return null;
+    if (!isPublic && (!games || !games.jumper || !games.kaerudama)) return null;
 
     const resolveAsset = (opts && typeof opts.resolveAsset === 'function')
       ? opts.resolveAsset
@@ -937,13 +943,20 @@
     /* ------------------------------------------------------------------------
        4. Existing Spring Interactive Extras (Games, Water/Bubble/Leaf/Flowers)
        ------------------------------------------------------------------------ */
-    const nav = document.createElement('nav');
-    nav.className = 'pond-games';
-    nav.setAttribute('aria-label', '泉のゲーム');
-    nav.innerHTML =
-      `<a href="${games.jumper}" target="_blank" rel="noopener" aria-label="かえるジャンパーで遊ぶ（新しいタブ）">${jump}<span>かえるジャンパー</span><b aria-hidden="true">↗</b></a>` +
-      `<a href="${games.kaerudama}" target="_blank" rel="noopener" aria-label="ジウちゃんのカエル玉で遊ぶ（新しいタブ）">${balls}<span>カエル玉</span><b aria-hidden="true">↗</b></a>`;
-    pan.after(nav);
+    let nav = null;
+    let sayParent = null;
+    if (isPublic) {
+      sayParent = map.querySelector('.pond-entry') || map;
+    } else {
+      nav = document.createElement('nav');
+      nav.className = 'pond-games';
+      nav.setAttribute('aria-label', '泉のゲーム');
+      nav.innerHTML =
+        `<a href="${games.jumper}" target="_blank" rel="noopener" aria-label="かえるジャンパーで遊ぶ（新しいタブ）">${jump}<span>かえるジャンパー</span><b aria-hidden="true">↗</b></a>` +
+        `<a href="${games.kaerudama}" target="_blank" rel="noopener" aria-label="ジウちゃんのカエル玉で遊ぶ（新しいタブ）">${balls}<span>カエル玉</span><b aria-hidden="true">↗</b></a>`;
+      pan.after(nav);
+      sayParent = nav;
+    }
 
     const sky = document.createElement('div');
     sky.className = 'pond-sky';
@@ -1052,7 +1065,7 @@
           found.clear();
           until = performance.now() + 4700;
           show(sky, 'pond-rainbow', rainbow(), 4600);
-          show(nav, 'pond-say', 'ねえ、見て。虹だよ。', 4600);
+          show(sayParent, 'pond-say', 'ねえ、見て。虹だよ。', 4600);
           status.textContent = 'ジウ「ねえ、見て。虹だよ。」';
         }
       });
@@ -1091,10 +1104,17 @@
       if (atmosphere && atmosphere.parentNode) {
         atmosphere.remove();
       }
+      if (sky && sky.parentNode) sky.remove();
+      if (status && status.parentNode) status.remove();
+      if (nav && nav.parentNode) nav.remove();
+      print.querySelectorAll('.pond-point, .pond-flower').forEach(el => el.remove());
+      if (map && map.dataset) delete map.dataset.extrasMounted;
       if (window.__springAtmosphere && window.__springAtmosphere._instance === controller) {
         window.__springAtmosphere = { active: false, getState: () => ({ active: false }) };
       }
     }
+
+    map.dataset.extrasMounted = 'true';
 
     const controller = {
       onAudioChange,
