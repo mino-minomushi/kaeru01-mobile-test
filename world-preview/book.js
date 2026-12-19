@@ -121,6 +121,7 @@
   let onMapResize = null;
   let ep1Instance = null;
   let storyBookInstance = null;
+  let springExtrasInstance = null;
   let routeToken = 0;
   let ep1TransitionInFlight = false;
   let lastRenderedHash = null;
@@ -375,6 +376,9 @@
       audioBtn.onclick = () => {
         globalAudioEnabled = !globalAudioEnabled;
         syncAudioButton(audioBtn, audioState, globalAudioEnabled);
+        if (springExtrasInstance && typeof springExtrasInstance.onAudioChange === "function") {
+          springExtrasInstance.onAudioChange(globalAudioEnabled);
+        }
       };
     }
     if (menuBtn) {
@@ -388,12 +392,19 @@
     isAudioEnabled: () => globalAudioEnabled,
     setAudioEnabled(val) {
       globalAudioEnabled = Boolean(val);
+      if (springExtrasInstance && typeof springExtrasInstance.onAudioChange === "function") {
+        springExtrasInstance.onAudioChange(globalAudioEnabled);
+      }
     },
     syncAudioButton
   };
 
   function teardownActiveView({ keepVeil = false } = {}) {
     closeSharedToc(false);
+    if (springExtrasInstance) {
+      try { springExtrasInstance.destroy(); } catch {}
+      springExtrasInstance = null;
+    }
     if (ep1Instance) {
       try { ep1Instance.destroy(); } catch {}
       ep1Instance = null;
@@ -2840,6 +2851,10 @@
     if (ep1TransitionInFlight) return;
     ep1TransitionInFlight = true;
 
+    if (springExtrasInstance && typeof springExtrasInstance.stopForStoryTransition === "function") {
+      try { springExtrasInstance.stopForStoryTransition(); } catch {}
+    }
+
     // Save current spring state immediately
     if (panEl) {
       const max = panEl.scrollWidth - panEl.clientWidth;
@@ -3021,7 +3036,10 @@
     }
 
     if (typeof window.mountSpringExtras === "function") {
-      window.mountSpringExtras(app.querySelector("#front .map"), { games: GAME_URLS });
+      springExtrasInstance = window.mountSpringExtras(app.querySelector("#front .map"), {
+        games: GAME_URLS,
+        resolveAsset: asset
+      }) || null;
     }
 
     // Ensure vertical scroll is top BEFORE restoring horizontal pan & focus

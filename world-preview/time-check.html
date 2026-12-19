@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>作者用確認｜雨の泉 時間帯・雨チェック</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fcf5e6;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;color:#2c4534}
+.stage-frame{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fcf5e6}
+.author-dock{
+  position:fixed;
+  left:50%;
+  bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  z-index:100;
+  width:min(96vw,780px);
+  background:rgba(251,242,226,.95);
+  border:1px solid rgba(72,98,80,.32);
+  border-radius:12px;
+  box-shadow:0 8px 26px rgba(34,48,38,.18);
+  padding:8px 12px;
+  font-size:13px;
+  line-height:1.45;
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+.author-dock.is-collapsed{
+  width:auto;
+  left:auto;
+  right:10px;
+  transform:none;
+  padding:4px 8px;
+}
+.author-dock.is-collapsed .dock-body,
+.author-dock.is-collapsed .dock-title,
+.author-dock.is-collapsed .dock-link{display:none}
+.dock-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dock-title{font-weight:600;letter-spacing:.08em;font-size:12.5px;color:#2c4534}
+.dock-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dock-body{margin-top:8px;display:flex;flex-direction:column;gap:7px}
+.dock-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dock-btn,.dock-link{
+  appearance:none;
+  border:1px solid rgba(44,69,52,.28);
+  background:#fffaf0;
+  color:#2c4534;
+  border-radius:7px;
+  padding:5px 10px;
+  min-height:34px;
+  font:inherit;
+  font-size:12.5px;
+  letter-spacing:.05em;
+  cursor:pointer;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
+.dock-btn:hover,.dock-link:hover{background:#f2ead7}
+.dock-btn[aria-pressed="true"]{
+  background:#2c4534;
+  color:#fffaf0;
+  border-color:#2c4534;
+}
+.dock-btn-quiet{
+  background:transparent;
+  border-color:rgba(44,69,52,.2);
+  font-size:12px;
+  padding:4px 8px;
+  min-height:30px;
+}
+.dock-status{
+  font-size:12px;
+  color:#486250;
+  letter-spacing:.04em;
+}
+.dock-note{
+  font-size:11.5px;
+  color:#667b6c;
+}
+@media (max-width:520px){
+  .author-dock{padding:7px 9px;font-size:12px}
+  .dock-btn,.dock-link{padding:4px 8px;font-size:12px;min-height:32px}
+}
+</style>
+</head>
+<body>
+<iframe
+  id="spring-frame"
+  class="stage-frame"
+  src="index.html"
+  title="雨の泉（作者確認プレビュー）"
+  data-author-time-check="jiu-spring-author-check"
+></iframe>
+
+<aside id="author-dock" class="author-dock" aria-label="作者用 時間帯確認パネル">
+  <div class="dock-head">
+    <span class="dock-title">作者用・泉の時間確認（このページ限り）</span>
+    <div class="dock-actions">
+      <a class="dock-link dock-btn-quiet" href="index.html">通常の泉へ戻る（自動）</a>
+      <button type="button" id="dock-toggle" class="dock-btn dock-btn-quiet" aria-expanded="true">たたむ</button>
+    </div>
+  </div>
+  <div class="dock-body">
+    <div class="dock-row" role="group" aria-label="時間帯を選ぶ">
+      <button type="button" class="dock-btn" data-period="auto" aria-pressed="true">自動</button>
+      <button type="button" class="dock-btn" data-period="morning" aria-pressed="false">朝 5–10</button>
+      <button type="button" class="dock-btn" data-period="day" aria-pressed="false">昼 10–16</button>
+      <button type="button" class="dock-btn" data-period="evening" aria-pressed="false">夕 16–19</button>
+      <button type="button" class="dock-btn" data-period="night" aria-pressed="false">夜 19–5</button>
+    </div>
+    <div class="dock-row" role="group" aria-label="切り替え確認モード">
+      <button type="button" class="dock-btn dock-btn-quiet" data-mode="instant" aria-pressed="true">即時切替</button>
+      <button type="button" class="dock-btn dock-btn-quiet" data-mode="boundary" aria-pressed="false">境界またぎ（8秒／曲終端連動）</button>
+      <span id="dock-status" class="dock-status" role="status">接続中…</span>
+    </div>
+    <div class="dock-note">※音は自動でオンにしません。曲を確認する場合は画面右上の「音 off」を押してください。通常の泉に戻ると端末時刻の自動判定に戻ります。</div>
+  </div>
+</aside>
+
+<script>
+(() => {
+  'use strict';
+  const TOKEN = 'jiu-spring-author-check-v1';
+  const LABELS = {
+    morning: '朝（5–10）',
+    day: '昼（10–16）',
+    evening: '夕（16–19）',
+    night: '夜（19–5）'
+  };
+
+  const frame = document.getElementById('spring-frame');
+  const dock = document.getElementById('author-dock');
+  const toggleBtn = document.getElementById('dock-toggle');
+  const statusEl = document.getElementById('dock-status');
+  const periodBtns = Array.from(document.querySelectorAll('[data-period]'));
+  const modeBtns = Array.from(document.querySelectorAll('[data-mode]'));
+
+  let selectedPeriod = null; // null = auto
+  let selectedMode = 'instant';
+
+  function targetOrigin() {
+    return location.protocol === 'file:' ? '*' : location.origin;
+  }
+
+  function postToFrame(payload) {
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(Object.assign({ token: TOKEN }, payload), targetOrigin());
+    } catch {}
+  }
+
+  function syncButtons() {
+    periodBtns.forEach(btn => {
+      const val = btn.dataset.period === 'auto' ? null : btn.dataset.period;
+      btn.setAttribute('aria-pressed', String(val === selectedPeriod));
+    });
+    modeBtns.forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mode === selectedMode));
+    });
+  }
+
+  function sendSelection() {
+    postToFrame({
+      type: 'jiu-author-time',
+      period: selectedPeriod,
+      mode: selectedMode
+    });
+  }
+
+  periodBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedPeriod = btn.dataset.period === 'auto' ? null : btn.dataset.period;
+      syncButtons();
+      sendSelection();
+    });
+  });
+
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedMode = btn.dataset.mode === 'boundary' ? 'boundary' : 'instant';
+      syncButtons();
+    });
+  });
+
+  toggleBtn.addEventListener('click', () => {
+    const collapsed = dock.classList.toggle('is-collapsed');
+    toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    toggleBtn.textContent = collapsed ? '時間確認を開く' : 'たたむ';
+  });
+
+  window.addEventListener('message', e => {
+    if (e.source !== frame.contentWindow) return;
+    if (location.protocol !== 'file:' && e.origin !== location.origin) return;
+    const d = e.data;
+    if (!d || d.type !== 'jiu-author-time-state' || d.token !== TOKEN) return;
+    const parts = [
+      '表示: ' + (LABELS[d.displayedPeriod] || d.displayedPeriod),
+      d.authorOverride ? '指定中' : '自動'
+    ];
+    if (d.pendingPeriod) {
+      parts.push('次ループで切替待ち→' + (LABELS[d.pendingPeriod] || d.pendingPeriod));
+    } else if (d.visualTransitioning) {
+      parts.push('約8秒で移行中');
+    }
+    if (d.audioEnabled) {
+      parts.push('音: on（' + (d.bgmPlaying ? '再生中: ' + (LABELS[d.bgmPeriod] || d.bgmPeriod) : '待機中') + '）');
+    } else {
+      parts.push('音: off');
+    }
+    statusEl.textContent = parts.join(' ／ ');
+  });
+
+  frame.addEventListener('load', () => {
+    postToFrame({ type: 'jiu-author-time-ping' });
+    if (selectedPeriod !== null) {
+      sendSelection();
+    }
+  });
+
+  syncButtons();
+})();
+</script>
+</body>
+</html>
