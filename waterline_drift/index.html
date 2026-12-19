@@ -86,16 +86,23 @@
   .gl-ready .shade::before{opacity:0}
 
   /* ---------- 署名（揺れない通常文字） ----------
-     SPEC_B：タイトルと同じ左端 24px の列、下から 24px。「るー」24px/600、@ID 13px、一行紹介 14px */
+     SPEC_B：タイトルと同じ左端 24px の列、下から 24px。「るー」24px/600、和文 13px、第一話リンク 14px */
   .ident{position:absolute;left:24px;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));
          text-shadow:0 1px 10px rgba(0,0,0,.55)}
   .ident p{margin:0}
   .who{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25em .9em}
   .name{font-size:24px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
-  .handle{font-size:13px;letter-spacing:.04em;color:var(--ink-2);text-decoration:none;
-          -webkit-user-select:text;user-select:text}
-  .handle:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+  .ident-copy{font-size:13px;letter-spacing:.04em;color:var(--ink-2)}
   .ident .lead{margin-top:8px;font-size:14px;line-height:1.7;letter-spacing:.04em;color:var(--ink)}
+  .ep1-link{display:inline-block;min-height:44px;padding:10px 0;color:var(--ink);
+            text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;
+            text-decoration-color:rgba(242,245,239,.72);touch-action:manipulation;border-radius:2px}
+  .ep1-link:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+  .ep1-arrow{display:inline-block;margin-left:.18em;text-decoration:none}
+  .ident-after{padding:16px 24px 0;background:#0b2a27;color:var(--ink)}
+  .ident-after[hidden]{display:none}
+  .ident-after .ident-copy.is-after{display:block;font-size:13px;line-height:1.7;letter-spacing:.04em;color:var(--ink-2)}
+  .ident.is-flow{position:static;left:auto;right:auto;bottom:auto;text-shadow:none}
 
   /* ---------- 泳ぐカエル（水面下の DOM レイヤー：canvas の上・shade の下） ---------- */
   .frog-layer{pointer-events:none;overflow:hidden}
@@ -321,6 +328,7 @@
 
   /* ---------- PC・タブレット向けレイアウト最適化（スマホ幅 <720px は現行維持） ---------- */
   @media (min-width:720px){
+    .ident-after{padding:16px 36px 0}
     .sect{padding:64px 36px 80px}
     .sect h2{margin-bottom:20px;font-size:21px;letter-spacing:.10em}
     .sect .game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
@@ -352,6 +360,7 @@
     main{max-width:1040px;margin:0 auto}
     .shade::before{left:-120px;width:640px;top:0;height:42%}
     .title-ja{font-size:12px;letter-spacing:.34em}
+    .ident-after{padding:16px 44px 0}
     .sect{min-height:0;padding:72px 44px 84px}
     .sect h2{margin-bottom:24px;font-size:22px}
     .sect .game-list{gap:28px}
@@ -381,6 +390,7 @@
     .dive-back{right:max(20px,calc(50% - 520px - 68px));bottom:28px}
   }
   @media (hover:hover){
+    .ep1-link:hover{color:#fff;text-decoration-color:#fff}
     .ring-link:hover .ring-ja{color:#fff}
     .sect .game-list li:hover{border-color:rgba(211,226,219,.30);background:rgba(6,23,22,.46)}
     .sect .game-card:hover .game-banner{border-color:rgba(211,226,219,.34)}
@@ -482,13 +492,14 @@
     </nav>
 
     <div class="ident">
-      <p class="who"><span class="name">るー</span><a class="handle" href="https://x.com/ru__ru__ru__ru" target="_blank" rel="noopener">@ru__ru__ru__ru</a></p>
-      <p class="lead">カエルとイラストと、ゲーム作り。</p>
+      <p class="who"><span class="name">るー</span><span class="ident-copy">雨が降ると、みんなに会える。</span></p>
+      <p class="lead"><a class="ep1-link" href="https://ru-amayadori.com/spring/#story/jiu">触れる絵本『ねえ、見て。』をひらく <span class="ep1-arrow" aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
   <!-- 水深境界帯（リンク・id なし、高さ 120px） -->
   <div class="after pond" aria-hidden="true"></div>
+  <div class="ident-after" hidden></div>
 
   <!-- 言葉の輪のリンクの到着先（#games はゲームへのリンク集、#illust は作品目録、#profile はプロフィールカード） -->
   <section class="sect" id="profile" aria-labelledby="h-profile">
@@ -3165,6 +3176,82 @@ void main(){
     e.preventDefault();
     t.scrollIntoView({ behavior: mq && mq.matches ? 'auto' : 'smooth', block: 'start' });
   });
+})();
+
+/* ---------------------------------------------------------------- ident-fit: 署名が安全領域込みで 160px を超えるときの段階退避 */
+(() => {
+  'use strict';
+  const hero = document.getElementById('hero');
+  const ident = hero && hero.querySelector('.ident');
+  const who = ident && ident.querySelector('.who');
+  const copy = ident && ident.querySelector('.ident-copy');
+  const slot = document.querySelector('.ident-after');
+  if (!hero || !ident || !who || !copy || !slot) return;
+
+  const MAX_IDENT_BAND = 160;
+  let inLayout = false;
+
+  const applyState = (next) => {
+    if (next === 'hero'){
+      if (copy.parentNode !== who) who.appendChild(copy);
+      if (ident.parentNode !== hero) hero.appendChild(ident);
+      ident.classList.remove('is-flow');
+      copy.classList.remove('is-after');
+      slot.hidden = true;
+    } else if (next === 'copy-out'){
+      if (ident.parentNode !== hero) hero.appendChild(ident);
+      ident.classList.remove('is-flow');
+      if (copy.parentNode !== slot) slot.appendChild(copy);
+      copy.classList.add('is-after');
+      slot.hidden = false;
+    } else {
+      if (copy.parentNode !== who) who.appendChild(copy);
+      copy.classList.remove('is-after');
+      if (ident.parentNode !== slot) slot.appendChild(ident);
+      ident.classList.add('is-flow');
+      slot.hidden = false;
+    }
+    hero.dataset.identMode = next;
+  };
+
+  const measureBand = () => hero.getBoundingClientRect().bottom - ident.getBoundingClientRect().top;
+
+  const layout = () => {
+    if (inLayout) return;
+    inLayout = true;
+    try {
+      applyState('hero');
+      if (measureBand() <= MAX_IDENT_BAND) return;
+      applyState('copy-out');
+      if (measureBand() <= MAX_IDENT_BAND) return;
+      applyState('flow');
+    } finally {
+      inLayout = false;
+    }
+  };
+
+  hero.amaLayoutIdent = layout;
+  let fitTimer = 0;
+  const schedule = () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(layout, 40);
+  };
+
+  if ('ResizeObserver' in window){
+    const ro = new ResizeObserver(schedule);
+    ro.observe(hero);
+    ro.observe(ident);
+    ro.observe(document.documentElement);
+  }
+  if ('MutationObserver' in window){
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  layout();
 })();
 </script>
 </body>
