@@ -94,6 +94,167 @@
     // Azuri + leaf + right hydrangea & rocks
     '<path fill="#000" d="M1374,415 C1384,318 1418,266 1475,266 C1516,264 1566,278 1596,324 C1626,374 1656,444 1682,494 L1682,874 L1422,868 L1444,766 L1514,696 L1498,636 L1388,562 L1384,495 Z"/>';
 
+  // Night-only pixel-fitted character silhouettes (traced tightly to actual character contours in 1672x941 artwork)
+  // Excludes lily-pad boats & surrounding foliage/water so there are no bright cutout halos.
+  const NIGHT_CHAR_SILHOUETTES =
+    // Amane (top-left)
+    '<path d="M124,180 C126,142 152,130 184,136 L204,152 C222,126 254,118 282,128 C296,138 298,158 296,168 L312,178 C328,202 334,240 328,266 L296,288 L300,324 C280,340 232,342 200,336 L178,326 C144,336 94,334 74,312 C68,300 76,284 108,268 C108,240 114,206 124,180 Z"/>' +
+    // Minawa (mid-left) + luminous soap bubbles
+    '<path d="M410,290 C404,254 432,240 468,252 L488,260 C504,232 540,228 558,250 C564,260 564,272 570,280 C592,310 600,344 596,378 L594,420 L604,464 C602,492 586,516 550,528 C514,538 462,536 426,520 C404,508 400,486 410,462 L442,420 C416,404 400,386 398,356 C398,330 404,308 410,290 Z"/>' +
+    '<circle cx="566" cy="405" r="27"/><circle cx="630" cy="364" r="18"/><circle cx="605" cy="306" r="12"/>' +
+    // Frosh (bottom-left — tightly hugging flowing red hair curls)
+    '<path d="M118,522 C114,474 148,454 192,474 L216,466 C238,432 282,428 310,458 L346,486 L348,520 C374,548 382,584 368,612 C406,626 430,656 426,690 C420,714 398,728 372,726 L412,774 C414,794 382,808 342,798 L328,758 C282,776 216,776 168,762 C122,754 88,740 72,712 C60,692 60,670 76,656 C92,642 108,628 122,616 C112,586 114,554 118,522 Z"/>' +
+    // Jiu (center hero — tight around hood, white flower leaves, twin-tails, hands & boots)
+    '<path d="M686,374 C684,316 724,284 778,298 L804,322 L844,314 C866,268 918,260 956,296 L964,332 L1006,326 L1002,356 L1020,380 L1004,394 C1026,422 1038,472 1028,516 C1074,514 1112,542 1116,584 C1114,622 1082,648 1044,638 L1048,668 C1046,690 1018,698 992,694 L952,716 L922,728 L878,726 L874,698 L844,692 L834,720 L790,718 L788,690 L770,658 L768,618 L794,596 L758,610 C730,648 684,662 652,642 C630,622 628,580 658,544 C652,494 656,432 686,374 Z"/>' +
+    // Small green frog (tight sitting silhouette ONLY; feet sit seamlessly on night lily pad)
+    '<path d="M682,768 C692,746 716,720 742,708 C758,706 768,718 764,736 L748,758 L764,782 C752,788 738,786 726,782 C712,788 690,784 682,768 Z"/>' +
+    // Tsuyu (top-right, under leaf umbrella)
+    '<path d="M1164,196 C1170,160 1204,150 1236,174 L1254,176 C1276,162 1306,174 1310,208 C1316,238 1316,270 1306,292 C1344,316 1366,348 1362,378 C1348,400 1304,414 1252,418 L1196,430 C1162,428 1142,416 1136,400 C1098,392 1078,378 1078,356 C1084,332 1110,308 1134,290 C1122,258 1132,222 1164,196 Z"/>' +
+    // Riu (bottom-right-center — tightly hugging narrow waist, hood & legs so night water surrounds splash)
+    '<path d="M1190,482 C1186,444 1222,428 1264,452 L1300,454 C1330,440 1370,452 1374,492 C1386,528 1392,568 1380,594 L1352,612 L1344,638 L1328,650 C1356,664 1372,688 1362,710 L1322,726 L1300,766 L1292,800 L1266,800 L1262,768 L1270,736 L1248,764 L1224,772 L1218,742 L1232,716 C1202,710 1188,694 1192,676 L1220,646 L1204,618 L1198,596 C1164,586 1150,566 1154,544 C1162,518 1176,502 1190,482 Z"/>' +
+    // Azuri (far right — tightly hugging spotted hood, blue hair & dress)
+    '<path d="M1426,312 C1422,272 1462,258 1504,284 L1528,286 C1556,274 1594,292 1596,334 C1612,364 1614,390 1606,412 C1626,442 1646,478 1646,518 C1632,542 1574,558 1500,556 C1444,550 1402,528 1388,504 C1384,476 1396,442 1410,412 C1388,394 1388,368 1402,338 Z"/>';
+
+  // Character skin & face protection zones (kept 100% warm & bright; non-skin clothing gets gentle night ambient harmony)
+  const NIGHT_SKIN_PROTECT =
+    // Amane face + hands
+    '<ellipse cx="226" cy="252" rx="58" ry="48"/><ellipse cx="252" cy="326" rx="34" ry="18"/>' +
+    // Minawa face + hands/legs
+    '<ellipse cx="500" cy="346" rx="52" ry="44"/><ellipse cx="512" cy="458" rx="46" ry="44"/>' +
+    // Frosh face + hands/knees
+    '<ellipse cx="226" cy="568" rx="64" ry="50"/><ellipse cx="282" cy="698" rx="46" ry="44"/>' +
+    // Jiu face + left/right hands + knees
+    '<ellipse cx="844" cy="496" rx="108" ry="82"/>' +
+    '<ellipse cx="812" cy="706" rx="30" ry="22"/><ellipse cx="900" cy="712" rx="30" ry="22"/><ellipse cx="934" cy="690" rx="28" ry="22"/>' +
+    // Small frog body (gentle protection)
+    '<ellipse cx="726" cy="754" rx="42" ry="34"/>' +
+    // Tsuyu face + hands/knees
+    '<ellipse cx="1216" cy="256" rx="50" ry="40"/><ellipse cx="1218" cy="336" rx="44" ry="44"/>' +
+    // Riu face + arms/legs
+    '<ellipse cx="1266" cy="558" rx="54" ry="46"/><ellipse cx="1264" cy="688" rx="44" ry="64"/>' +
+    // Azuri face + hand/knees
+    '<ellipse cx="1492" cy="396" rx="54" ry="46"/><ellipse cx="1492" cy="508" rx="44" ry="42"/>';
+
+  // Exact mountain ridge & tree line paths measured directly from spring.png (1672x941)
+  const NIGHT_MOUNTAIN_RIDGE_D =
+    'M-20,175 L150,185 L350,187 L384,179 L416,188 L480,214 L544,223 L608,224 L672,247 L736,261 L832,273 L928,259 L1024,230 L1088,233 L1160,218 L1280,206 L1408,210 L1456,199 L1504,186 L1568,144 L1616,115 L1692,124';
+
+  const NIGHT_MOUNTAIN_POLY =
+    NIGHT_MOUNTAIN_RIDGE_D +
+    ' L1692,315 L-20,315 Z';
+
+  // Midground trees + shoreline rocks/hydrangeas (painted cleanly over mountain & water edges)
+  const NIGHT_MIDGROUND_TREES_POLY =
+    'M-20,224 L150,212 L346,230 L404,234 L580,256 L660,268 L740,295 L960,278 L1060,258 L1140,250 L1320,254 L1420,248 L1480,224 L1540,198 L1602,150 L1692,152 ' +
+    'L1692,486 L1560,468 L1388,434 L1356,392 L1162,364 L1000,358 L700,358 L552,374 L404,368 L404,336 L318,336 L318,452 L-20,472 Z';
+
+  // Tsuyu overhanging leaf umbrella + stem (exact contour from spring.png)
+  const NIGHT_TSUYU_LEAF_UMBRELLA =
+    '<path d="M1110,168 C1132,122 1196,86 1266,86 C1314,88 1354,114 1372,154 C1398,142 1428,146 1446,162 C1424,188 1396,194 1372,196 L1366,326 L1340,326 L1346,194 C1288,158 1184,154 1110,196 Z"/>';
+
+  // Foreground lily pads, white flowers, right hydrangeas & rocks (including bottom corner leaves overlapping the book edge)
+  const NIGHT_FOREGROUND_PLANTS =
+    // Left rock, white flowers & Frosh lily-pad boat (extends over left book corner to y=874)
+    '<path d="M-20,446 L140,452 L176,668 L442,724 L504,792 L448,844 L260,852 L192,866 L-20,876 Z"/>' +
+    // Minawa lily-pad boat
+    '<path d="M366,514 L412,494 L592,496 L640,534 L584,568 L522,588 L392,562 Z"/>' +
+    // Jiu large lotus boat leaf
+    '<path d="M494,724 C514,648 584,608 660,602 L1062,602 C1122,616 1152,650 1150,694 L1092,776 C1016,790 896,784 790,762 C680,750 574,768 504,744 Z"/>' +
+    // Small frog lily pad
+    '<ellipse cx="716" cy="802" rx="112" ry="30"/>' +
+    // Tsuyu lily-pad boat
+    '<path d="M1044,412 L1120,388 L1360,388 L1388,412 L1328,448 L1144,450 Z"/>' +
+    // Riu lily-pad boat (keep splash water above y=745 inside pond water, shade the leaf itself)
+    '<path d="M1098,796 L1164,752 L1396,752 L1462,806 L1346,850 L1164,844 Z"/>' +
+    // Azuri lily-pad boat + right hydrangeas, rocks & corner leaves (extends over right book corner to y=874)
+    '<path d="M1388,554 L1472,522 L1692,506 L1692,874 L1510,874 L1422,850 L1446,766 L1514,696 L1496,634 Z"/>';
+
+  // Open book pages exclusion for night (carved cleanly BELOW the bottom-left and bottom-right overhanging leaves)
+  const NIGHT_BOOK_EXCLUSION =
+    '<path fill="#000" d="M-20,876 L192,866 L266,846 L450,844 L650,852 L775,868 L836,896 L897,868 L1022,852 L1250,844 L1422,848 L1512,874 L1692,872 L1692,960 L-20,960 Z"/>';
+
+  // Precise moonlight rim contours hugging ONLY the real outer hair & frog-hood crowns (measured from 20px zoomed crops)
+  const NIGHT_MOON_RIM_PATHS =
+    // Amane frog eyes & hood sides
+    'M126,176 C126,142 152,128 184,136 ' +
+    'M194,152 Q212,148 226,146 ' +
+    'M230,136 C246,118 278,120 294,148 ' +
+    'M118,214 Q112,246 116,272 M320,192 Q334,224 332,256 ' +
+    // Minawa frog eyes & hood sides
+    'M408,284 C406,252 432,238 462,248 ' +
+    'M476,262 Q492,256 506,256 ' +
+    'M512,244 C526,226 554,230 564,258 ' +
+    'M404,312 Q396,348 402,380 M574,284 Q594,316 598,354 ' +
+    // Frosh frog eyes & hood sides
+    'M116,518 C114,476 144,454 184,464 ' +
+    'M198,476 Q216,468 232,464 ' +
+    'M242,448 C258,426 292,428 312,456 ' +
+    'M120,548 Q112,584 116,612 M354,522 Q378,554 380,592 ' +
+    // Jiu frog eyes, hood sides & twin-tails (center hero)
+    'M684,368 C684,312 722,284 770,294 ' +
+    'M794,322 Q822,312 850,312 ' +
+    'M866,288 C886,258 936,260 958,302 ' +
+    'M664,412 Q652,462 658,504 M1020,382 Q1038,432 1036,486 ' +
+    'M630,572 Q646,536 680,536 M1044,518 Q1084,512 1114,544 ' +
+    // Tsuyu frog eyes & hood sides
+    'M1166,188 C1168,162 1196,152 1222,162 ' +
+    'M1270,170 C1288,162 1310,176 1312,202 ' +
+    'M1134,218 Q1120,248 1126,274 M1310,224 Q1320,256 1316,282 ' +
+    // Riu frog eyes & hood sides
+    'M1188,476 C1188,442 1218,428 1252,440 ' +
+    'M1270,454 Q1292,450 1314,454 ' +
+    'M1324,448 C1346,438 1374,452 1376,482 ' +
+    'M1168,510 Q1148,542 1154,574 M1380,516 Q1392,550 1390,584 ' +
+    // Azuri frog eyes & hood sides
+    'M1424,306 C1424,272 1456,258 1490,270 ' +
+    'M1508,284 Q1526,282 1542,284 ' +
+    'M1552,278 C1574,274 1598,292 1598,324 ' +
+    'M1398,342 Q1384,376 1392,404 M1604,352 Q1616,384 1612,412';
+
+  // Slender, organic shimmering moonlight reflection slivers on the night water (clipped strictly to open pond water)
+  // [cx, cy, rx, ry, alpha, dxPx, durSec, delaySec]
+  const NIGHT_MOON_SHIMMERS = Object.freeze([
+    // Center-right open water corridor (between Jiu & Tsuyu/Riu — visible on mobile & PC)
+    [1046, 388, 22, 1.3, 0.56, 4.0, 6.2, -1.1],
+    [1066, 404, 38, 1.6, 0.68, 5.5, 7.1, -3.0],
+    [1042, 422, 26, 1.4, 0.52, 4.5, 5.7, -0.5],
+    [1078, 442, 46, 1.8, 0.66, 6.0, 7.5, -4.2],
+    [1058, 464, 30, 1.5, 0.54, 4.5, 6.4, -2.1],
+    [1092, 488, 48, 1.9, 0.62, 6.5, 7.8, -5.0],
+    [1068, 514, 32, 1.6, 0.50, 5.0, 6.0, -1.7],
+    // Foreground pond right of small frog (hero shimmer on mobile portrait & PC)
+    [956,  782, 46, 1.6, 0.58, 6.0, 6.7, -0.8],
+    [1024, 792, 74, 2.0, 0.72, 7.5, 7.7, -3.5],
+    [926,  804, 52, 1.7, 0.58, 5.5, 6.0, -2.3],
+    [1054, 814, 62, 1.9, 0.66, 7.0, 8.1, -5.1],
+    [974,  824, 48, 1.6, 0.54, 5.5, 6.5, -1.6],
+    [886,  812, 28, 1.4, 0.46, 4.0, 7.0, -3.9],
+    [1018, 836, 42, 1.5, 0.46, 5.0, 6.9, -0.3],
+    // Center-left & mid-left water pockets (desktop & mobile left edge)
+    [618,  436, 26, 1.4, 0.46, 4.5, 6.8, -2.7],
+    [602,  468, 34, 1.6, 0.50, 5.0, 7.4, -0.4],
+    [522,  604, 44, 1.7, 0.48, 6.0, 7.2, -3.2],
+    [490,  634, 34, 1.5, 0.42, 5.0, 6.4, -1.4],
+    // Right water pocket (between Riu & Azuri — desktop)
+    [1438, 608, 36, 1.6, 0.48, 5.5, 6.9, -2.0],
+    [1460, 638, 42, 1.7, 0.44, 6.0, 7.8, -4.6]
+  ]);
+
+  // 5 gentle night fireflies (spec: 3-6, irregular slow wandering paths, soft gentle blinking, restrained glow)
+  // [x, y, coreR, haloR, fxPx, fyPx, fxDur, fyDur, fbDur, fxDelay, fyDelay, fbDelay]
+  const NIGHT_FIREFLIES = Object.freeze([
+    // 1. Center-right above water (between Jiu & Tsuyu — visible on mobile & PC)
+    [1062, 434, 2.8, 17.5, 24, 16, 19.3, 13.7, 5.9, -2.4, -4.6, -2.2],
+    // 2. Center-left above water (clear of Minawa's bubbles — visible on mobile & PC)
+    [624,  458, 2.6, 16.0, 22, 15, 22.1, 15.3, 6.7, -8.8, -2.3, -1.9],
+    // 3. Foreground pond right of small frog (visible on mobile & PC)
+    [972,  764, 2.9, 18.0, 26, 13, 17.7, 12.9, 5.3, -5.8, -7.9, -2.4],
+    // 4. Left shore near Amane / hydrangeas / waterfall (PC & mobile left pan)
+    [352,  356, 2.7, 16.5, 20, 16, 23.7, 16.1, 6.5, -11.4, -4.5, -2.1],
+    // 5. Right pond near Riu & Azuri (PC & mobile right pan)
+    [1438, 566, 2.6, 16.0, 23, 15, 20.9, 14.3, 7.3, -7.2, -9.6, -2.9]
+  ]);
+
   // Sparse drizzle streaks placed only in front of distant trees and in water gaps between characters.
   // [x, y, length, dx, dy, durationSec, delaySec, alpha, staticShow]
   const DRIZZLE_STREAKS = Object.freeze([
@@ -168,8 +329,27 @@
       `style="--dx:${dx}px;--dy:${dy}px;--dur:${dur}s;--delay:${delay}s;--alpha:${alpha}"/>`
     ).join('');
 
+    const moonShimmers = NIGHT_MOON_SHIMMERS.map(([cx, cy, rx, ry, alpha, dx, dur, delay]) =>
+      `<ellipse class="pond-moon-shimmer" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ` +
+      `fill="#eef5ff" style="--moon-a:${alpha};--moon-dx:${dx}px;--moon-dur:${dur}s;--moon-delay:${delay}s"/>`
+    ).join('');
+
+    const fireflies = NIGHT_FIREFLIES.map(([x, y, coreR, haloR, fx, fy, fxDur, fyDur, fbDur, fxDel, fyDel, fbDel]) =>
+      `<g class="pond-firefly" transform="translate(${x} ${y})">` +
+        `<g class="pond-ff-x" style="--fx:${fx}px;--fx-dur:${fxDur}s;--fx-delay:${fxDel}s">` +
+          `<g class="pond-ff-y" style="--fy:${fy}px;--fy-dur:${fyDur}s;--fy-delay:${fyDel}s">` +
+            `<g class="pond-ff-glow" style="--fb-dur:${fbDur}s;--fb-delay:${fbDel}s">` +
+              `<circle r="${haloR}" fill="url(#pond-firefly-halo)"/>` +
+              `<circle r="${coreR}" fill="#fbf8c8"/>` +
+            '</g>' +
+          '</g>' +
+        '</g>' +
+      '</g>'
+    ).join('');
+
     const initRipple = RAIN_RIPPLE_SPOTS[0];
     return (
+      // Morning & Evening time-of-day SVG (untouched baseline masks & effects)
       '<svg class="pond-time-svg" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">' +
         '<defs>' +
           '<filter id="pond-mask-blur" x="-6%" y="-6%" width="112%" height="112%">' +
@@ -184,7 +364,7 @@
           '<filter id="pond-light-wide" x="-20%" y="-20%" width="140%" height="140%">' +
             '<feGaussianBlur stdDeviation="28"/>' +
           '</filter>' +
-          // Ultra-soft feathered mask for title/subtitle paper margin so sky tints fade naturally without a hard halo
+          // Ultra-soft feathered mask for title/subtitle paper margin (used by morning & evening only)
           '<radialGradient id="pond-title-feather" cx="50%" cy="50%" r="50%">' +
             '<stop offset="0%" stop-color="#000" stop-opacity="1"/>' +
             '<stop offset="56%" stop-color="#000" stop-opacity="1"/>' +
@@ -233,35 +413,7 @@
             '<stop offset="100%" stop-color="#F6BA67" stop-opacity="0.05"/>' +
           '</linearGradient>' +
 
-          // Night gradients: pale indigo at upper sky edge + blue-indigo on water (no moon, no full dark veil)
-          '<linearGradient id="pond-night-sky-top" x1="0%" y1="0%" x2="0%" y2="100%">' +
-            '<stop offset="0%" stop-color="#34466F" stop-opacity="0.22"/>' +
-            '<stop offset="52%" stop-color="#34466F" stop-opacity="0.10"/>' +
-            '<stop offset="100%" stop-color="#34466F" stop-opacity="0"/>' +
-          '</linearGradient>' +
-          '<radialGradient id="pond-night-sky-left" cx="14%" cy="10%" r="44%">' +
-            '<stop offset="0%" stop-color="#34466F" stop-opacity="0.20"/>' +
-            '<stop offset="58%" stop-color="#34466F" stop-opacity="0.10"/>' +
-            '<stop offset="100%" stop-color="#34466F" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="pond-night-sky-right" cx="86%" cy="10%" r="44%">' +
-            '<stop offset="0%" stop-color="#34466F" stop-opacity="0.20"/>' +
-            '<stop offset="58%" stop-color="#34466F" stop-opacity="0.10"/>' +
-            '<stop offset="100%" stop-color="#34466F" stop-opacity="0"/>' +
-          '</radialGradient>' +
-          '<linearGradient id="pond-night-water-grad" x1="0%" y1="0%" x2="0%" y2="100%">' +
-            '<stop offset="0%" stop-color="#284D70" stop-opacity="0.14"/>' +
-            '<stop offset="58%" stop-color="#284D70" stop-opacity="0.20"/>' +
-            '<stop offset="94%" stop-color="#284D70" stop-opacity="0.14"/>' +
-            '<stop offset="100%" stop-color="#284D70" stop-opacity="0"/>' +
-          '</linearGradient>' +
-          '<radialGradient id="pond-night-frog-water" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0%" stop-color="#284D70" stop-opacity="0.15"/>' +
-            '<stop offset="68%" stop-color="#284D70" stop-opacity="0.08"/>' +
-            '<stop offset="100%" stop-color="#284D70" stop-opacity="0"/>' +
-          '</radialGradient>' +
-
-          // Sky-only mask: sky above mountain ridge, softly excluding title/subtitle margin & overlapping characters/foliage
+          // Morning & Evening sky-only mask (kept untouched)
           '<mask id="pond-sky-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
             '<rect width="1672" height="941" fill="#000"/>' +
             '<path fill="#fff" filter="url(#pond-sky-edge-blur)" d="M-20,-20 L1692,-20 L1692,118 C1612,130 1545,168 1474,206 C1412,216 1360,218 1310,215 C1220,210 1126,218 1044,236 C974,250 910,264 840,268 C760,266 680,248 604,228 C520,214 440,194 360,185 C274,178 184,174 -20,144 Z"/>' +
@@ -271,7 +423,7 @@
             '</g>' +
           '</mask>' +
 
-          // Water-only mask: open pond water, excluding all 7 characters, leaves, frog, and open book pages
+          // Morning & Evening water-only mask (kept untouched)
           '<mask id="pond-water-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
             '<rect width="1672" height="941" fill="#000"/>' +
             '<path fill="#fff" filter="url(#pond-mask-blur)" d="M-10,438 L382,438 L552,376 L700,360 L1000,360 L1162,366 L1382,430 L1682,444 L1682,834 L1500,840 L1250,843 L1022,850 L897,866 L836,892 L775,866 L650,850 L450,843 L200,840 L-10,834 Z"/>' +
@@ -306,27 +458,195 @@
           '</g>' +
           '<g mask="url(#pond-water-mask)">' +
             '<rect x="0" y="360" width="1672" height="535" fill="url(#pond-evening-water-wash)"/>' +
-            // Horizontal golden reflection streak extending across the water right of the small frog (visible on mobile & desktop)
             '<rect x="780" y="782" width="445" height="42" rx="21" fill="url(#pond-evening-streak-grad)" filter="url(#pond-light-soft)"/>' +
             '<ellipse cx="1015" cy="803" rx="182" ry="17" fill="#F8C268" opacity="0.28" filter="url(#pond-light-soft)"/>' +
-            // Subtle continuation of golden water reflection on mid-ground water
             '<rect x="370" y="616" width="275" height="32" rx="16" fill="url(#pond-evening-streak-grad)" opacity="0.78" filter="url(#pond-light-soft)"/>' +
             '<rect x="1020" y="504" width="190" height="28" rx="14" fill="url(#pond-evening-streak-grad)" opacity="0.80" filter="url(#pond-light-soft)"/>' +
             '<rect x="1350" y="618" width="210" height="30" rx="15" fill="url(#pond-evening-streak-grad)" opacity="0.72" filter="url(#pond-light-soft)"/>' +
           '</g>' +
         '</g>' +
+      '</svg>' +
 
-        // Night (19-5): pale indigo at upper sky edge + blue-indigo on water (no moon, no full dark veil)
-        '<g class="pond-time-group pond-time-night">' +
-          '<g mask="url(#pond-sky-mask)">' +
-            '<rect x="0" y="0" width="1672" height="145" fill="url(#pond-night-sky-top)"/>' +
-            '<rect x="0" y="0" width="820" height="275" fill="url(#pond-night-sky-left)"/>' +
-            '<rect x="852" y="0" width="820" height="275" fill="url(#pond-night-sky-right)"/>' +
+      // Night Layer A ("ひみつの雨の泉"): Region-masked multiply toning (preserves paper grain, zero inter-region bright seams, smooth 8s fade)
+      '<svg class="pond-night-svg pond-night-mult pond-time-group pond-time-night" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">' +
+        '<defs>' +
+          '<filter id="pond-night-edge-crisp" x="-3%" y="-3%" width="106%" height="106%">' +
+            '<feGaussianBlur stdDeviation="1.6"/>' +
+          '</filter>' +
+          '<filter id="pond-night-skin-feather" x="-12%" y="-12%" width="124%" height="124%">' +
+            '<feGaussianBlur stdDeviation="14"/>' +
+          '</filter>' +
+          // 1) Sky multiply gradient: muted indigo -> blue-violet
+          '<linearGradient id="pond-night-sky-mult" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#22305c"/>' +
+            '<stop offset="56%" stop-color="#383e74"/>' +
+            '<stop offset="100%" stop-color="#564e8c"/>' +
+          '</linearGradient>' +
+          // 2) Distant mountain silhouette: cool blue-violet
+          '<linearGradient id="pond-night-mountain-mult" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#43407e"/>' +
+            '<stop offset="100%" stop-color="#4f4c8a"/>' +
+          '</linearGradient>' +
+          // 3) Foliage & plants: muted cool nocturnal green-slate (lowered saturation & brightness, retains botanical richness)
+          '<linearGradient id="pond-night-foliage-mult" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#455b78"/>' +
+            '<stop offset="48%" stop-color="#4c647e"/>' +
+            '<stop offset="100%" stop-color="#546d82"/>' +
+          '</linearGradient>' +
+          // 4) Water surface: deep nocturnal blue-green
+          '<linearGradient id="pond-night-water-mult" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#1c5c6e"/>' +
+            '<stop offset="52%" stop-color="#144b5e"/>' +
+            '<stop offset="100%" stop-color="#0f3e52"/>' +
+          '</linearGradient>' +
+          // Background scene mask: full artwork above open book pages, tightly excluding all 7 characters & small frog
+          '<mask id="pond-night-scene-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
+            '<rect width="1672" height="941" fill="#fff"/>' +
+            '<g fill="#000" filter="url(#pond-night-edge-crisp)">' +
+              NIGHT_CHAR_SILHOUETTES +
+              NIGHT_BOOK_EXCLUSION +
+            '</g>' +
+          '</mask>' +
+          // Character ambient harmony mask: tight character silhouettes MINUS softly feathered skin/faces (keeps skin 100% bright & warm)
+          '<mask id="pond-night-char-ambient-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
+            '<rect width="1672" height="941" fill="#000"/>' +
+            '<g fill="#fff" filter="url(#pond-night-edge-crisp)">' +
+              NIGHT_CHAR_SILHOUETTES +
+            '</g>' +
+            '<g fill="#000" filter="url(#pond-night-skin-feather)">' +
+              NIGHT_SKIN_PROTECT +
+            '</g>' +
+          '</mask>' +
+        '</defs>' +
+        // Single-pass region map inside multiply SVG (adjacent regions replace cleanly with zero bright seam)
+        '<g mask="url(#pond-night-scene-mask)">' +
+          // Region 1: Sky (extends slightly under mountain ridge so zero seam)
+          '<rect x="0" y="0" width="1672" height="305" fill="url(#pond-night-sky-mult)"/>' +
+          // Region 2: Distant mountains (blue-violet silhouette painted cleanly from exact ridge)
+          `<path d="${NIGHT_MOUNTAIN_POLY}" fill="url(#pond-night-mountain-mult)"/>` +
+          // Region 4 (base): Deep blue-green pond water & left waterfall
+          '<rect x="0" y="330" width="1672" height="575" fill="url(#pond-night-water-mult)"/>' +
+          // Region 3: Midground trees, Tsuyu umbrella leaf, shore hydrangeas/flowers & foreground lily pads
+          `<path d="${NIGHT_MIDGROUND_TREES_POLY}" fill="url(#pond-night-foliage-mult)"/>` +
+          '<g fill="url(#pond-night-foliage-mult)">' +
+            NIGHT_TSUYU_LEAF_UMBRELLA +
+            NIGHT_FOREGROUND_PLANTS +
           '</g>' +
-          '<g mask="url(#pond-water-mask)">' +
-            '<rect x="0" y="360" width="1672" height="535" fill="url(#pond-night-water-grad)"/>' +
-            '<ellipse cx="1010" cy="804" rx="185" ry="50" fill="url(#pond-night-frog-water)" filter="url(#pond-light-soft)"/>' +
+        '</g>' +
+        // Region 5: Subtle cool night ambient integration on characters' hoods/clothes ONLY (faces & skin excluded -> warm & bright)
+        '<g mask="url(#pond-night-char-ambient-mask)">' +
+          '<rect x="0" y="100" width="1672" height="750" fill="#c4cee8" opacity="0.64"/>' +
+        '</g>' +
+      '</svg>' +
+
+      // Night Layer B: Soft atmospheric depth & foliage desaturation veil (normal blend, self-contained defs for Safari safety)
+      '<svg class="pond-night-svg pond-night-veil pond-time-group pond-time-night" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">' +
+        '<defs>' +
+          '<filter id="pond-night-edge-crisp-v" x="-3%" y="-3%" width="106%" height="106%">' +
+            '<feGaussianBlur stdDeviation="1.6"/>' +
+          '</filter>' +
+          '<mask id="pond-night-scene-mask-v" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
+            '<rect width="1672" height="941" fill="#fff"/>' +
+            '<g fill="#000" filter="url(#pond-night-edge-crisp-v)">' +
+              NIGHT_CHAR_SILHOUETTES +
+              NIGHT_BOOK_EXCLUSION +
+            '</g>' +
+          '</mask>' +
+          '<linearGradient id="pond-night-sky-veil" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#1a254c" stop-opacity="0.30"/>' +
+            '<stop offset="60%" stop-color="#313569" stop-opacity="0.20"/>' +
+            '<stop offset="100%" stop-color="#4e4680" stop-opacity="0.12"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="pond-night-mountain-veil" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#3a3772" stop-opacity="0.32"/>' +
+            '<stop offset="100%" stop-color="#46427d" stop-opacity="0.20"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="pond-night-water-veil" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#0d3b4c" stop-opacity="0.20"/>' +
+            '<stop offset="60%" stop-color="#0a3142" stop-opacity="0.26"/>' +
+            '<stop offset="100%" stop-color="#092b3d" stop-opacity="0.22"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<g mask="url(#pond-night-scene-mask-v)">' +
+          '<rect x="0" y="0" width="1672" height="305" fill="url(#pond-night-sky-veil)"/>' +
+          `<path d="${NIGHT_MOUNTAIN_POLY}" fill="url(#pond-night-mountain-veil)"/>` +
+          '<rect x="0" y="330" width="1672" height="575" fill="url(#pond-night-water-veil)"/>' +
+          // Gentle desaturated cool haze on foliage (reduces daytime green vibrancy cleanly)
+          `<path d="${NIGHT_MIDGROUND_TREES_POLY}" fill="#26354f" opacity="0.22"/>` +
+          '<g fill="#26354f" opacity="0.20">' +
+            NIGHT_TSUYU_LEAF_UMBRELLA +
+            NIGHT_FOREGROUND_PLANTS +
           '</g>' +
+        '</g>' +
+      '</svg>' +
+
+      // Night Layer C: Moonlight water shimmer, pale moonlight hair/hood rims & subtle face warmth (screen blend, self-contained defs)
+      '<svg class="pond-night-svg pond-night-glow pond-time-group pond-time-night" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">' +
+        '<defs>' +
+          '<filter id="pond-night-edge-crisp-g" x="-3%" y="-3%" width="106%" height="106%">' +
+            '<feGaussianBlur stdDeviation="1.6"/>' +
+          '</filter>' +
+          '<filter id="pond-rim-soft" x="-10%" y="-10%" width="120%" height="120%">' +
+            '<feGaussianBlur stdDeviation="2.8"/>' +
+          '</filter>' +
+          '<filter id="pond-rim-crisp" x="-6%" y="-6%" width="112%" height="112%">' +
+            '<feGaussianBlur stdDeviation="0.9"/>' +
+          '</filter>' +
+          '<filter id="pond-moon-blur" x="-15%" y="-40%" width="130%" height="180%">' +
+            '<feGaussianBlur stdDeviation="1.3"/>' +
+          '</filter>' +
+          '<filter id="pond-skin-warmth-blur" x="-15%" y="-15%" width="130%" height="130%">' +
+            '<feGaussianBlur stdDeviation="16"/>' +
+          '</filter>' +
+          '<radialGradient id="pond-night-sky-moonhaze" cx="50%" cy="16%" r="42%">' +
+            '<stop offset="0%" stop-color="#b8c4ec" stop-opacity="0.11"/>' +
+            '<stop offset="65%" stop-color="#8c98cc" stop-opacity="0.04"/>' +
+            '<stop offset="100%" stop-color="#8c98cc" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="pond-night-moon-pool" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#cfe8f6" stop-opacity="0.22"/>' +
+            '<stop offset="55%" stop-color="#9ec6dc" stop-opacity="0.09"/>' +
+            '<stop offset="100%" stop-color="#9ec6dc" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<mask id="pond-night-scene-mask-g" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
+            '<rect width="1672" height="941" fill="#fff"/>' +
+            '<g fill="#000" filter="url(#pond-night-edge-crisp-g)">' +
+              NIGHT_CHAR_SILHOUETTES +
+              NIGHT_BOOK_EXCLUSION +
+            '</g>' +
+          '</mask>' +
+          // Open pond water ONLY mask for moonlight shimmers (excludes characters, foreground plants, trees & book pages)
+          '<mask id="pond-night-water-only-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">' +
+            '<rect width="1672" height="941" fill="#000"/>' +
+            '<rect x="0" y="340" width="1672" height="560" fill="#fff"/>' +
+            '<g fill="#000" filter="url(#pond-night-edge-crisp-g)">' +
+              `<path d="${NIGHT_MIDGROUND_TREES_POLY}"/>` +
+              NIGHT_FOREGROUND_PLANTS +
+              NIGHT_CHAR_SILHOUETTES +
+              NIGHT_BOOK_EXCLUSION +
+            '</g>' +
+          '</mask>' +
+        '</defs>' +
+        // Subtle moonlit sky glow behind title
+        '<g mask="url(#pond-night-scene-mask-g)">' +
+          '<rect x="0" y="0" width="1672" height="275" fill="url(#pond-night-sky-moonhaze)"/>' +
+        '</g>' +
+        // Slender shimmering moonlight reflections on open water
+        '<g mask="url(#pond-night-water-only-mask)">' +
+          '<ellipse cx="1064" cy="456" rx="88" ry="116" fill="url(#pond-night-moon-pool)"/>' +
+          '<ellipse cx="988" cy="808" rx="190" ry="46" fill="url(#pond-night-moon-pool)"/>' +
+          '<g class="pond-moon-reflections" filter="url(#pond-moon-blur)">' +
+            moonShimmers +
+          '</g>' +
+        '</g>' +
+        // Delicate warm presence on characters' faces/skin so skin stays bright and warm
+        '<g fill="#ffeed2" opacity="0.08" filter="url(#pond-skin-warmth-blur)">' +
+          NIGHT_SKIN_PROTECT +
+        '</g>' +
+        // Pale moonlight rim highlights hugging hair & frog-hood contours (overlay only; no redrawing)
+        '<g class="pond-night-moonrim" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+          `<path d="${NIGHT_MOON_RIM_PATHS}" stroke="#d6e6ff" stroke-width="5.4" opacity="0.36" filter="url(#pond-rim-soft)"/>` +
+          `<path d="${NIGHT_MOON_RIM_PATHS}" stroke="#f7faff" stroke-width="2.1" opacity="0.68" filter="url(#pond-rim-crisp)"/>` +
         '</g>' +
       '</svg>' +
 
@@ -352,6 +672,21 @@
         '</g>' +
         '<g class="pond-rain-ripple-wrap" mask="url(#pond-water-mask)">' +
           `<ellipse class="pond-rain-ripple" cx="${initRipple.x}" cy="${initRipple.y}" rx="${initRipple.rx}" ry="${initRipple.ry}" fill="none" stroke="#fcfff6" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="${initRipple.dash}"/>` +
+        '</g>' +
+      '</svg>' +
+
+      // Night-only gentle fireflies (5 fireflies, irregular slow drift, soft blink, restrained glow, fades with 8s transition)
+      '<svg class="pond-fireflies-svg pond-time-group pond-time-night" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">' +
+        '<defs>' +
+          '<radialGradient id="pond-firefly-halo" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#f7f9be" stop-opacity="0.72"/>' +
+            '<stop offset="32%" stop-color="#dbf082" stop-opacity="0.34"/>' +
+            '<stop offset="68%" stop-color="#b8dc6a" stop-opacity="0.10"/>' +
+            '<stop offset="100%" stop-color="#b8dc6a" stop-opacity="0"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<g class="pond-fireflies-layer">' +
+          fireflies +
         '</g>' +
       '</svg>'
     );
@@ -382,6 +717,7 @@
     else print.prepend(atmosphere);
 
     const rainSvg = atmosphere.querySelector('.pond-rain-svg');
+    const firefliesSvg = atmosphere.querySelector('.pond-fireflies-svg');
     const rainRippleEl = atmosphere.querySelector('.pond-rain-ripple');
 
     /* ------------------------------------------------------------------------
@@ -465,6 +801,8 @@
       if (immediate) {
         atmosphere.classList.add('is-instant');
         atmosphere.dataset.period = valid;
+        print.classList.add('is-period-instant');
+        print.dataset.period = valid;
         // Force style commit while transition is disabled, then re-enable transitions for future fades
         void atmosphere.offsetWidth;
         displayedPeriod = valid;
@@ -472,10 +810,14 @@
         visualTransitioning = false;
         rafInstant1 = requestAnimationFrame(() => {
           rafInstant1 = 0;
-          if (!destroyed) atmosphere.classList.remove('is-instant');
+          if (!destroyed) {
+            atmosphere.classList.remove('is-instant');
+            print.classList.remove('is-period-instant');
+          }
         });
       } else {
         atmosphere.classList.remove('is-instant');
+        print.classList.remove('is-period-instant');
         const changed = valid !== displayedPeriod;
         targetPeriod = valid;
         if (!changed) {
@@ -488,6 +830,7 @@
           rafInstant1 = 0;
           if (destroyed) return;
           atmosphere.dataset.period = valid;
+          print.dataset.period = valid;
           displayedPeriod = valid;
           transitionEndTimer = setTimeout(() => {
             transitionEndTimer = 0;
@@ -1074,7 +1417,9 @@
       clearVisualTimers();
       clearRippleTimers();
       stopBgm();
+      if (atmosphere) atmosphere.classList.add('is-frozen');
       if (rainSvg) rainSvg.remove();
+      if (firefliesSvg) firefliesSvg.remove();
       notifyAuthorFrame();
     }
 
@@ -1090,6 +1435,10 @@
       }
       if (atmosphere && atmosphere.parentNode) {
         atmosphere.remove();
+      }
+      if (print) {
+        delete print.dataset.period;
+        print.classList.remove('is-period-instant');
       }
       if (window.__springAtmosphere && window.__springAtmosphere._instance === controller) {
         window.__springAtmosphere = { active: false, getState: () => ({ active: false }) };
@@ -1112,6 +1461,8 @@
         bgmLoop: bgmAudio ? bgmAudio.loop : null,
         visualTransitioning,
         rainMounted: Boolean(rainSvg && document.contains(rainSvg)),
+        firefliesMounted: Boolean(firefliesSvg && document.contains(firefliesSvg)),
+        fireflyCount: firefliesSvg ? firefliesSvg.querySelectorAll('.pond-firefly').length : 0,
         rippleActive,
         currentRippleSpot,
         hasBoundaryTimer: Boolean(nextBoundaryTimer),

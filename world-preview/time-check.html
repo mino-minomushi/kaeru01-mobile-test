@@ -7,8 +7,17 @@
 <title>作者用確認｜雨の泉 時間帯・雨チェック</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fcf5e6;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;color:#2c4534}
-.stage-frame{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fcf5e6}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f3e8d2;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;color:#2c4534}
+.stage-wrap{position:fixed;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#efe3cb}
+.stage-frame{width:100%;height:100%;border:0;display:block;background:#fcf5e6;transition:width .2s ease,height .2s ease,box-shadow .2s ease,border-radius .2s ease}
+.stage-wrap.is-mobile-preview{padding:12px 12px 120px}
+.stage-wrap.is-mobile-preview .stage-frame{width:min(390px,100%);height:min(844px,100%);border-radius:18px;box-shadow:0 14px 40px rgba(34,48,38,.24),0 0 0 1px rgba(72,98,80,.28)}
+.dock-viewport-group{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:520px){
+  .dock-viewport-group{display:none}
+  .stage-wrap.is-mobile-preview{padding:0}
+  .stage-wrap.is-mobile-preview .stage-frame{width:100%;height:100%;border-radius:0;box-shadow:none}
+}
 .author-dock{
   position:fixed;
   left:50%;
@@ -88,13 +97,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 </style>
 </head>
 <body>
-<iframe
-  id="spring-frame"
-  class="stage-frame"
-  src="index.html"
-  title="雨の泉（作者確認プレビュー）"
-  data-author-time-check="jiu-spring-author-check"
-></iframe>
+<div id="stage-wrap" class="stage-wrap">
+  <iframe
+    id="spring-frame"
+    class="stage-frame"
+    src="index.html"
+    title="雨の泉（作者確認プレビュー）"
+    data-author-time-check="jiu-spring-author-check"
+  ></iframe>
+</div>
 
 <aside id="author-dock" class="author-dock" aria-label="作者用 時間帯確認パネル">
   <div class="dock-head">
@@ -111,6 +122,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <button type="button" class="dock-btn" data-period="day" aria-pressed="false">昼 10–16</button>
       <button type="button" class="dock-btn" data-period="evening" aria-pressed="false">夕 16–19</button>
       <button type="button" class="dock-btn" data-period="night" aria-pressed="false">夜 19–5</button>
+      <span class="dock-viewport-group" role="group" aria-label="画面サイズ切替">
+        <button type="button" class="dock-btn dock-btn-quiet" data-viewport="full" aria-pressed="true">PC（全幅）</button>
+        <button type="button" class="dock-btn dock-btn-quiet" data-viewport="mobile" aria-pressed="false">スマホ（390×844）</button>
+      </span>
     </div>
     <div class="dock-row" role="group" aria-label="切り替え確認モード">
       <button type="button" class="dock-btn dock-btn-quiet" data-mode="instant" aria-pressed="true">即時切替</button>
@@ -132,15 +147,18 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     night: '夜（19–5）'
   };
 
+  const stageWrap = document.getElementById('stage-wrap');
   const frame = document.getElementById('spring-frame');
   const dock = document.getElementById('author-dock');
   const toggleBtn = document.getElementById('dock-toggle');
   const statusEl = document.getElementById('dock-status');
   const periodBtns = Array.from(document.querySelectorAll('[data-period]'));
   const modeBtns = Array.from(document.querySelectorAll('[data-mode]'));
+  const viewportBtns = Array.from(document.querySelectorAll('[data-viewport]'));
 
   let selectedPeriod = null; // null = auto
   let selectedMode = 'instant';
+  let selectedViewport = 'full';
 
   function targetOrigin() {
     return location.protocol === 'file:' ? '*' : location.origin;
@@ -161,6 +179,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     modeBtns.forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === selectedMode));
     });
+    viewportBtns.forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.viewport === selectedViewport));
+    });
+    if (stageWrap) {
+      stageWrap.classList.toggle('is-mobile-preview', selectedViewport === 'mobile');
+    }
   }
 
   function sendSelection() {
@@ -182,6 +206,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   modeBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       selectedMode = btn.dataset.mode === 'boundary' ? 'boundary' : 'instant';
+      syncButtons();
+    });
+  });
+
+  viewportBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedViewport = btn.dataset.viewport === 'mobile' ? 'mobile' : 'full';
       syncButtons();
     });
   });
