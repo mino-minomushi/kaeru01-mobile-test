@@ -285,28 +285,6 @@
   }
 
 
-  /* ---------- #world-door（/world/「雨の泉に暮らす、ジウと仲間たち」への入り口カード。#profile / #games と同じ文字色・カード面） ---------- */
-  #world-door{min-height:0}
-  #world-door .wd-card{display:flex;flex-direction:column;align-items:center;gap:14px;margin:16px 0 0;padding:22px 20px 24px;border-radius:12px;
-                       background:rgba(6,23,22,.34);border:1px solid rgba(211,226,219,.11);text-align:center;color:inherit;text-decoration:none}
-  #world-door .wd-avatar{display:block;width:min(176px,48vw);height:auto}
-  #world-door .wd-text{margin:0;font-size:15px;line-height:1.8;letter-spacing:.04em;color:#eaf3ec}
-  #world-door .wd-link{display:inline-block;font-size:17px;font-weight:600;letter-spacing:.05em;color:#eaf3ec;text-decoration:underline;text-underline-offset:4px}
-  #world-door .wd-card:focus-visible{outline:2px solid #fff;outline-offset:3px}
-  @media (min-width:720px){
-    #world-door .wd-card{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto auto;column-gap:32px;row-gap:10px;align-items:center;justify-items:start;text-align:left;padding:24px 28px}
-    #world-door .wd-avatar{grid-row:1 / span 2;width:200px;justify-self:center}
-    #world-door .wd-text{align-self:end}
-    #world-door .wd-link{align-self:start}
-  }
-  @media (hover:hover){
-    #world-door .wd-card{transition:border-color .2s ease,background-color .2s ease}
-    #world-door .wd-card:hover{border-color:rgba(211,226,219,.30);background:rgba(6,23,22,.46)}
-  }
-  @media (prefers-reduced-motion: reduce){
-    #world-door .wd-card{transition:none}
-  }
-
   /* ---------- 遷移エフェクト「雫から潜る」（SPEC_DIVE / consult6_codex 案1） ----------
      到着セクション（.sect）には歪み・水中効果・残像を一切かけず、別層の覆い（WebGL キャンバス昇格 / 非 WebGL フォールバック幕）だけを外す */
   .hero.is-dive-host{z-index:900}
@@ -557,14 +535,6 @@
       </div>
     </dialog>
   </section>
-  <div class="sect" id="world-door" role="region" aria-labelledby="h-world-door">
-    <h2 id="h-world-door">雨の泉に暮らす、ジウと仲間たち</h2>
-    <a class="wd-card" href="https://ru-amayadori.com/world/">
-      <img class="wd-avatar" src="https://img.ru-amayadori.com/works/avatar_jiu_pop.webp" alt="丸い枠からぷにょっと飛び出すジウちゃん" width="240" height="240" loading="lazy" decoding="async">
-      <p class="wd-text">雨が降ったら、会いにおいで。きっと、誰かが雨宿りしています。</p>
-      <span class="wd-link">キャラクターと世界へ</span>
-    </a>
-  </div>
   <section class="sect" id="games" aria-labelledby="h-games">
     <h2 id="h-games">ゲーム</h2>
     <ul class="game-list">
