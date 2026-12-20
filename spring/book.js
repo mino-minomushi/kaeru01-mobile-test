@@ -1817,6 +1817,33 @@
     );
   }
 
+  // Inline <video> block (Jiu only). Not registered as a gallery: plays in place, no autoplay.
+  function renderJiuVideosSection() {
+    const list = people.jiu && Array.isArray(people.jiu.videos)
+      ? people.jiu.videos.filter(v => v && v.src)
+      : [];
+    if (!list.length) return "";
+    return (
+      '<section class="resident-videos">' +
+        '<div class="head"><h2>うごくジウ</h2></div>' +
+        '<div class="video-stack">' + list.map(v => {
+          const size = (Number(v.width) > 0 && Number(v.height) > 0)
+            ? ' width="' + Number(v.width) + '" height="' + Number(v.height) + '"'
+            : "";
+          return '<figure class="video-card">' +
+            '<video controls playsinline preload="none"' +
+              (v.poster ? ' poster="' + escapeHtml(asset(v.poster)) + '"' : "") +
+              size +
+              (v.caption ? ' aria-label="' + escapeHtml(v.caption) + '"' : "") + ">" +
+              '<source src="' + escapeHtml(asset(v.src)) + '" type="video/mp4">' +
+            "</video>" +
+            (v.caption ? "<figcaption>" + escapeHtml(v.caption) + "</figcaption>" : "") +
+          "</figure>";
+        }).join("") + "</div>" +
+      "</section>"
+    );
+  }
+
   function renderJiuMoviesSection() {
     registerGallery("movies", movies, true);
     return (
@@ -1970,6 +1997,7 @@
           renderProfileSpread("jiu", { isPrimaryHeading: false, includeStoryLink: false }) +
         "</section>" +
         renderWorksSection("jiu") +
+        renderJiuVideosSection() +
         renderJiuMoviesSection() +
         renderGameSection("jiu") +
         '<div class="turn-replay">' +
@@ -2070,6 +2098,7 @@
           renderProfileSpread("jiu", { isPrimaryHeading: true, includeStoryLink: canOpenStory("jiu") }) +
         "</section>" +
         renderWorksSection("jiu") +
+        renderJiuVideosSection() +
         renderJiuMoviesSection() +
         renderGameSection("jiu") +
         renderTurnNav("jiu", "profile") +
@@ -2096,20 +2125,10 @@
     };
   }
 
+  // The /world/ page was retired, so the 図鑑 link is no longer rendered.
+  // Callers are kept as-is; content.json's worldHeading data is left untouched.
   function renderWorldLinkSection(k) {
-    const c = people[k];
-    if (!isPublicEdition || !c || !c.worldHeading) return "";
-    const href = "https://ru-amayadori.com/world/#" + checked(k);
-    const label = c.name + "の図鑑で「" + c.worldHeading + "」を読む";
-    return (
-      '<section class="resident-world">' +
-        '<div class="links">' +
-          '<a class="world-story-link" href="' + href + '">' +
-            escapeHtml(label) + ' <span aria-hidden="true">→</span>' +
-          "</a>" +
-        "</div>" +
-      "</section>"
-    );
+    return "";
   }
 
   function renderCompanionProfile(k) {

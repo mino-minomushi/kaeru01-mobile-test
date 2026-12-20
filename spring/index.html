@@ -332,6 +332,10 @@ html[data-edition="public"] .profile-lead-body{font-size:14px;line-height:1.9;co
 .photos small{font-size:13px;display:block;margin-top:8px}
 .cast{display:block;font-size:12px;color:#506750;margin-top:2px}
 .memory-note{display:block;font-size:13px;line-height:1.7;color:var(--ink);margin-top:6px}
+.video-stack{display:flex;flex-direction:column;align-items:center;gap:30px}
+.video-card{width:100%;max-width:360px;margin:0}
+.video-card video{display:block;width:100%;height:auto;background:#fffaf0;border:6px solid #fff;box-shadow:1px 3px 9px #62360020}
+.video-card figcaption{margin-top:10px;font-size:14px;letter-spacing:.1em;color:var(--ink);text-align:center}
 
 .stack{display:grid;grid-template-columns:1fr 1fr;gap:12px 40px}
 .chapter{display:grid;grid-template-columns:74px auto 20px;gap:15px;align-items:center;border-bottom:1px dashed var(--line);padding:12px 0;min-height:90px}
@@ -795,7 +799,6 @@ dialog .row button{min-width:44px}
     <p>ひとしずく、ぽちゃん。水面にひろがる輪に、虹がかかりました。</p>
     <p>「ほら、にじ。」</p>
     <p>絵を動かして遊ぶには、JavaScriptを有効にしてください。</p>
-    <div class="links"><a href="/world/#residents">7人の住人図鑑へ →</a></div>
   </section>
   <div class="head"><h2>住人の紹介</h2></div>
   <section class="short-story-below" id="jiu"><h3>ジウ</h3><p>雨の泉のほとりで、カエルたちと暮らしている女の子です。</p><p>雨が降りはじめると、水面を覗きこんで。

@@ -21,6 +21,29 @@
         52,
         26,
         43
+      ],
+      "videos": [
+        {
+          "src": "video/jiu_spaghetti_fork.mp4",
+          "poster": "video/jiu_spaghetti_fork.jpg",
+          "caption": "ナポリタン、いただきます",
+          "width": 720,
+          "height": 1280
+        },
+        {
+          "src": "video/jiu_spaghetti_mountain.mp4",
+          "poster": "video/jiu_spaghetti_mountain.jpg",
+          "caption": "スパゲッティ山にいどむ",
+          "width": 720,
+          "height": 1280
+        },
+        {
+          "src": "video/jiu_spaghetti_hands.mp4",
+          "poster": "video/jiu_spaghetti_hands.jpg",
+          "caption": "てづかみ",
+          "width": 720,
+          "height": 720
+        }
       ]
     },
     "amane": {
