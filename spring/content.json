@@ -21,29 +21,6 @@
         52,
         26,
         43
-      ],
-      "videos": [
-        {
-          "src": "video/jiu_spaghetti_fork.mp4",
-          "poster": "video/jiu_spaghetti_fork.jpg",
-          "caption": "ナポリタン、いただきます",
-          "width": 720,
-          "height": 1280
-        },
-        {
-          "src": "video/jiu_spaghetti_mountain.mp4",
-          "poster": "video/jiu_spaghetti_mountain.jpg",
-          "caption": "スパゲッティ山にいどむ",
-          "width": 720,
-          "height": 1280
-        },
-        {
-          "src": "video/jiu_spaghetti_hands.mp4",
-          "poster": "video/jiu_spaghetti_hands.jpg",
-          "caption": "てづかみ",
-          "width": 720,
-          "height": 720
-        }
       ]
     },
     "amane": {
@@ -532,6 +509,33 @@
       "thumb": "jiu_glass.webp",
       "source": "https://img.ru-amayadori.com/videos/posters/jiu_glass.webp",
       "url": "https://img.ru-amayadori.com/videos/jiu_glass.mp4"
+    },
+    {
+      "people": [
+        "jiu"
+      ],
+      "caption": "ナポリタン、いただきます",
+      "thumb": "jiu_spaghetti_fork.jpg",
+      "source": "https://img.ru-amayadori.com/videos/posters/jiu_spaghetti_fork.jpg",
+      "url": "https://img.ru-amayadori.com/videos/jiu_spaghetti_fork.mp4"
+    },
+    {
+      "people": [
+        "jiu"
+      ],
+      "caption": "スパゲッティ山にいどむ",
+      "thumb": "jiu_spaghetti_mountain.jpg",
+      "source": "https://img.ru-amayadori.com/videos/posters/jiu_spaghetti_mountain.jpg",
+      "url": "https://img.ru-amayadori.com/videos/jiu_spaghetti_mountain.mp4"
+    },
+    {
+      "people": [
+        "jiu"
+      ],
+      "caption": "てづかみ",
+      "thumb": "jiu_spaghetti_hands.jpg",
+      "source": "https://img.ru-amayadori.com/videos/posters/jiu_spaghetti_hands.jpg",
+      "url": "https://img.ru-amayadori.com/videos/jiu_spaghetti_hands.mp4"
     }
   ],
   "episode": "https://ru-amayadori.com/jiu_ep1/",
