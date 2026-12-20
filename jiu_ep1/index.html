@@ -412,16 +412,8 @@
           <span>目次</span>
         </button>
 
-        <a
-          id="next-link"
-          class="text-btn next-link js-only"
-          href="https://ru-amayadori.com/world/#amane"
-          aria-label="つぎのお話　雨音・ふたりだけの合図"
-          hidden
-        >
-          <span>つぎのお話</span>
-          <span class="next-arrow" aria-hidden="true">→</span>
-        </a>
+        <!-- 旧「雨音に会う →」（/world/ 行き）は /world/ 廃止で削除。app.js が #next-link を参照するため空の要素だけ残す（リンクなし） -->
+        <span id="next-link" aria-hidden="true" hidden></span>
 
         <button
           type="button"
@@ -444,12 +436,6 @@
       <nav class="noscript-nav" aria-label="目次（JavaScript無効時）">
         <p class="noscript-note">雨の泉　「ねえ、見て。」（動きを見るにはJavaScriptを有効にしてください）</p>
         <ul class="noscript-links">
-          <li><a href="https://ru-amayadori.com/world/#cover">泉のほとり</a></li>
-          <li><a href="https://ru-amayadori.com/world/#residents">住人図鑑</a></li>
-          <li><a href="https://ru-amayadori.com/world/#jiu">ジウのこと</a></li>
-          <li><a href="https://ru-amayadori.com/world/#jiu-illust">ジウの絵</a></li>
-          <li><a href="https://ru-amayadori.com/world/#jiu-videos">ジウの動画・歌</a></li>
-          <li><a href="https://ru-amayadori.com/world/#amane" aria-label="つぎのお話　雨音・ふたりだけの合図">つぎのお話　雨音 →</a></li>
           <li><a href="https://ru-amayadori.com/kaerudama_v39/">ジウちゃんのカエル玉</a></li>
           <li><a href="https://jumper.ru-amayadori.com/">かえるジャンパー</a></li>
           <li><a href="https://ru-amayadori.com/">Ama Yadori へ</a></li>
@@ -486,13 +472,6 @@
 
       <nav aria-label="雨の泉の目次">
         <ul class="toc-list">
-          <li><a href="https://ru-amayadori.com/world/#cover">泉のほとり</a></li>
-          <li><a href="https://ru-amayadori.com/world/#residents">住人図鑑</a></li>
-          <li><a href="https://ru-amayadori.com/world/#jiu">ジウのこと</a></li>
-          <li><a href="https://ru-amayadori.com/world/#jiu-illust">ジウの絵</a></li>
-          <li><a href="https://ru-amayadori.com/world/#jiu-videos">ジウの動画・歌</a></li>
-          <li><a href="https://ru-amayadori.com/world/#amane">つぎのお話　雨音</a></li>
-          <li class="toc-divider" aria-hidden="true"></li>
           <li><a href="https://ru-amayadori.com/kaerudama_v39/">ジウちゃんのカエル玉</a></li>
           <li><a href="https://jumper.ru-amayadori.com/">かえるジャンパー</a></li>
           <li class="toc-divider" aria-hidden="true"></li>
