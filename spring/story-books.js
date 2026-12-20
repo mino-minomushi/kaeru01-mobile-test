@@ -7,7 +7,7 @@
                "v5"  = v5.1 portrait/landscape edition ("とん、とん。だあれ？")
                "v4"  = legacy v4 edition ("ふたりだけの合図")
                false = conventional short-story fallback
-     - minawa: false = v13 canvas bubble edition ("シャボン玉")
+     - minawa: "v13" = v13 canvas bubble edition ("シャボン玉")
                "v6"  = v6 portrait/landscape edition ("ひとつぶのお花見")
                "v4"  = legacy v4 edition ("しずくのゆくえ")
                false = conventional short-story fallback
@@ -30,12 +30,12 @@
                false   = conventional short-story fallback
      ========================================================================== */
   const STORY_BOOK_ENABLED = {
-    amane: false,
-    minawa: false,
-    frosh: false,
-    tsuyu: false,
-    azuri: false,
-    riu: false
+    amane: "v12",
+    minawa: "v13",
+    frosh: "v14",
+    tsuyu: "v15",
+    azuri: "v16.1",
+    riu: "v17.1"
   };
 
   /* Preserved v5 Amane manuscript for instant one-flag rollback (amane: "v5") */
